@@ -226,6 +226,7 @@ static struct {
     /* the kick */
     float k_t, k_ph;                   /* seconds since it struck (< 0: silent), its phase (turns) */
     float k_len;
+    uint8_t k_long;                    /* the kick struck in HALF's or DUB's shape: it rings up to the bass's note (12 ticks) */
     /* the bass */
     float b_t, b_gate;                 /* seconds since the note, how long it is held */
     float b_cph, b_mph, b_inc;         /* carrier and modulator phase (turns), the carrier's step */
@@ -258,7 +259,7 @@ static struct {
     uint32_t rng;
     uint8_t out;                       /* the part sitting out this phrase: 0 none, 1 hats, 2 open, 3 clap, 4 ride */
     uint8_t pat;                       /* the bass's shape this phrase: 0 K-B-B-B, 1 a gallop (K-.-B-B), 3 an offbeat
-                                        * (K-.-B-.); 2 triplets (a bar's: bass_pat()) */
+                                        * (K-.-B-.), 4 HALF, 5 DUB; 2 triplets (a bar's: bass_pat()) */
     uint8_t trip_at;                   /* the phrase's bar of triplets (3 or 7; 255: none) */
     uint8_t kit_pat, kit_bars;         /* the kit's shape over the groove's (s.pat's values), its bars to go (0: none) */
     uint8_t shape_was;                 /* GROOVE's ALGORITHM as the last bar began (turned: the kit's shape gone) */
@@ -734,16 +735,24 @@ static void kit_step(void)
     }
     ps_ui.kit_depth = kit.depth;
     ps_ui.kit_shape = (int8_t)(s.kit_bars ? (s.kit_pat == 1u ? PS_SHAPE_GALLOP : s.kit_pat == 3u ? PS_SHAPE_OFF
-                                                                                : PS_SHAPE_ROLL) : PS_SHAPE_AUTO);
+                                             : s.kit_pat == 4u ? PS_SHAPE_HALF : s.kit_pat == 5u ? PS_SHAPE_DUB
+                                                                : PS_SHAPE_ROLL) : PS_SHAPE_AUTO);
 }
 static volatile int build_want;        /* PS_BUILD_* (AUTO: the world leans) */
 static volatile int end_want;          /* PS_END_* (AUTO: any but the last) */
 static volatile int echo_kind;         /* PS_ECHO_* */
 void ps_bass_shape(int k) { shape_want = k >= 0 && k < PS_NSHAPE ? k : PS_SHAPE_AUTO; }
 int ps_bass_shape_now(void) { return shape_want; }
+static uint32_t bass_pat(uint32_t rb);
+int ps_bar_shape(void)
+{
+    static const uint8_t SHAPE[6] = {PS_SHAPE_ROLL, PS_SHAPE_GALLOP, PS_SHAPE_ROLL, PS_SHAPE_OFF, PS_SHAPE_HALF, PS_SHAPE_DUB};
+    uint32_t tick = s.tick ? s.tick - 1u : 0u;
+    return SHAPE[bass_pat(tick / TPBAR - s.origin) % 6u];
+}
 const char *ps_bass_shape_name(int k)
 {
-    static const char *const N[PS_NSHAPE] = {"AUTO", "K-B-B-B", "GALLOP", "OFFBEAT"};
+    static const char *const N[PS_NSHAPE] = {"AUTO", "K-B-B-B", "GALLOP", "OFFBEAT", "HALF", "DUB"};
     return N[(unsigned)k % PS_NSHAPE];
 }
 void ps_echo_kind(int k) { echo_kind = k >= 0 && k < PS_NECHO ? k : PS_ECHO_PING; }
@@ -868,7 +877,7 @@ static uint32_t bass_pat(uint32_t rb)  /* the shape of bar rb (the kit's over AU
 enum { KF_NONE, KF_DOUBLE, KF_ROLL, KF_BARE, KF_HALF, KF_N };
 static uint32_t kick_fill(uint32_t rb)  /* the twist acting in bar rb (KF_NONE: none) */
 {
-    if (s.sec != SEC_MAIN || s.kf == KF_NONE)
+    if (s.sec != SEC_MAIN || s.kf == KF_NONE || bass_pat(rb) >= 4u)   /* (HALF's, DUB's bars: none) */
         return KF_NONE;
     if (s.kf == KF_BARE)
         return rb % 8u >= 8u - s.kf_bars ? KF_BARE : KF_NONE;
@@ -933,8 +942,9 @@ int ps_lane(int lane, uint8_t out[24])
         }
         if (groove || gro)
             for (i = 0; i < 16u; i++)
-                if ((fx.half || fx.auto_half || half_build() ? i % 8u == 0u : kick_at(rb, i / 4u, (i % 4u) * 6u)) && !build_breath(i / 4u))
-                    out[i] = 3;   /* (HALF: on 1 and 3) */
+                if ((fx.half || fx.auto_half || half_build() || bass_pat(rb) == 4u ? i % 8u == 0u
+                     : bass_pat(rb) == 5u ? i == 0u || i == 10u : kick_at(rb, i / 4u, (i % 4u) * 6u)) && !build_breath(i / 4u))
+                    out[i] = 3;   /* (HALF: on 1 and 3; DUB: on 1 and 3's "and") */
         if (fake)
             out[0] = 3;
         break;
@@ -946,12 +956,14 @@ int ps_lane(int lane, uint8_t out[24])
         }
         if (!groove && !gro && !fake)
             break;
-        if (fx.half || fx.auto_half || half_build()) {                 /* HALF: an eighth's roll after the kick on 1 and 3 */
+        if (fx.half || fx.auto_half || half_build() || bass_pat(rb) == 4u) {   /* HALF: an eighth's roll after the kick on 1 and 3 */
             for (i = 0; i < 16u; i++)
                 out[i] = i % 8u && !(i & 1u) && !build_breath(i / 4u) ? 2 : 0;
             break;
         }
-        if (bass_pat(rb) == 2u) {      /* triplets: six a beat, the kick on the first */
+        if (bass_pat(rb) == 5u) {      /* DUB: three a bar, between the kicks */
+            out[2] = out[6] = out[12] = 2;
+        } else if (bass_pat(rb) == 2u) {   /* triplets: six a beat, the kick on the first */
             n = 24;
             for (i = 0; i < 24u; i++)
                 out[i] = i % 6u ? 2 : 0;
@@ -991,8 +1003,8 @@ int ps_lane(int lane, uint8_t out[24])
                     out[i] = HAT[j];
                 if (j == 2u && bar >= 8u && s.out != 2u && par[P_HATS] > 0)
                     out[i] = 3;
-                if ((i == 4u || i == 12u) && bar >= 16u && s.out != 3u)
-                    out[i] = 3;
+                if ((bass_pat(rb) == 4u ? i == 8u : i == 4u || i == 12u) && bar >= 16u && s.out != 3u)
+                    out[i] = 3;   /* (the clap; HALF's shape: on 3 only) */
             }
             if (groove && fill_now(rb, 3))
                 for (i = 12; i < 16u; i++)
@@ -1251,6 +1263,7 @@ static void build_step(uint32_t t, uint32_t beat)
         if (((pb - st) * TPB + t) % grid == 0u) {
             s.k_t = 0.0f;
             s.k_ph = 0.0f;
+            s.k_long = 0;
             ps_ui.hits[HIT_KICK]++;
         }
         if (t == 0u && (beat == 1u || beat == 3u)) {
@@ -1265,6 +1278,7 @@ static void build_step(uint32_t t, uint32_t beat)
     if (s.bk == PS_BUILD_KICK) {
         s.k_t = 0.0f;
         s.k_ph = 0.0f;
+        s.k_long = 0;
         ps_ui.hits[HIT_KICK]++;
         return;
     }
@@ -1327,7 +1341,7 @@ static void perc_step(const world_t *w, uint32_t t, uint32_t beat, uint32_t bar,
         s.o_v = hats > 1.0f ? 1.0f : hats;
         ps_ui.hits[HIT_PERC]++;
     }
-    if (six == 0u && (half_build() ? beat == 2u : beat == 1u || beat == 3u) && bar >= 16u && s.out != 3u) {
+    if (six == 0u && (half_build() || bass_pat(rb) == 4u ? beat == 2u : beat == 1u || beat == 3u) && bar >= 16u && s.out != 3u) {
         s.c_t = 0.0f;
         s.c_v = (float)par[P_CLAP] / 50.0f;
         ps_ui.hits[HIT_PERC]++;
@@ -1588,8 +1602,8 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
         }
     }
     if (t == 0u && beat == 0u && shape_want != PS_SHAPE_AUTO) {   /* a shape held (GROOVE's ALGORITHM): from this bar */
-        static const uint8_t PAT[PS_NSHAPE] = {0, 0, 1, 3};
-        s.pat = PAT[shape_want & 3];
+        static const uint8_t PAT[PS_NSHAPE] = {0, 0, 1, 3, 4, 5};
+        s.pat = PAT[(unsigned)shape_want % PS_NSHAPE];
         s.trip_at = 255;
     }
     ps_ui.section = (int8_t)s.sec;
@@ -1607,6 +1621,7 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
     if (s.be == PS_END_PICKUP && build_end(beat) && t == 18u) {   /* PICKUP: its last sixteenth, the kick and the bass */
         s.k_t = 0.0f;
         s.k_ph = 0.0f;
+        s.k_long = 0;
         ps_ui.hits[HIT_KICK]++;
         bass_note(w, 6u, 0);
         return;
@@ -1620,23 +1635,42 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
         }
         return;
     }
-    if (fx.half || fx.auto_half || half_build()) {     /* HALF (a black key held, or a build): half time, the kick on 1 and 3, the bass's roll over
-                                        * two beats (K-B-B-B, an eighth each); the kick's twists not */
+    if (fx.half || fx.auto_half || half_build() || bass_pat(rb) == 4u) {   /* HALF (a black key held, a build, or the
+                                        * shape): half time, the kick on 1 and 3, the bass's roll over two beats (K-B-B-B,
+                                        * an eighth each); the kick's twists not */
         uint32_t ht = (beat & 1u) * TPB + t;
         if (ht == 0u) {
             if (!kick_rests) {
                 s.k_t = 0.0f;
                 s.k_ph = 0.0f;
+                s.k_long = (uint8_t)(bass_pat(rb) == 4u);   /* (the shape's: it rings to the bass) */
                 ps_ui.hits[HIT_KICK]++;
             }
         } else if (ht % 12u == 0u && !bass_rests && !(w->skip && rnd() % 100u < w->skip))
             bass_note(w, 12u, 0);
         return;
     }
+    if (bass_pat(rb) == 5u) {          /* DUB: the kick on 1 and on 3's "and" (sixteenths 0, 10), the bass between (2, 6,
+                                        * 12), each note long (to the next kick or note: 24 ticks); the kick's twists not */
+        uint32_t six = beat * 4u + t / 6u;
+        if (t % 6u)
+            return;
+        if (six == 0u || six == 10u) {
+            if (!kick_rests) {
+                s.k_t = 0.0f;
+                s.k_ph = 0.0f;
+                s.k_long = 1;
+                ps_ui.hits[HIT_KICK]++;
+            }
+        } else if ((six == 2u || six == 6u || six == 12u) && !bass_rests && !(w->skip && rnd() % 100u < w->skip))
+            bass_note(w, 24u, 0);
+        return;
+    }
     if (t == 0u || (t % 6u == 0u && kf != KF_NONE && kick_at(rb, beat, t))) {   /* (a twist's: its tick the kick's) */
         if (!kick_rests && kick_at(rb, beat, t)) {
             s.k_t = 0.0f;
             s.k_ph = 0.0f;
+            s.k_long = 0;
             ps_ui.hits[HIT_KICK]++;
         }
         return;
@@ -2342,7 +2376,9 @@ static void tempo(const world_t *w)
         int v = par[P_KICK_DRIVE];
         cf.k_drive = v == 50 ? 1.0f : fm_exp2f((float)(v - 50) / 50.0f * (v < 50 ? 1.0f : 1.585f));
     }
-    if (s.k_len > 0.98f * s.tick_len * 4.0f / PS_SR)   /* never into the bass's first note (a triplet's, the soonest) */
+    if (s.k_long)                      /* HALF's, DUB's: the bass's first note 12 ticks after it */
+        s.k_len = fm_minf(w->kick_len * s.tick_len * 12.0f / PS_SR, 0.98f * s.tick_len * 12.0f / PS_SR);
+    else if (s.k_len > 0.98f * s.tick_len * 4.0f / PS_SR)   /* never into the bass's first note (a triplet's, the soonest) */
         s.k_len = 0.98f * s.tick_len * 4.0f / PS_SR;
     coefs(w);
 }

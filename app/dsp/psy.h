@@ -147,10 +147,13 @@ void ps_build_end(int k);
 int ps_build_end_now(void);            /* the one chosen (AUTO or another) */
 const char *ps_end_name(int k);
 /* the bass's shape (ALGORITHM on GROOVE): AUTO (the world's: K-B-B-B, now and then a gallop, an offbeat, a bar of
- * triplets), or one held: K-B-B-B, GALLOP, OFFBEAT (from the next bar, no triplets) */
-enum { PS_SHAPE_AUTO, PS_SHAPE_ROLL, PS_SHAPE_GALLOP, PS_SHAPE_OFF, PS_NSHAPE };
+ * triplets; a chill world's HALF and DUB too), or one held: K-B-B-B, GALLOP, OFFBEAT, HALF (half time: the kick on 1 and
+ * 3, an eighth's roll after each, the clap on 3), DUB (the kick on 1 and on 3's "and", three long notes between) (from
+ * the next bar, no triplets) */
+enum { PS_SHAPE_AUTO, PS_SHAPE_ROLL, PS_SHAPE_GALLOP, PS_SHAPE_OFF, PS_SHAPE_HALF, PS_SHAPE_DUB, PS_NSHAPE };
 void ps_bass_shape(int k);
 int ps_bass_shape_now(void);
+int ps_bar_shape(void);                /* the shape the bar now plays (PS_SHAPE_*; triplets: ROLL) */
 const char *ps_bass_shape_name(int k);
 /* the echo's kind (ALGORITHM on ECHO): PING-PONG (left, right, in turn), STRAIGHT (both at once, in the middle), TAPE
  * (wavering, darker, a little driven), SMEAR (each repeat blurred more, towards a reverb). Changed by degrees. */

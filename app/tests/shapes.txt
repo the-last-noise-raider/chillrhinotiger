@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# The bass's shapes HALF and DUB, held on GROOVE's ALGORITHM: their kick and bass (the lanes' plan), the kick's twists
+# none, a FILTER build over DUB going on with its kick. FILLS 0: no fill's beat in the way. COLD SIGNAL, 152: a bar is
+# about 1.58 s.
+wait 2400   # the logo (face, characters, all): silent, the play begins as it goes
+expect playing 1
+listen
+tap HOME
+wait 30
+expect page 1
+turn K3 -4                  # FILLS 0
+wait 30
+expect param6 0
+turn ALGO 4                 # AUTO, K-B-B-B, GALLOP, OFFBEAT, HALF
+wait 30
+expect shape 4
+said BASS HALF
+wait 3500                   # from the next bar
+expect bar_shape 4
+expect kick_mask 257        # the kick on 1 and 3 (sixteenths 0, 8)
+expect bass_mask 21588      # an eighth's roll after each (2, 4, 6, 10, 12, 14)
+expect kick_steps 2
+turn ALGO 1
+wait 30
+expect shape 5
+said BASS DUB
+wait 3500
+expect bar_shape 5
+expect kick_mask 1025       # the kick on 1 and on 3's "and" (0, 10)
+expect bass_mask 4164       # the bass between, three a bar (2, 6, 12)
+expect kick_steps 2
+# a FILTER build over DUB: the kick goes on, on 0 and 10
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+expect page 3
+turn K1 3                   # TYPE: FILTER
+wait 30
+expect buildset 3
+tap ARP
+wait 1700
+expect section 2
+expect build 3
+expect bar_shape 5
+expect kick_mask 1025
+wait 9000                   # the build's end, the drop: DUB still
+expect section 0
+expect bar_shape 5
+expect kick_mask 1025
+# back to AUTO
+tap HOME
+wait 30
+tap HOME
+wait 30
+expect page 1
+turn ALGO -5
+wait 30
+expect shape 0
+said BASS AUTO

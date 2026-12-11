@@ -199,10 +199,14 @@ ALGORITHM picks the shape of the bass. The new shape begins from the next bar.
 
 | Shape | How it plays |
 | --- | --- |
-| AUTO | Left to the world: the kick on each beat and the bass rolling in the three sixteenths after it, and now and then a gallop, an offbeat, or a bar of triplets in the worlds that have them. |
+| AUTO | Left to the world: the kick on each beat and the bass rolling in the three sixteenths after it, and now and then a gallop, an offbeat, or a bar of triplets in the worlds that have them. In the chill worlds mostly HALF and DUB. |
 | K-B-B-B | Holds the roll. |
 | GALLOP | Holds a gallop. |
 | OFFBEAT | Holds an offbeat. |
+| HALF | Half time: the kick on 1 and 3, the bass rolling in eighths after each, the clap on 3 only. The kick rings longer, up to the bass. No twists of the kick. |
+| DUB | The kick on 1 and on the "and" after 3, three long bass notes between them (on the "and" after 1, after 2, and on 4). The kick rings longer. No twists of the kick. |
+
+In AUTO, HALF and DUB come only in the chill worlds (see 9.1).
 
 ### 5.3 BREAK
 

@@ -29,7 +29,7 @@ expect shape 3
 said BASS OFFBEAT
 wait 1700
 shot algo-groove.png
-turn ALGO 1
+turn ALGO 3                 # OFFBEAT, HALF, DUB, round to AUTO
 wait 100
 expect shape 0
 # on the BASS page: the bass's colour

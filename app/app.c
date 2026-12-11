@@ -2059,7 +2059,18 @@ int app_expect(const char *what, int *got)
         *got = ps_stat(8) & 3;
     else if (!strcmp(what, "half"))          /* HALF held (the engine's) */
         *got = ps_stat(8) >> 2 & 1;
-    else if (!strcmp(what, "kick_steps")) {  /* the kick's steps in the bar now (the lanes' plan) */
+    else if (!strcmp(what, "bar_shape"))     /* the bass's shape the bar now plays (PS_SHAPE_*) */
+        *got = ps_bar_shape();
+    else if (!strcmp(what, "kick_mask") || !strcmp(what, "bass_mask")) {   /* the lane's steps now, bit i the i-th
+                                                                          * sixteenth (-1: not sixteenths) */
+        uint8_t st[24];
+        int n = ps_lane(what[0] == 'k' ? LANE_KICK : LANE_BASS, st), k;
+        *got = 0;
+        for (k = 0; k < n; k++)
+            *got |= (st[k] != 0) << k;
+        if (n != 16)
+            *got = -1;
+    } else if (!strcmp(what, "kick_steps")) {  /* the kick's steps in the bar now (the lanes' plan) */
         uint8_t st[24];
         int n = ps_lane(LANE_KICK, st), k, c = 0;
         for (k = 0; k < n; k++)
