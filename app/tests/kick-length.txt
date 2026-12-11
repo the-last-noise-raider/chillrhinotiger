@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# The kick's length changes with the shape (K-B-B-B's short, HALF's and DUB's up to the bass): set as it strikes,
+# never while it sounds (its envelope would jump: a click). MOSS TEMPLE, the shapes held in turn, two bars each.
+wait 2400   # the logo (face, characters, all): silent, the play begins as it goes
+tap GLO
+wait 30
+turn K4 1                   # CHILL: MOSS TEMPLE
+wait 3500
+expect world 8
+tap HOME
+wait 30
+tap HOME
+wait 30
+expect page 1
+turn ALGO 1                 # K-B-B-B
+wait 5000
+turn ALGO 4                 # DUB
+wait 5000
+turn ALGO -4                # K-B-B-B
+wait 5000
+turn ALGO 3                 # HALF
+wait 5000
+turn ALGO -3                # K-B-B-B
+wait 5000
+expect kick_jumps 0

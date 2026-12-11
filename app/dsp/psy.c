@@ -894,6 +894,11 @@ static int build_fake(void);
 static int build_grooves(void);
 static uint32_t poly_grid(uint32_t pb, uint32_t *st);
 static int half_build(void);
+static uint32_t first_pat(const world_t *w)   /* a drop's first phrase: the roll; a chill world's own most of all */
+{
+    uint32_t d = (uint32_t)w->gallop + w->off + w->half + w->dub;
+    return w->dub >= w->half ? (w->dub > 100u - d ? 5u : 0u) : (w->half > 100u - d ? 4u : 0u);
+}
 static uint32_t bass_pat(uint32_t rb)  /* the shape of bar rb (the kit's over AUTO's while it lasts) */
 {
     return s.kit_bars ? s.kit_pat : rb % 8u == s.trip_at ? 2u : s.pat;
@@ -1122,6 +1127,7 @@ void ps_auto_root(int note) { auto_root = note; }
 void ps_stage(int w, int root) { stage = w < 0 ? 0u : 1u + (unsigned)w % PS_NWORLD + ((uint32_t)(root & 255) << 8); }
 void ps_stage_bar(int w, int root) { stage = 1u + (unsigned)w % PS_NWORLD + ((uint32_t)(root & 255) << 8) + (1u << 31); }
 int ps_world_now(void) { return want_world; }
+int ps_world_playing(void) { return world; }
 int ps_world_bpm(int w) { return (int)W[(unsigned)w % PS_NWORLD].bpm; }
 int ps_world_root(int w) { return W[(unsigned)w % PS_NWORLD].root; }
 void ps_cue(int how)
@@ -1257,6 +1263,30 @@ static uint32_t poly_grid(uint32_t pb, uint32_t *st)
     return s.be == PS_END_RUSH && pb + 1u == 4u * len ? 3u : *st == 0u ? 18u : *st == 2u * len ? 9u : 6u;
 }
 
+/* the kick's length, of the bass's step: never into the bass's first note (a triplet's, the soonest: 4 ticks; HALF's
+ * and DUB's 12); DECAY under 50 cutting it short after its drive, of that length */
+static void kick_len(const world_t *w)
+{
+    s.k_len = w->kick_len * s.tick_len * 6.0f / PS_SR;   /* the world's (not a knob's: up to the bass is all it has) */
+    if (s.k_long)                      /* HALF's, DUB's: the bass's first note 12 ticks after it */
+        s.k_len = fm_minf(w->kick_len * s.tick_len * 12.0f / PS_SR, 0.98f * s.tick_len * 12.0f / PS_SR);
+    else if (s.k_len > 0.98f * s.tick_len * 4.0f / PS_SR)
+        s.k_len = 0.98f * s.tick_len * 4.0f / PS_SR;
+}
+static void kick_cut(void)
+{
+    float d = (float)(par[P_KICK_DECAY] - 50) / 50.0f;
+    cf.k_cut = d < 0.0f && s.k_len > 0.0f ? -d * 7.0f / s.k_len : 0.0f;
+}
+static void kick_long(int lng)         /* the kick struck, long (HALF's, DUB's) or not: its length from now, as it sounds */
+{
+    if (s.k_long != (uint8_t)lng) {
+        s.k_long = (uint8_t)lng;
+        kick_len(&W[world]);
+        kick_cut();
+    }
+}
+
 /* the build's roll, louder beat by beat: a clap's, or (KICK) the kick's; its last beat silent. POLY: the kick on
  * dotted eighths against the bar (from its half on dotted sixteenths, its last quarter sixteenths), the clap on 2
  * and 4. FAKE's last bar: the drop for a beat (the kick, the bass, the crash), then sixteenths of the clap, rising.
@@ -1292,7 +1322,7 @@ static void build_step(uint32_t t, uint32_t beat)
         if (((pb - st) * TPB + t) % grid == 0u) {
             s.k_t = 0.0f;
             s.k_ph = 0.0f;
-            s.k_long = 0;
+            kick_long(0);
             ps_ui.hits[HIT_KICK]++;
         }
         if (t == 0u && (beat == 1u || beat == 3u)) {
@@ -1307,7 +1337,7 @@ static void build_step(uint32_t t, uint32_t beat)
     if (s.bk == PS_BUILD_KICK) {
         s.k_t = 0.0f;
         s.k_ph = 0.0f;
-        s.k_long = 0;
+        kick_long(0);
         ps_ui.hits[HIT_KICK]++;
         return;
     }
@@ -1614,9 +1644,7 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
     ln_step(w, t, bar, rb, (uint32_t)((s.tick - s.origin * TPBAR) / 6u));
     if (t == 0u && beat == 0u && rb % 8u == 0u && groove) {   /* a phrase: the bass's shape, now and then another */
         uint32_t r = rnd() % 100u, g = w->gallop, o = g + w->off, h = o + w->half, d = h + w->dub;
-        uint32_t first = w->dub >= w->half ? (w->dub > 100u - d ? 5u : 0u) : (w->half > 100u - d ? 4u : 0u);
-        s.pat = (uint8_t)(rb == 0u ? first : r < g ? 1 : r < o ? 3 : r < h ? 4 : r < d ? 5 : 0);   /* (a drop's first: the
-                                        * roll, a chill world's own most of all) */
+        s.pat = (uint8_t)(rb == 0u ? first_pat(w) : r < g ? 1 : r < o ? 3 : r < h ? 4 : r < d ? 5 : 0);
         r = rnd() % 100u;              /* a bar of triplets: the half's end, the 4th bar or the 8th */
         s.trip_at = (uint8_t)(rb != 0u && r < w->trip ? (r & 1u ? 3u : 7u) : 255u);
         s.turn = 0;                    /* the bass's turn as it ends (not in the intro, nor a drop's first phrase) */
@@ -1652,7 +1680,7 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
     if (s.be == PS_END_PICKUP && build_end(beat) && t == 18u) {   /* PICKUP: its last sixteenth, the kick and the bass */
         s.k_t = 0.0f;
         s.k_ph = 0.0f;
-        s.k_long = 0;
+        kick_long(0);
         ps_ui.hits[HIT_KICK]++;
         bass_note(w, 6u, 0);
         return;
@@ -1674,7 +1702,7 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
             if (!kick_rests) {
                 s.k_t = 0.0f;
                 s.k_ph = 0.0f;
-                s.k_long = (uint8_t)(bass_pat(rb) == 4u);   /* (the shape's: it rings to the bass) */
+                kick_long(bass_pat(rb) == 4u);   /* (the shape's: it rings to the bass) */
                 ps_ui.hits[HIT_KICK]++;
             }
         } else if (ht % 12u == 0u && !bass_rests && !(w->skip && rnd() % 100u < w->skip))
@@ -1690,7 +1718,7 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
             if (!kick_rests) {
                 s.k_t = 0.0f;
                 s.k_ph = 0.0f;
-                s.k_long = 1;
+                kick_long(1);
                 ps_ui.hits[HIT_KICK]++;
             }
         } else if ((six == 2u || six == 6u || six == 12u) && !bass_rests && !(w->skip && rnd() % 100u < w->skip))
@@ -1701,7 +1729,7 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
         if (!kick_rests && kick_at(rb, beat, t)) {
             s.k_t = 0.0f;
             s.k_ph = 0.0f;
-            s.k_long = 0;
+            kick_long(0);
             ps_ui.hits[HIT_KICK]++;
         }
         return;
@@ -2349,7 +2377,7 @@ static void coefs(const world_t *w)    /* as a block begins: what changes slowly
          * the cut is heard), over 50 its end's fade held off (fuller to the bass) */
         float d = (float)(par[P_KICK_DECAY] - 50) / 50.0f;
         cf.k_body = fm_exp2f(d * 1.3f);
-        cf.k_cut = d < 0.0f && s.k_len > 0.0f ? -d * 7.0f / s.k_len : 0.0f;
+        kick_cut();
         cf.k_fade = d > 0.0f ? 1.0f + 3.0f * d : 1.0f;
     }
     cf.b_lp = fm_clampf(0.45f - 0.2f * m.dark, 0.06f, 0.95f);
@@ -2400,17 +2428,20 @@ static void coefs(const world_t *w)    /* as a block begins: what changes slowly
 
 static void tempo(const world_t *w)
 {
+#ifdef PLAT_HOST
+    float was = s.k_len;
+#endif
     mods(w);
     s.tick_len = PS_SR * 60.0f / m.bpm / (float)TPB;
-    s.k_len = w->kick_len * s.tick_len * 6.0f / PS_SR;   /* the world's (not a knob's: up to the bass is all it has) */
     {   /* DRIVE: of the type's, half (0) to three times (100); 50 as it is */
         int v = par[P_KICK_DRIVE];
         cf.k_drive = v == 50 ? 1.0f : fm_exp2f((float)(v - 50) / 50.0f * (v < 50 ? 1.0f : 1.585f));
     }
-    if (s.k_long)                      /* HALF's, DUB's: the bass's first note 12 ticks after it */
-        s.k_len = fm_minf(w->kick_len * s.tick_len * 12.0f / PS_SR, 0.98f * s.tick_len * 12.0f / PS_SR);
-    else if (s.k_len > 0.98f * s.tick_len * 4.0f / PS_SR)   /* never into the bass's first note (a triplet's, the soonest) */
-        s.k_len = 0.98f * s.tick_len * 4.0f / PS_SR;
+    kick_len(w);
+#ifdef PLAT_HOST
+    if (s.k_t >= 0.0f && s.k_t < was && s.k_len != was)
+        ps_ui.kick_jumps++;
+#endif
     coefs(w);
 }
 
@@ -2541,6 +2572,13 @@ void ps_render(float *outl, float *outr, uint32_t n)
                     tempo(w);
                 }
                 if (s.tick % TPBAR == 0u && want_world != world) {   /* a world changes as a bar begins */
+                    if (ps_world_is_chill(want_world) != ps_world_is_chill(world)) {   /* (into the other MODE's: no
+                                        * shape of a phrase from these, the kit's or a bar of triplets; no dice) */
+                        s.kit_bars = 0;
+                        s.trip_at = 255;
+                        if (shape_want == PS_SHAPE_AUTO)
+                            s.pat = (uint8_t)first_pat(&W[want_world]);
+                    }
                     world = want_world;
                     w = &W[world];
                     tempo(w);

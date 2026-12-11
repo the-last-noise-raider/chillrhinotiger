@@ -5,7 +5,7 @@
 RhinoTiger is a generative psytrance firmware for the M-VAVE FM-1, from dark psy to hi-tech. It plays by itself. You
 steer it: four macro knobs, a mix with mutes, and a keyboard that throws one-shot sounds into the music. A kick, a
 rolling FM bass, percussion, a repeating line, one-shot sounds and a held atmosphere play on a grid of sixteenths.
-Eight worlds, slow and wet to fast and fine, decide how it all behaves.
+Eight worlds, slow and wet to fast and fine, decide how it all behaves, and three more for psy-chill (see 9.1).
 
 ![The main page while it plays: COLD SIGNAL and 152 in the header, five rows of coloured steps (KICK, BASS, PERC, EVENTS, LINE) and a row of eight bars for the phrase, and the four knobs Energy, Detail, Dark and Drift at 50](img/screen-playing.png "RhinoTiger, playing")
 
@@ -124,7 +124,7 @@ Only LFO does one more thing. On LINE, LINE SEQ, LINE 2 and LINE 2 SOUND, hold i
 | Number | Control | What it does |
 | --- | --- | --- |
 | 1 | MASTER | The volume. |
-| 3 | PRESETS | Picks the world (see 9. Worlds). Eight worlds, and it goes round at the ends. The new one begins from the next bar. |
+| 3 | PRESETS | Picks the world (see 9. Worlds). The mode's worlds (eight in PSY, three in CHILL: see 9.1), and it goes round at the ends. The new one begins from the next bar. |
 | 4 | ALGORITHM | Picks a type, for the page you are on (see below). |
 | 5 | OCT− · OCT+ | Move the octave of the keys' sounds, one octave at a time, from one down to two up (see 6. The keys). |
 | 7 | K1 to K4 | The four knobs of the page that is shown. Knobs with a wide range (0 to 100, and FEEDBACK) move one at a step when turned slowly, two at a step when turned faster, and four when faster still. |

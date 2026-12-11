@@ -663,25 +663,40 @@ static int knob_step(uint32_t since, int32_t d, int range)
     return step;
 }
 
-/* MODE turned: the mode's world (the last played in it), from the next bar; TEMPO back to 0, the bass's shape to AUTO */
+/* MODE turned: the mode's world (the last played in it) from the next bar, the bass's shape AUTO; as that world
+ * begins (resting: at once), TEMPO back to 0 and AUTO PLAY, if it played, on again in the mode, planned anew. Till
+ * then the music goes on as it was (a set's: its tempo, its knobs, kept) */
+static uint8_t mode_pend, mode_au;       /* (a turn waiting for its world; AUTO PLAY to go on then) */
 static void mode_set(int chill)
 {
-    int w, was = au.on;
+    int w;
     if (chill == mode_chill())
         return;
-    au_stop(0);                          /* (AUTO PLAY: off, then on again in the mode: planned anew) */
     if (ps_world_is_chill(ps_world_now()) == mode_chill())
-        last_world[mode_chill()] = (uint8_t)ps_world_now();
+        last_world[mode_chill()] = (uint8_t)ps_world_now();   /* (a set's world too: before it stops) */
+    if (au.on) {
+        au_stop(1);
+        mode_au = 1;
+    }
     set.flags = (uint8_t)(chill ? set.flags | SET_CHILL : set.flags & ~SET_CHILL);
     w = last_world[chill != 0];
     set.world = (uint8_t)w;
-    set.par[P_TEMPO] = 0;
-    ps_set(P_TEMPO, 0);
     ps_bass_shape(PS_SHAPE_AUTO);
     ps_world(w);
+    mode_pend = 1;
     ui.world_until = plat_ms() + 400u;   /* (the header's name white a moment, as PRESETS does) */
-    if (was)
+}
+static void mode_frame(void)             /* each frame: a MODE turned, once a world of its plays (resting: at once) */
+{
+    if (!mode_pend || (ps_playing() && ps_world_is_chill(ps_world_playing()) != mode_chill()))
+        return;
+    mode_pend = 0;
+    set.par[P_TEMPO] = 0;
+    ps_set(P_TEMPO, 0);
+    if (mode_au) {
+        mode_au = 0;
         au_start();
+    }
 }
 
 static void knob_turn(int k, int32_t d)
@@ -775,7 +790,14 @@ static void knob_turn(int k, int32_t d)
             app_say(knob_name(page, k), t);
             return;
         }
-        v = clamp(set.par[p] + step * d, pi->lo, pi->hi);
+        {
+            int32_t lo = pi->lo, cur = set.par[p];
+            if (p == P_TEMPO) {          /* (from the floor, never under it: no turns that do nothing in a slow world) */
+                lo = clamp((int32_t)PS_BPM_MIN - ps_world_bpm(ps_world_now()), pi->lo, pi->hi);
+                cur = cur < lo ? lo : cur;
+            }
+            v = clamp(cur + step * d, lo, pi->hi);
+        }
         if (v == set.par[p])
             return;
         set.par[p] = (int16_t)v;
@@ -1920,6 +1942,7 @@ void app_frame(void)
         host_skew ^= 1u;
 #endif
     input();
+    mode_frame();
     au_tick();
     au_see();
     ann_tick(now);
@@ -2095,6 +2118,8 @@ int app_expect(const char *what, int *got)
         *got = ps_stat(8) & 3;
     else if (!strcmp(what, "half"))          /* HALF held (the engine's) */
         *got = ps_stat(8) >> 2 & 1;
+    else if (!strcmp(what, "kick_jumps"))    /* the kick's length changed while it sounded (a click) */
+        *got = ps_ui.kick_jumps;
     else if (!strcmp(what, "bar_shape"))     /* the bass's shape the bar now plays (PS_SHAPE_*) */
         *got = ps_bar_shape();
     else if (!strcmp(what, "kick_mask") || !strcmp(what, "bass_mask")) {   /* the lane's steps now, bit i the i-th

@@ -20,6 +20,7 @@
 #define PS_NWORLD_PSY 8
 #define PS_WORLD_CHILL0 8              /* MOSS TEMPLE, the first chill world */
 int ps_world_is_chill(int w);
+int ps_world_playing(void);             /* the world the engine plays now (a change waits for the bar) */
 const char *ps_world_name(int w);
 void ps_init(void);
 void ps_world(int w);                  /* from the next bar */
@@ -277,6 +278,7 @@ typedef struct {
     volatile uint8_t kit_parts;        /* the parts the latest changed (1 << PART_*) */
     volatile uint8_t kit_depth;        /* kits to go back to */
     volatile int8_t kit_shape;         /* the kit's shape over GROOVE's now (PS_SHAPE_*; AUTO: none) */
+    volatile uint16_t kick_jumps;      /* (the host's checks) the kick's length changed while it sounded */
     volatile uint8_t meter[NPART];     /* each part's peak as heard (its level; muted: none), held and falling back
                                         * ~20 dB in 0.3 s; 255 full scale */
 } ps_ui_t;

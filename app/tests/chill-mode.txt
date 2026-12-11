@@ -24,12 +24,13 @@ turn K4 1
 wait 30
 expect mode 1
 said MODE CHILL
-expect param4 0
-expect engine4 0
+expect engine4 -10          # COLD SIGNAL plays on to the bar's end, as it was
 expect shape 0
 expect dirty 1
 wait 3000                   # the next bar
 expect world 8              # MOSS TEMPLE
+expect param4 0
+expect engine4 0
 expect bpm 100
 turn PRESET 1
 wait 3000
@@ -51,10 +52,11 @@ wait 30
 tap HOME
 wait 30
 expect page 1
-turn K1 -48                 # 116 - 48: held at 97
+turn K1 -48                 # down to the floor: 116 - 19 = 97, there it stops
 wait 300
+expect param4 -19
 expect bpm 97
-turn K1 48
+turn K1 19
 wait 300
 expect param4 0
 expect bpm 116
@@ -83,8 +85,21 @@ expect world 2              # 8 steps round the 8 PSY worlds
 turn PRESET -3
 wait 3000
 expect world 7              # CHROME SWARM, round the other way
+tap HOME
+wait 30
+tap HOME
+wait 30
+turn K1 -48                 # 186 - 48: 138
+wait 300
+expect engine4 -48
+tap GLO
+wait 30
 turn K4 1
+wait 30
+expect mode 1
+expect engine4 -48          # CHROME SWARM at its 138 to the bar's end
 wait 3000
+expect engine4 0
 expect mode 1
 expect world 10             # AMBER ORBIT again, the last chill world
 turn K4 -1
