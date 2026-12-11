@@ -16,7 +16,7 @@
  * one, which comes in without its line and its events, back one by one (C). The world and the key change there,
  * never elsewhere. The tempo glides, a tenth of a BPM a bar at most, and goes on through the change of world; the
  * macros move one step a bar. The tempo when it is turned on is where the set begins, and all its tempos move with it
- * (125 to 206).
+ * (125 to 206). In MODE CHILL a chill set: the chill worlds only, 97 to 125, ENERGY and DETAIL a little lower (au_range).
  *
  * What a hand turns is the hand's for AU_HOLD bars, then glides back (the key: at the next chapter; a world: for its
  * chapter). A break or a build called by hand is followed. The settings kept (set) are the hand's alone: SAVE during a
@@ -28,6 +28,19 @@
  * Its dice are its own (never the engine's): the same seed draws the same set; what the generator plays within it is
  * its own each time. */
 #define AU_HOLD 32                       /* bars a thing touched stays the hand's */
+/* a set's tempos and worlds, by MODE: where it begins and where it peaks (drawn between lo and hi), the reach the first
+ * chapter's tempo is measured in, the limits, and the worlds it goes through (w0, wn of them) */
+typedef struct {
+    float bot_lo, bot_hi, top_lo, top_hi, reach_lo, reach_hi, lim_lo, lim_hi;
+    uint8_t w0, wn;
+} au_range_t;
+static const au_range_t *au_range(void)
+{
+    static const au_range_t R[2] = {{138.0f, 148.0f, 164.0f, 194.0f, 140.0f, 190.0f, 125.0f, 206.0f, 0, PS_NWORLD_PSY},
+                                    {98.0f, 104.0f, 112.0f, 124.0f, 100.0f, 120.0f, PS_BPM_MIN, 125.0f, PS_WORLD_CHILL0,
+                                     PS_NWORLD - PS_WORLD_CHILL0}};
+    return &R[mode_chill()];
+}
 #define AU_NCH 20
 #define AU_FADE_BARS 12
 #define AU_NSEG 6
@@ -127,13 +140,15 @@ static void au_plan(int go_on, int world, int root, float bpm)
     static const uint8_t MIN[AU_NLEN] = {30, 60, 90, 60};
     float len = (float)MIN[au.len], sum = 0.0f, w[AU_NCH], bot, top, d0, d1, d2, drift, t = 0.0f, s = 0.0f;
     uint32_t curve, i, k, used[PS_NWORLD] = {0};
-    int prev = go_on ? world : -1, prev2 = -1;
-    au.rng = (0x9E3779B9u * (au.nset + 1u)) ^ (0x85EBCA6Bu * (au.len + 1u)) ^ (0xC2B2AE35u * (au.cycle + 1u));
+    int prev = go_on ? world : -1, prev2 = -1, chill = mode_chill();
+    const au_range_t *ra = au_range();
+    au.rng = (0x9E3779B9u * (au.nset + 1u)) ^ (0x85EBCA6Bu * (au.len + 1u)) ^ (0xC2B2AE35u * (au.cycle + 1u)) ^
+             (chill ? 0x2545F491u : 0u);   /* (a chill set of the same seed: another) */
     for (i = 0; i < 8u; i++)
         au_rnd(2u);
     curve = au_rnd(AU_NCURVE);
-    bot = au_rndf(138.0f, 148.0f);
-    top = au_rndf(164.0f, 194.0f);
+    bot = au_rndf(ra->bot_lo, ra->bot_hi);
+    top = au_rndf(ra->top_lo, ra->top_hi);
     d0 = au_rndf(40.0f, 60.0f);          /* how dark: begins, its middle, its end */
     d1 = au_rndf(45.0f, 78.0f);
     d2 = au_rndf(38.0f, 65.0f);
@@ -150,11 +165,12 @@ static void au_plan(int go_on, int world, int root, float bpm)
         c->end = t;
         want = bot + (top - bot) * h * (0.75f + 0.25f * h);
         if (!i)                          /* (how far the base moves them all) */
-            s = au.base - fm_clampf(want, 140.0f, 190.0f);
+            s = au.base - fm_clampf(want, ra->reach_lo, ra->reach_hi);
         want += s;
         if (i || go_on)                  /* a chapter never moves it far, and down less than up */
             want = fm_clampf(want, bpm - 8.0f, bpm + 14.0f);
-        want = fm_clampf(want, fm_maxf(125.0f, 140.0f + s), fm_minf(206.0f, 190.0f + s));   /* (all the worlds' reach) */
+        want = fm_clampf(want, fm_maxf(ra->lim_lo, ra->reach_lo + s), fm_minf(ra->lim_hi, ra->reach_hi + s));   /* (all the
+                                                                                                         * worlds' reach) */
         if (!i && go_on < 2)
             want = au.base;              /* (the set begins where it was turned on) */
         c->bpm = want;
@@ -163,7 +179,8 @@ static void au_plan(int go_on, int world, int root, float bpm)
             c->root = (uint8_t)root;
         } else {
             float mid = i || go_on ? 0.5f * (bpm + want) : want;
-            for (k = 0; k < PS_NWORLD_PSY; k++) {   /* a world near its tempo, not the last two's, the less used first */
+            for (k = ra->w0; k < (uint32_t)ra->w0 + ra->wn; k++) {   /* a world near its tempo, not the last two's, the less
+                                                                       * used first (the mode's) */
                 float d = mid - (float)ps_world_bpm((int)k), q = (d < 0.0f ? -d : d) + 7.0f * (float)used[k] + au_rndf(0.0f, 10.0f) +
                           ((int)k == prev ? 200.0f : (int)k == prev2 ? 8.0f : 0.0f);
                 if (d > 14.0f || d < -14.0f)
@@ -180,8 +197,10 @@ static void au_plan(int go_on, int world, int root, float bpm)
         prev2 = prev;
         prev = c->world;
         used[c->world]++;
-        c->mac[0] = (uint8_t)fm_clampf(30.0f + 56.0f * h + au_rndf(-6.0f, 6.0f), 15.0f, 92.0f);
-        c->mac[1] = (uint8_t)fm_clampf(34.0f + 46.0f * h + au_rndf(-8.0f, 8.0f), 15.0f, 90.0f);
+        c->mac[0] = (uint8_t)(chill ? fm_clampf(22.0f + 40.0f * h + au_rndf(-6.0f, 6.0f), 10.0f, 70.0f)   /* (chill: calmer) */
+                                    : fm_clampf(30.0f + 56.0f * h + au_rndf(-6.0f, 6.0f), 15.0f, 92.0f));
+        c->mac[1] = (uint8_t)(chill ? fm_clampf(28.0f + 36.0f * h + au_rndf(-8.0f, 8.0f), 10.0f, 70.0f)
+                                    : fm_clampf(34.0f + 46.0f * h + au_rndf(-8.0f, 8.0f), 15.0f, 90.0f));
         c->mac[2] = (uint8_t)fm_clampf((x < 0.5f ? d0 + (d1 - d0) * 2.0f * x : d1 + (d2 - d1) * (2.0f * x - 1.0f)) +
                                        au_rndf(-7.0f, 7.0f), 20.0f, 88.0f);
         c->mac[3] = (uint8_t)fm_clampf(drift + au_rndf(-6.0f, 6.0f), 25.0f, 80.0f);
@@ -364,7 +383,8 @@ static void au_start(void)
     au.nset = set.auto_set ? set.auto_set : (uint8_t)(1u + (plat_ms() * 2654435761u >> 16) % 99u);
     au_fade = 1.0f;
     au_rested = 0;
-    au.base = (float)clamp(ps_bpm(), 125, 206);   /* (a clock's tempo too, within the worlds' reach) */
+    au.base = fm_clampf((float)ps_bpm(), au_range()->lim_lo, au_range()->lim_hi);   /* (a clock's tempo too, within the
+                                                                                     * mode's worlds' reach) */
     if (!ps_playing() || boot_hold) {
         au_top();
         return;
@@ -420,7 +440,7 @@ static int au_turn(int p, int step)
     int v, w = ps_world_now();
     au.hold[p] = au.bar + AU_HOLD;
     if (p == P_TEMPO) {
-        au.bpm = fm_clampf((float)ps_bpm() + (float)step, 125.0f, 206.0f);   /* (from the tempo shown, a whole one a
+        au.bpm = fm_clampf((float)ps_bpm() + (float)step, au_range()->lim_lo, au_range()->lim_hi);   /* (from the tempo shown, a whole one a
                                                      * detent: not the set's glide between them; all the worlds' reach) */
         au_push();
         return 1;

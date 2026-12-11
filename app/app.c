@@ -666,9 +666,10 @@ static int knob_step(uint32_t since, int32_t d, int range)
 /* MODE turned: the mode's world (the last played in it), from the next bar; TEMPO back to 0, the bass's shape to AUTO */
 static void mode_set(int chill)
 {
-    int w;
+    int w, was = au.on;
     if (chill == mode_chill())
         return;
+    au_stop(0);                          /* (AUTO PLAY: off, then on again in the mode: planned anew) */
     if (ps_world_is_chill(ps_world_now()) == mode_chill())
         last_world[mode_chill()] = (uint8_t)ps_world_now();
     set.flags = (uint8_t)(chill ? set.flags | SET_CHILL : set.flags & ~SET_CHILL);
@@ -679,6 +680,8 @@ static void mode_set(int chill)
     ps_bass_shape(PS_SHAPE_AUTO);
     ps_world(w);
     ui.world_until = plat_ms() + 400u;   /* (the header's name white a moment, as PRESETS does) */
+    if (was)
+        au_start();
 }
 
 static void knob_turn(int k, int32_t d)

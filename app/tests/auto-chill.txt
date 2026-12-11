@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# AUTO PLAY in CHILL: a chill set (set 31, 30 minutes), only the chill worlds, between 97 and 125 BPM; MODE turned while
+# it plays: the set planned again in the mode turned to, from its world and its tempo.
+wait 3000   # the logo, then the play
+tap PLAY
+wait 200
+expect playing 0
+tap GLO
+wait 30
+turn K4 1
+wait 30
+expect mode 1
+expect world 8              # MOSS TEMPLE, 100
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+expect page 4
+turn K2 -1
+wait 30
+expect auto_len 0
+turn K3 31
+wait 30
+turn K1 1
+wait 30
+tap PLAY
+wait 8000
+expect autoplay 1
+expect playing 1
+expect bpm 100              # it begins where it was turned on
+expect world >7
+wait 120000
+expect bpm >96
+expect bpm <126
+expect world >7
+wait 240000
+expect bpm >96
+expect bpm <126
+expect world >7
+wait 240000
+expect autoplay 1
+expect chapter >0
+expect bpm >96
+expect bpm <126
+expect world >7
+# back to PSY while it plays: planned again, from COLD SIGNAL and its 152
+tap GLO
+wait 30
+turn K4 -1
+wait 30
+expect mode 0
+expect autoplay 1
+wait 8000
+expect world <8
+expect bpm >124
+wait 240000
+expect autoplay 1
+expect world <8
+expect bpm >124
+# and CHILL again while it plays: from the mode's last world
+turn K4 1
+wait 30
+expect mode 1
+expect autoplay 1
+wait 8000
+expect world >7
+expect bpm >96
+expect bpm <126
