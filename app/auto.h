@@ -163,7 +163,7 @@ static void au_plan(int go_on, int world, int root, float bpm)
             c->root = (uint8_t)root;
         } else {
             float mid = i || go_on ? 0.5f * (bpm + want) : want;
-            for (k = 0; k < PS_NWORLD; k++) {   /* a world near its tempo, not the last two's, the less used first */
+            for (k = 0; k < PS_NWORLD_PSY; k++) {   /* a world near its tempo, not the last two's, the less used first */
                 float d = mid - (float)ps_world_bpm((int)k), q = (d < 0.0f ? -d : d) + 7.0f * (float)used[k] + au_rndf(0.0f, 10.0f) +
                           ((int)k == prev ? 200.0f : (int)k == prev2 ? 8.0f : 0.0f);
                 if (d > 14.0f || d < -14.0f)

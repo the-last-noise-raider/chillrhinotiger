@@ -16,7 +16,10 @@
 #define PS_BPM_MIN 97.0f               /* the slowest it goes, the world's, TEMPO's, a clock's or AUTO PLAY's: the
                                          * echo's dotted eighth (18 ticks, 20459 frames at 97) still fits its buffer */
 
-#define PS_NWORLD 8
+#define PS_NWORLD 11                   /* the eight psytrance worlds, then the three chill ones (MODE CHILL) */
+#define PS_NWORLD_PSY 8
+#define PS_WORLD_CHILL0 8              /* MOSS TEMPLE, the first chill world */
+int ps_world_is_chill(int w);
 const char *ps_world_name(int w);
 void ps_init(void);
 void ps_world(int w);                  /* from the next bar */

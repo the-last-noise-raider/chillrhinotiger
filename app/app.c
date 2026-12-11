@@ -103,7 +103,7 @@ typedef struct {
     uint8_t world;
     uint8_t lights;                      /* the buttons' glow: 0 off, 1 low, 2 high */
     uint8_t theme;                       /* THEME (the screen's colours and their movement) */
-    uint8_t flags;                       /* SET_MIDI (no longer read) */
+    uint8_t flags;                       /* SET_MIDI (no longer read), SET_CHILL */
     int16_t par[P_NPARAMS];
     uint8_t auto_len, auto_set;          /* AUTO PLAY's: 30, 60, 90 minutes, without end; its seed (0: a random one) */
     uint8_t auto_perf;                   /* its hands, how much (0..100) */
@@ -111,6 +111,10 @@ typedef struct {
 static settings_t set;
 #define SET_MIDI 2u                      /* v1.0's MIDI IN (GLOBAL's K4): MIDI in always on now; a save with it
                                           * still read */
+#define SET_CHILL 4u                     /* MODE (GLOBAL's K4): CHILL, the chill worlds (PS_WORLD_CHILL0 on) */
+static uint8_t last_world[2] = {2, PS_WORLD_CHILL0};   /* the world last played in each mode, PSY's and CHILL's (not
+                                                        * kept: at first COLD SIGNAL, MOSS TEMPLE) */
+static int mode_chill(void) { return (set.flags & SET_CHILL) != 0u; }
 static uint8_t set_dirty;                /* changed since the last save: SAVE is lit */
 #define NTHEME 5                         /* THEME's (the screen's): NEON, ACID, INFRA, ICE, MONO */
 static void theme_apply(void);
@@ -230,11 +234,14 @@ void app_init(void)
         }
     }
     ok = ok && set.world < PS_NWORLD && set.lights <= 2u && set.theme < NTHEME &&
-         (set.flags & ~SET_MIDI) == 0u && set.auto_len < 4u && set.auto_set <= 99u && set.auto_perf <= 100u;
+         (set.flags & ~(SET_MIDI | SET_CHILL)) == 0u && set.auto_len < 4u && set.auto_set <= 99u && set.auto_perf <= 100u;
     for (p = 0; ok && p < P_NPARAMS; p++)
         ok = set.par[p] >= ps_param(p)->lo && set.par[p] <= ps_param(p)->hi;
     if (!ok)
         settings_defaults();
+    else if (ps_world_is_chill(set.world) != mode_chill())   /* (a world not the mode's: the mode's first) */
+        set.world = last_world[mode_chill()];
+    last_world[mode_chill()] = set.world;
     settings_apply();
     boot_hold = 1;                           /* (the boot's waits and the logo in silence: app_frame lets it go) */
 }
@@ -472,7 +479,7 @@ static uint32_t app_ms(void)
 static const char *knob_name(int page, int k)
 {
     if (page == PG_GLOBAL)
-        return k == 0 ? "LIGHTS" : k == 1 ? "THEME" : k == 2 ? (plat_cpu2_on() ? "2 CORES" : "1 CORE") : "LIGHTER";   /* (one
+        return k == 0 ? "LIGHTS" : k == 1 ? "THEME" : k == 2 ? (plat_cpu2_on() ? "2 CORES" : "1 CORE") : "MODE";   /* (one
                                                          * core: the second given up, or never started) */
     if (page == PG_BUILD)
         return k == 0 ? "TYPE" : k == 1 ? "ENDING" : k == 2 ? "LENGTH" : "";
@@ -537,8 +544,10 @@ static void knob_value(int page, int k, char *t, int32_t *pos, int32_t *span)   
             str_put(t + k, 4, ps_shedding() ? "%!" : "%");   /* (!: lighter, the render was near its time) */
             *pos = (int32_t)(c > 100u ? 100u : c);
             *span = 100;
-        } else {                         /* how often it went lighter since the start (read only) */
-            int_text((int32_t)shed_n, t);
+        } else {                         /* MODE: PSY, CHILL */
+            str_put(t, 12, mode_chill() ? "CHILL" : "PSY");
+            *pos = mode_chill();
+            *span = 1;
         }
         return;
     }
@@ -654,13 +663,31 @@ static int knob_step(uint32_t since, int32_t d, int range)
     return step;
 }
 
+/* MODE turned: the mode's world (the last played in it), from the next bar; TEMPO back to 0, the bass's shape to AUTO */
+static void mode_set(int chill)
+{
+    int w;
+    if (chill == mode_chill())
+        return;
+    if (ps_world_is_chill(ps_world_now()) == mode_chill())
+        last_world[mode_chill()] = (uint8_t)ps_world_now();
+    set.flags = (uint8_t)(chill ? set.flags | SET_CHILL : set.flags & ~SET_CHILL);
+    w = last_world[chill != 0];
+    set.world = (uint8_t)w;
+    set.par[P_TEMPO] = 0;
+    ps_set(P_TEMPO, 0);
+    ps_bass_shape(PS_SHAPE_AUTO);
+    ps_world(w);
+    ui.world_until = plat_ms() + 400u;   /* (the header's name white a moment, as PRESETS does) */
+}
+
 static void knob_turn(int k, int32_t d)
 {
     int page = ui.page;
     char t[16];
     int32_t pos, span;
     uint32_t since = plat_ms() - ui.turned_at[k];   /* (since its last detent: how fast it turns) */
-    if (page == PG_GLOBAL && k >= 2)     /* (CPU, LIGHTER: read only, not lit by a turn) */
+    if (page == PG_GLOBAL && k == 2)     /* (CPU: read only, not lit by a turn) */
         return;
     ui.turned_at[k] = plat_ms();
     ui.redraw = 1;
@@ -671,7 +698,7 @@ static void knob_turn(int k, int32_t d)
             set.theme = (uint8_t)clamp(set.theme + d, 0, NTHEME - 1);
             theme_apply();
         } else
-            return;
+            mode_set(d > 0);
     } else if (page == PG_BUILD && k < 2) {   /* the builds' type (K1), their ending (K2): AUTO at the left */
         int32_t c;
         if (k == 0) {
@@ -767,7 +794,11 @@ static void knob_turn(int k, int32_t d)
 
 static void world_step(int32_t d)
 {
-    int w = (int)(((int32_t)ps_world_now() + d % PS_NWORLD + PS_NWORLD) % PS_NWORLD);
+    int lo = mode_chill() ? PS_WORLD_CHILL0 : 0, n = mode_chill() ? PS_NWORLD - PS_WORLD_CHILL0 : PS_NWORLD_PSY;
+    int at = ps_world_now() - lo, w;
+    if (at < 0 || at >= n)               /* (a world of the other mode: from the mode's first) */
+        at = 0;
+    w = lo + (int)((at + d % n + n) % n);   /* (round the mode's worlds only) */
     if (!au.on) {                        /* (AUTO PLAY: this chapter's, the settings as they were) */
         set.world = (uint8_t)w;
         set_dirty = 1;
@@ -1895,7 +1926,7 @@ void app_frame(void)
         ui.msg_until = 0;
         ui.redraw = 1;
     }
-    {   /* lighter, or not, or once more: shown at once (LIGHTER under the lanes, GLOBAL's K3 and K4) */
+    {   /* lighter, or not: shown at once (LIGHTER under the lanes, GLOBAL's K3) */
         static uint32_t shown;
         uint32_t st = shed_n << 2 | (uint32_t)plat_cpu2_on() << 1 | (uint32_t)ps_shedding();   /* (and one core: 1 CORE) */
         if (st != shown) {
@@ -2051,6 +2082,8 @@ int app_expect(const char *what, int *got)
         *got = (int)(au.total + au.min);
     else if (!strcmp(what, "root"))
         *got = ps_root();
+    else if (!strcmp(what, "mode"))          /* MODE: 0 PSY, 1 CHILL */
+        *got = mode_chill();
     else if (!strcmp(what, "setworld"))      /* the world as the settings keep it */
         *got = set.world;
     else if (!strcmp(what, "lines"))         /* the line's notes so far */

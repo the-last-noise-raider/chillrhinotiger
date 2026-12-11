@@ -50,6 +50,8 @@ typedef struct {
      * phrase of them, too much). How often each comes, counted: tools/stats.c */
     uint8_t trip;                      /* % of phrases with a bar of sixteenth triplets (K-b-b-b-b-b): its 4th or 8th */
     uint8_t gallop, off;               /* % of phrases in a gallop, an offbeat */
+    uint8_t half, dub;                 /* % of phrases in HALF, in DUB (the chill worlds'); the most of these two (over
+                                        * the roll's share) is a drop's first phrase too */
     uint8_t bk[PS_NBUILD - 1];         /* the builds' leaning (AUTO): ROLL, KICK, FILTER, TRIPLET, STUTTER, POLY, SINK,
                                         * FAKE, HALF, ACID, STAIRS, GATE, out of their sum */
     uint8_t turn;                      /* % of phrases whose end the bass turns (leaves the root for a few notes) */
@@ -85,7 +87,7 @@ typedef struct {
     float line_wah;                    /* the modulation swinging with the note, 0..1 */
 } world_t;
 
-/* the eight worlds, slow and wet to fast and fine (notes/psytrance.md 6) */
+/* the eight worlds, slow and wet to fast and fine (notes/psytrance.md 6), then the three chill ones */
 static const world_t W[PS_NWORLD] = {
     /* low and muffled, a soft stuttering bass, wet clicks, a thick murmur */
     {.name = "SWAMP RADIO", .bpm = 145, .root = 29, .gallop = 20, .off = 15, .bk = {25, 15, 30, 5, 10, 5, 10, 10, 15, 15, 5, 5}, .skip = 9,
@@ -151,9 +153,35 @@ static const world_t W[PS_NWORLD] = {
      .ev_density = 14, .ev_low = 10, .ev_mid = 35, .ev_runs = 50, .brk = 4,
      .line = 0.8f, .line_dens = 0.55f, .line_oct = 36, .line_range = 12, .line_chrom = 20,
      .line_ratio = 3.0f, .line_index = 2.2f, .line_ms = 12, .line_gate = 0.4f},
+    /* (chill: MODE CHILL, PS_WORLD_CHILL0..) psybient: slow and deep, a soft round bass mostly in DUB, the atmos up
+     * front, few sounds thrown; long breaks */
+    {.name = "MOSS TEMPLE", .bpm = 100, .root = 28, .half = 25, .dub = 60, .bk = {5, 0, 30, 0, 5, 0, 20, 0, 20, 0, 10, 10},
+     .turn = 25, .tk = {40, 30, 10, 10, 10},
+     .ratio = 0.5f, .index = 1.4f, .index_ms = 30, .floor = 0.15f, .gate = 0.85f, .drive = 1.0f, .kick_len = 1.0f, .kick_bright = 0.4f,
+     .hat_ms = 20, .open_ms = 80, .hat_hp = 0.62f, .clap_hz = 800,
+     .ev_density = 3, .ev_low = 45, .ev_mid = 45, .ev_runs = 5, .atmos = 0.9f, .brk = 16,
+     .line = 0.2f, .line_dens = 0.2f, .line_oct = 24, .line_range = 7, .line_chrom = 10, .line_slide = 50,
+     .line_ratio = 1.0f, .line_index = 1.2f, .line_ms = 150, .line_gate = 0.9f, .line_wah = 0.2f},
+    /* psydub: the bass mostly in HALF, a little stutter, a line swinging like a wah */
+    {.name = "SLOW TIDE", .bpm = 108, .root = 29, .half = 60, .dub = 25, .bk = {5, 0, 25, 0, 10, 5, 15, 0, 25, 0, 5, 10}, .skip = 5,
+     .turn = 30, .tk = {35, 35, 15, 10, 5},
+     .ratio = 1.0f, .index = 2.0f, .index_ms = 28, .floor = 0.25f, .gate = 0.9f, .drive = 1.3f, .kick_len = 1.0f, .kick_bright = 0.6f,
+     .hat_ms = 16, .open_ms = 70, .hat_hp = 0.66f, .clap_hz = 900,
+     .ev_density = 4, .ev_low = 40, .ev_mid = 45, .ev_runs = 15, .atmos = 0.6f, .brk = 16,
+     .line = 0.4f, .line_dens = 0.25f, .line_oct = 12, .line_range = 6, .line_chrom = 30, .line_slide = 40,
+     .line_ratio = 1.0f, .line_index = 2.5f, .line_ms = 120, .line_gate = 0.8f, .line_wah = 0.6f},
+    /* melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter line playing more */
+    {.name = "AMBER ORBIT", .bpm = 116, .root = 30, .half = 25, .dub = 20, .bk = {10, 5, 25, 0, 10, 5, 10, 5, 10, 0, 15, 5},
+     .turn = 40, .tk = {30, 30, 20, 10, 10},
+     .ratio = 1.0f, .index = 2.4f, .index_ms = 18, .floor = 0.25f, .gate = 0.78f, .drive = 1.2f, .kick_len = 1.0f, .kick_bright = 0.8f,
+     .hat_ms = 14, .open_ms = 60, .hat_hp = 0.70f, .clap_hz = 1000,
+     .ev_density = 4, .ev_low = 25, .ev_mid = 50, .ev_runs = 15, .atmos = 0.4f, .brk = 8,
+     .line = 0.6f, .line_dens = 0.35f, .line_oct = 24, .line_range = 9, .line_chrom = 10, .line_slide = 25,
+     .line_ratio = 2.0f, .line_index = 2.0f, .line_ms = 60, .line_gate = 0.7f, .line_wah = 0.3f},
 };
 
 const char *ps_world_name(int w) { return W[(unsigned)w % PS_NWORLD].name; }
+int ps_world_is_chill(int w) { return (unsigned)w % PS_NWORLD >= PS_WORLD_CHILL0; }
 
 /* the parameters */
 static const ps_param_t PAR[P_NPARAMS] = {
@@ -662,11 +690,12 @@ static void kit_forward(int n)         /* n parts or so, or the groove, another 
         if (pick >> p & 1u)
             s.type[p] = (uint8_t)((s.type[p] + 1u + rnd() % (ntypes((int)p) - 1u)) % ntypes((int)p));
     if (pick >> KIT_GROOVE & 1u) {     /* the groove: another shape than this bar's, four bars */
-        static const uint8_t SHAPE[3] = {0, 1, 3};
+        static const uint8_t PSY[3] = {0, 1, 3}, CHILL[3] = {0, 4, 5};   /* (a chill world's: the roll, HALF, DUB) */
+        const uint8_t *shape = ps_world_is_chill(world) ? CHILL : PSY;
         uint32_t now = (s.tick / TPBAR - s.origin) % 8u == s.trip_at ? 2u : s.pat, j = rnd() % 3u;
-        if (SHAPE[j] == now)
+        if (shape[j] == now)
             j = (j + 1u + rnd() % 2u) % 3u;
-        s.kit_pat = SHAPE[j];
+        s.kit_pat = shape[j];
         s.kit_bars = 4;
     }
     kit.last = (uint8_t)pick;
@@ -1584,8 +1613,10 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
     ev_step(w, t, rb, (uint32_t)((s.tick - s.origin * TPBAR) / 6u), (bar < 4u && !s.drops) || s.sec == SEC_BUILD);
     ln_step(w, t, bar, rb, (uint32_t)((s.tick - s.origin * TPBAR) / 6u));
     if (t == 0u && beat == 0u && rb % 8u == 0u && groove) {   /* a phrase: the bass's shape, now and then another */
-        uint32_t r = rnd() % 100u;
-        s.pat = (uint8_t)(rb == 0u || r >= (uint32_t)(w->gallop + w->off) ? 0 : r < w->gallop ? 1 : 3);
+        uint32_t r = rnd() % 100u, g = w->gallop, o = g + w->off, h = o + w->half, d = h + w->dub;
+        uint32_t first = w->dub >= w->half ? (w->dub > 100u - d ? 5u : 0u) : (w->half > 100u - d ? 4u : 0u);
+        s.pat = (uint8_t)(rb == 0u ? first : r < g ? 1 : r < o ? 3 : r < h ? 4 : r < d ? 5 : 0);   /* (a drop's first: the
+                                        * roll, a chill world's own most of all) */
         r = rnd() % 100u;              /* a bar of triplets: the half's end, the 4th bar or the 8th */
         s.trip_at = (uint8_t)(rb != 0u && r < w->trip ? (r & 1u ? 3u : 7u) : 255u);
         s.turn = 0;                    /* the bass's turn as it ends (not in the intro, nor a drop's first phrase) */

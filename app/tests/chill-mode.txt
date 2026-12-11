@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# MODE on GLOBAL's K4: PSY or CHILL. Turned: the mode's world (the last one played in it; at first COLD SIGNAL or MOSS
+# TEMPLE), TEMPO back to 0, the bass's shape to AUTO. PRESETS goes round the mode's worlds only. SAVE keeps the mode
+# and its world; the tempo's floor holds in a chill world too.
+wait 2400   # the logo (face, characters, all): silent, the play begins as it goes
+expect playing 1
+expect mode 0
+expect world 2              # COLD SIGNAL
+listen
+tap HOME
+wait 30
+expect page 1
+turn K1 -10                 # TEMPO -10
+wait 30
+expect param4 -10
+turn ALGO 4                 # the bass HALF
+wait 30
+expect shape 4
+tap GLO
+wait 30
+expect page 16
+turn K4 1
+wait 30
+expect mode 1
+said MODE CHILL
+expect param4 0
+expect engine4 0
+expect shape 0
+expect dirty 1
+wait 3000                   # the next bar
+expect world 8              # MOSS TEMPLE
+expect bpm 100
+turn PRESET 1
+wait 3000
+expect world 9              # SLOW TIDE
+expect bpm 108
+turn PRESET 2
+wait 3000
+expect world 8              # round: 9, 10, 8
+turn PRESET -1
+wait 3000
+expect world 10             # AMBER ORBIT
+expect bpm 116
+turn K4 1                   # at its end: stays
+wait 30
+expect mode 1
+expect world 10
+tap HOME
+wait 30
+tap HOME
+wait 30
+expect page 1
+turn K1 -48                 # 116 - 48: held at 97
+wait 300
+expect bpm 97
+turn K1 48
+wait 300
+expect param4 0
+expect bpm 116
+tap GLO
+wait 30
+tap SAVE
+wait 300
+expect dirty 0
+reboot
+wait 600
+expect mode 1
+expect world 10
+expect setworld 10
+expect bpm 116
+tap GLO
+wait 30
+expect page 16
+turn K4 -1
+wait 3000
+expect mode 0
+expect world 2              # COLD SIGNAL, the last PSY world
+expect bpm 152
+turn PRESET 8
+wait 3000
+expect world 2              # 8 steps round the 8 PSY worlds
+turn PRESET -3
+wait 3000
+expect world 7              # CHROME SWARM, round the other way
+turn K4 1
+wait 3000
+expect mode 1
+expect world 10             # AMBER ORBIT again, the last chill world
+turn K4 -1
+wait 3000
+expect mode 0
+expect world 7              # CHROME SWARM again
+tap SAVE
+wait 300
+expect dirty 0
+reboot
+wait 600
+expect mode 0
+expect world 7
+expect setworld 7

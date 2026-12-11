@@ -619,7 +619,9 @@ The settings for the screen and the buttons, and the page to save from (see 10. 
 - LIGHTS (default LOW): the glow of the buttons: OFF, LOW or HIGH.
 - THEME (default NEON): the colours of the screen and how they move.
 - 2 CORES (or 1 CORE): how much of its time the audio is using, as `now/peak%`: the load now, and the longest block in the last 3 seconds. It is only a reading; the knob does nothing. It is named `2 CORES` while the FM-1's second core runs and `1 CORE` when it does not. If it ends in `%!`, for example `83/96%!`, the music came close to what the FM-1 can compute, and it has gone lighter (see below).
-- LIGHTER: how many times the music has gone lighter since it was switched on. It is only a reading too.
+- MODE (default PSY): PSY or CHILL, the eight psytrance worlds or the three psy-chill ones (see 9.1). Turned, the music
+  goes from the next bar to the world you last played in that mode (at first COLD SIGNAL or MOSS TEMPLE), TEMPO goes back
+  to 0 and the bass's shape to AUTO. SAVE keeps the mode.
 
 The second core renders ATMOS a block ahead, with no delay, and EVENTS a block behind (the one-shot sounds the generator throws, and the keys' throws too), about 5.8 ms later than on one core. If the second core cannot run, it is given up and everything runs on the first.
 
@@ -798,7 +800,8 @@ During AUTO PLAY the set calls them (see 5.5).
 
 PRESETS picks the world. Each is a place with its own tempo, root, bass and percussion, its own one-shot sounds and
 line, its own atmosphere and its own breaks. The change begins from the next bar. The world's name is in the header.
-Every knob works inside the world, and none of them is moved by the choice. Eight, slow and wet to fast and fine.
+Every knob works inside the world, and none of them is moved by the choice. Eight for psytrance, slow and wet to fast
+and fine, and three for psy-chill (see 9.1).
 
 | World | Tempo | Root | Break | Character |
 | --- | --- | --- | --- | --- |
@@ -811,11 +814,28 @@ Every knob works inside the world, and none of them is moved by the choice. Eigh
 | GLASS INSECTS | 176 | F# | 8 bars | Bright hi-tech: clean sixteenths, a bright metallic line, staircases flying left and right, a ride. Short breaks. |
 | CHROME SWARM | 186 | G | 4 bars | Fast and fine: the detail in the line's fragments and in the events, the densest world, changing all the time, a ride, and almost no atmosphere in the groove. |
 
+### 9.1 Chill mode
+
+Turn MODE on GLOBAL to CHILL and the FM-1 plays psy-chill: three worlds of their own, slower and rounder, the bass
+mostly in half time or dub. PRESETS then goes round these three only; turn MODE back to PSY for the eight above. SAVE
+keeps the mode.
+
+| World | Tempo | Root | Break | Character |
+| --- | --- | --- | --- | --- |
+| MOSS TEMPLE | 100 | E | 16 bars | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front, few sounds thrown. This is the chill world you start in. |
+| SLOW TIDE | 108 | F | 16 bars | Psydub: the bass mostly in HALF, a line that swings like a wah. |
+| AMBER ORBIT | 116 | F# | 8 bars | Melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter line that plays more. |
+
+In CHILL, AUTO on GROOVE's ALGORITHM brings HALF and DUB as well as the roll (see 5.2), and a change of the kit's groove
+(MAIN's ALGORITHM, MORPH) moves between those three. The builds lean to FILTER, SINK, HALF, STAIRS and GATE. TEMPO goes
+down to 97 BPM here as everywhere; slower is not possible, as the echo's dotted eighth would no longer fit its memory.
+The DUB effect stretches the echo only as far as that memory holds, so at these tempos it stretches it hardly at all.
+
 ---
 
 ## 10. Saving
 
-On GLOBAL, tap SAVE to keep everything: the world, every knob of every page, Lights and Theme. They come back
+On GLOBAL, tap SAVE to keep everything: the mode and the world, every knob of every page, Lights and Theme. They come back
 the next time the FM-1 starts. While something is not saved, the rule there says `SAVE: KEEP IT` and SAVE stays lit, and the header says
 `SAVED` when it is done, or `SAVE FAILED` if it could not be. Elsewhere SAVE calls a break (see 8. Sections), so go to GLOBAL to save.
 
