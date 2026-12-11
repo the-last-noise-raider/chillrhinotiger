@@ -186,7 +186,8 @@ moment, each type in the colour of its part.
 
 The base of the groove: the speed, the root, the fills and the percussion's rests.
 
-- TEMPO (default: the world's): the speed, shown in beats per minute. It moves the world's own tempo by up to 20 faster or slower.
+- TEMPO (default: the world's): the speed, shown in beats per minute. It moves the world's own tempo by up to 48 slower or 20 faster, never under 97 BPM (the slowest the echo's
+  dotted eighth still fits its memory).
 - ROOT (default: the world's): the note the bass and the kick are built on, shown by name. It moves it up to five semitones down and six up.
 - FILLS (default 8): how often the last beat of a bar turns into a fill, with the bass resting and a clap rolling up, and how often a
   phrase ends in a twist of the kick. OFF, or every 32, 16, 8 or 4 bars. That is the usual distance; for a while it may be
@@ -836,7 +837,7 @@ follows the clock, start and stop that come from it too: turn off their sending 
 - Start: plays from the top. If it is already playing, it begins again from the top.
 - Continue: plays.
 - Stop: rests.
-- Clock: the tempo follows it, between 125 and 220 BPM. The header shows the tempo it follows, and the TEMPO knob is
+- Clock: the tempo follows it, between 97 and 220 BPM. The header shows the tempo it follows, and the TEMPO knob is
   moved aside. Only the speed is followed, not where the beat lies. When the clock stops, the world's tempo comes back.
   AUTO PLAY follows the clock's tempo too, while there is one.
 

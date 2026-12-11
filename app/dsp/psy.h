@@ -13,6 +13,8 @@
 #include <stdint.h>
 
 #define PS_SR 44100.0f
+#define PS_BPM_MIN 97.0f               /* the slowest it goes, the world's, TEMPO's, a clock's or AUTO PLAY's: the
+                                         * echo's dotted eighth (18 ticks, 20459 frames at 97) still fits its buffer */
 
 #define PS_NWORLD 8
 const char *ps_world_name(int w);

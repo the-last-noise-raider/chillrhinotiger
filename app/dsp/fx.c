@@ -19,8 +19,8 @@
  *
  * The buffer's effects (the repeats, REVERSE, TAPE, STAIRS) take turns: the last pressed plays, from the next
  * sixteenth (the quarters: beat; the one before fading out over 3 ms beneath it). The rest add up. Each fades in and out
- * in a few milliseconds. The buffer: the last 1.02 s of the mix (two beats at 125 bpm, the slowest a world goes; a
- * clock slower still: the slice as long as it holds), in the pool; while a buffer's effect replays what it took, the
+ * in a few milliseconds. The buffer: the last 1.02 s of the mix (no effect takes more than a beat of it: a beat at 97
+ * bpm, the slowest RhinoTiger goes, is 27278 frames), in the pool; while a buffer's effect replays what it took, the
  * buffer keeps it (no more is written, and its count stands: what is behind it stays the music as it went). */
 
 enum { FX_R4, FX_R4T, FX_R8, FX_R8T, FX_LOW, FX_HIGH, FX_FLANGE, FX_BAND,
@@ -29,7 +29,7 @@ enum { FX_R4, FX_R4T, FX_R8, FX_R8T, FX_LOW, FX_HIGH, FX_FLANGE, FX_BAND,
 static const char *const FX_NAME[FX_N] = {"1/4", "1/4T", "1/8", "1/8T", "LOW", "HIGH", "FLANGE", "BAND",
                                           "WASH", "DUB", "FREEZE", "REVERSE", "TAPE", "RISER", "STAIRS", "GATE"};
 
-#define CAP_N 45056u                   /* frames: 1.02 s (two beats at 125 bpm are 42336) */
+#define CAP_N 45056u                   /* frames: 1.02 s (a beat at 97 bpm, PS_BPM_MIN, is 27278; the slices take one at most) */
 #define CAP_SEAM 64u                   /* frames: the buffer's seam softened, each side (writing again after a hold) */
 static PLAT_POOL int16_t cap_buf[2][CAP_N];
 #define FL_N 512u                      /* FLANGE's own short ring: always written, held buffer or not */

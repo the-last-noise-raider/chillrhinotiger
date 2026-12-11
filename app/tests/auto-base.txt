@@ -44,7 +44,7 @@ tap HOME
 wait 30
 expect page 1
 expect world 3
-turn K1 -40
+turn K1 -26                 # from +6 (where AUTO PLAY left it) to -20
 wait 500
 expect bpm 136
 tap SEQ

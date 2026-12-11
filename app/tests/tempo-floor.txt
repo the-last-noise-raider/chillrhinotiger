@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# The tempo's floor: TEMPO down to -48, a slow clock, never under 97 BPM (the echo's 3/16 still fits its buffer at 97).
+wait 2400   # the logo (face, characters, all): silent, the play begins as it goes
+expect playing 1
+expect world 2              # COLD SIGNAL, 152
+tap HOME
+wait 30
+expect page 1               # GROOVE: K1 TEMPO
+turn K1 -48
+wait 300
+expect param4 -48
+expect engine4 -48
+expect bpm 104              # 152 - 48
+turn PRESET -2
+wait 3000                   # the next bar
+expect world 0              # SWAMP RADIO, 145
+expect bpm 97               # 145 - 48
+turn PRESET 7
+wait 3000
+expect world 7              # CHROME SWARM, 186
+expect bpm 138              # 186 - 48
+turn K1 -10                 # at its end: stays
+wait 300
+expect param4 -48
+# a clock at 25 ms: 100 bpm, followed
+clock 96 25
+wait 30
+expect bpm >98
+expect bpm <102
+# a clock at 28 ms: 89 bpm, held at 97
+clock 96 28
+wait 30
+expect bpm 97

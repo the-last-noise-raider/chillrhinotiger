@@ -938,7 +938,7 @@ static void midi_poll(void)
                 md.beat_t24 = md.beat_t24 ? (uint32_t)((int32_t)md.beat_t24 + ((int32_t)(beat - md.beat_t24) >> 4)) : beat;
                 if (md.clocks >= 24u) {
                     float bpm = 60.0f * 1e6f * (float)PLAT_TICKS_PER_US / (float)md.beat_t24;
-                    ps_ext_bpm(bpm < 125.0f ? 125.0f : bpm > 220.0f ? 220.0f : bpm);   /* (the buffers' range) */
+                    ps_ext_bpm(bpm < PS_BPM_MIN ? PS_BPM_MIN : bpm > 220.0f ? 220.0f : bpm);   /* (the buffers' range) */
                 }
             } else
                 md.clocks = 0;

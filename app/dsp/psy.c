@@ -31,8 +31,8 @@
  * each a little apart left and right and lightly frequency-modulated, and a band of noise wandering (Air). Quiet under
  * the groove as the world has it, up in a break, back down after the drop.
  *
- * Memory (the device's pool, 336 KB): the template's 68 KB, the echo's 64 KB, the effects' buffer 128 KB (fx.c): about
- * 76 KB left. What changes slowly is worked out as a block begins (coefs()), not every sample. */
+ * Memory (the device's pool, 336 KB): the template's 68 KB, the echo's 80 KB, the effects' buffer 176 KB (fx.c), the
+ * events' 4 KB: about 8 KB left. What changes slowly is worked out as a block begins (coefs()), not every sample. */
 #define TPB PS_TPB                     /* ticks a beat */
 #define TPBAR (4u * TPB)
 #include "psy.h"
@@ -158,7 +158,7 @@ const char *ps_world_name(int w) { return W[(unsigned)w % PS_NWORLD].name; }
 /* the parameters */
 static const ps_param_t PAR[P_NPARAMS] = {
     {"ENERGY", 0, 100, 50}, {"DETAIL", 0, 100, 50}, {"DARK", 0, 100, 50}, {"DRIFT", 0, 100, 50},
-    {"TEMPO", -20, 20, 0}, {"ROOT", -5, 6, 0}, {"FILLS", 0, 4, 3}, {"SIT OUT", 0, 100, 25},
+    {"TEMPO", -48, 20, 0}, {"ROOT", -5, 6, 0}, {"FILLS", 0, 4, 3}, {"SIT OUT", 0, 100, 25},
     {"LEVEL", 0, 100, 80}, {"TUNE", -6, 6, 0}, {"DRIVE", 0, 100, 50}, {"PUNCH", 0, 100, 50},
     {"LEVEL", 0, 100, 80}, {"BITE", 0, 100, 50}, {"LENGTH", 0, 100, 50}, {"DRIVE", 0, 100, 50},
     {"LEVEL", 0, 100, 80}, {"HATS", 0, 100, 50}, {"TONE", 0, 100, 50}, {"CLAP", 0, 100, 50},
@@ -355,7 +355,7 @@ static struct {
                                         * under, a low-pass over all of it (its coefficient; 1: none) */
 } cf;
 
-#define ECHO_N 20480u                  /* (a dotted eighth at 125 bpm, the slowest a world can be moved to: 15876; DUB
+#define ECHO_N 20480u                  /* (a dotted eighth at 97 bpm, PS_BPM_MIN, the slowest it goes: 20459; DUB
                                         * stretches it as far as this holds, half again at 145) */
 static PLAT_POOL int16_t echo_buf[2][ECHO_N];
 static uint32_t echo_w;
@@ -1072,8 +1072,8 @@ int ps_playing(void) { return playing; }
 int ps_bar(void) { return (int)(s.tick / TPBAR); }
 int ps_bpm(void)
 {
-    float e = ext_bpm, a = auto_bpm;
-    return e > 0.0f ? (int)(e + 0.5f) : a > 0.0f ? (int)(a + 0.5f) : (int)(W[want_world].bpm + (float)par[P_TEMPO]);
+    float e = ext_bpm, a = auto_bpm, b = e > 0.0f ? e : a > 0.0f ? a : W[want_world].bpm + (float)par[P_TEMPO];
+    return (int)(fm_maxf(b, PS_BPM_MIN) + 0.5f);   /* (never under the floor) */
 }
 int ps_root(void) { return auto_root ? auto_root : W[want_world].root + par[P_ROOT]; }
 void ps_auto_bpm(float bpm) { auto_bpm = bpm; }
@@ -1163,7 +1163,7 @@ static void mods(const world_t *w)     /* the macros and the moved tempo and roo
     m.dark = (float)(par[P_DARK] - 50) / 50.0f;
     m.drift = (float)par[P_DRIFT] / 100.0f;
     m.root = auto_root ? auto_root : w->root + par[P_ROOT];
-    m.bpm = ext_bpm > 0.0f ? ext_bpm : auto_bpm > 0.0f ? auto_bpm : w->bpm + (float)par[P_TEMPO];
+    m.bpm = fm_maxf(ext_bpm > 0.0f ? ext_bpm : auto_bpm > 0.0f ? auto_bpm : w->bpm + (float)par[P_TEMPO], PS_BPM_MIN);
 }
 
 /* a build's bars but FAKE's last (its false drop's) */
