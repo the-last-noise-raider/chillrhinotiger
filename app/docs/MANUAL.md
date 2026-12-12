@@ -602,8 +602,8 @@ for events: see 7. The performance.
 - TONE (default 50): how dark or bright the repeats are.
 - TIME (default 3/16): the length of one repeat, as a musical value: 3/16, 1/8, 1/4T or 3/32, and in CHILL also 1/4
   and 3/8. In CHILL the echo is kept at half the rate, so it holds twice as long: nothing above about 10 kHz, a little
-  warmer, like a tape echo. There DUB stretches 3/16 to 1/4 half again even at 75 BPM; at 3/8 the slowest worlds leave
-  it little room. Back in PSY, TIME and FEEDBACK come down to its 1/4T and 90.
+  warmer, like a tape echo. There DUB stretches 3/16 and 1/4 half again even at 75 BPM, 3/8 only from about 112 BPM.
+  Back in PSY, TIME and FEEDBACK come down to its 1/4T and 90.
 - LEVEL (default 50): how much of the echo comes back.
 
 ALGORITHM picks the kind of echo.
@@ -856,8 +856,12 @@ updating, a crash) stay black.
 
 In CHILL, AUTO on GROOVE's ALGORITHM brings HALF and DUB as well as the roll (see 5.2), and a change of the kit's groove
 (MAIN's ALGORITHM, MORPH) moves between those three. The builds lean to FILTER, SINK, HALF, STAIRS and GATE. TEMPO goes
-down to 75 BPM here as everywhere; slower is not possible, as the echo's dotted eighth would no longer fit its memory.
-The DUB effect stretches the echo only as far as that memory holds, so at these tempos it stretches it hardly at all.
+down to 75 BPM here as everywhere. Its hands use CHILL's effects on the grid (see 7.): where in PSY they would hold 1/8T,
+STAIRS or GATE, here they hold 3/16, SLOW or PAN.
+
+On the ECHO page five keys play CHILL's own effects (see 7.), and the echo is kept at half the rate, so it goes longer:
+TIME also 1/4 and 3/8, FEEDBACK up to 95 (see 5.16). The DUB effect stretches 3/16 and 1/4 half again even at 75 BPM; at
+3/8 only from about 112 BPM, below that hardly at all.
 
 ---
 
