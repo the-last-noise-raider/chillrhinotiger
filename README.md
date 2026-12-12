@@ -21,7 +21,7 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
   white key held, the third black key throws on 5/16 instead of 1/8T. HALF halves even a groove in half time or dub:
   it stretches it over two bars.
 - **SAVE held glides back.** On GLOBAL, the knobs go back to their defaults over one or two bars while it plays,
-  landing on a one, instead of all at once. It turns AUTO PLAY off too, so the worlds bring their own tempos again.
+  landing on a one, instead of all at once. Paused, it turns AUTO PLAY off too, so the worlds bring their own tempos again.
 - **A longer echo in CHILL.** TIME also 1/4 and 3/8; the echo is kept at half the rate there, so it holds twice as long
   and sounds a little warmer.
 - **FEEDBACK to 120, in both modes.** Over 95 the echo is held under about -6 dB instead of growing louder; over 100 it

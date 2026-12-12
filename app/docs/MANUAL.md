@@ -886,9 +886,8 @@ starts each time with the world's own sounds. If a newer version changes what is
 may come back with the defaults.
 
 **Back to the defaults.** On GLOBAL, hold SAVE for 1.5 seconds. Every knob of every page goes back to where it began
-(tempo and root to the world's own), and AUTO PLAY goes off: paused, PRESETS's worlds bring their own tempos again;
-playing, the music goes on and the tempo glides from the set's back to the world's with the knobs. MODE, the world,
-Lights and Theme stay. The header says `DEFAULTS`. This is not kept until you tap SAVE.
+(tempo and root to the world's own). Paused, AUTO PLAY goes off too, so PRESETS's worlds bring their own tempos
+again; playing, AUTO PLAY goes on and only your own turns go back. MODE, the world, Lights and Theme stay. The header says `DEFAULTS`. This is not kept until you tap SAVE.
 
 While the music plays, the knobs glide back: from that moment to the first beat of the bar after next, so over one or
 two bars, landing on a one. Knobs with steps (ROOT, TUNE, FILLS, TIME, the LENGTHs, GAP, PITCH, LINE 2's MODE and

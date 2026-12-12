@@ -941,21 +941,13 @@ static void save(void)
     }
 }
 
-static void knobs_default(void)          /* every page's knobs where they began (not kept: SAVE lit), AUTO PLAY off too;
-                                          * playing, gliding there (knobs_glide) */
+static void knobs_default(void)          /* every page's knobs where they began (not kept: SAVE lit); playing, gliding
+                                          * there (knobs_glide). Resting, AUTO PLAY off too; playing, it goes on */
 {
     int p, play = ps_playing();
     uint32_t bar = PS_TPB * 4u;
-    if (au.on) {                         /* (AUTO PLAY off: resting, the worlds' own tempos again at once; playing, the
-                                          * music goes on from the set's tempo, TEMPO gliding back from it with the rest) */
-        int b = ps_bpm();
-        au_stop(play);
-        if (play) {
-            const ps_param_t *t = ps_param(P_TEMPO);
-            set.par[P_TEMPO] = (int16_t)clamp(b - ps_world_bpm(ps_world_now()), t->lo, t->hi);
-            ps_set(P_TEMPO, set.par[P_TEMPO]);
-        }
-    }
+    if (au.on && !play)                  /* (resting: the set would keep its tempo, the worlds not bring their own) */
+        au_stop(0);
     kg.on = 0;
     kg.t0 = ps_ui.tick;
     kg.t1 = (kg.t0 / bar + 2u) * bar;    /* (the bar after next's first tick) */
@@ -976,6 +968,8 @@ static void knobs_default(void)          /* every page's knobs where they began 
     set.auto_len = 1;
     set.auto_set = 0;
     set.auto_perf = 50;
+    if (au.on)                           /* (playing: AUTO PLAY's as the set has them) */
+        au_push();
     set_dirty = 1;
     app_say("DEFAULTS", "SAVE: KEEP IT");
 }

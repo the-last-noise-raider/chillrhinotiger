@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
-# SAVE held on GLOBAL ends AUTO PLAY too: everything back where it began. Resting, at once: PRESETS's worlds bring
-# their own tempos again (MOSS TEMPLE 100, SLOW TIDE 108, AMBER ORBIT 116). Playing: the music goes on, AUTO off,
-# the tempo gliding with the knobs from the set's to the world's own (save-glide). tempo_own: the tempo is the
-# world's own (TEMPO at 0, no set's)
+# SAVE held on GLOBAL, resting, ends AUTO PLAY too: PRESETS's worlds bring their own tempos again (MOSS TEMPLE 100,
+# SLOW TIDE 108, AMBER ORBIT 116). Playing, AUTO PLAY goes on as RhinoTiger's (auto-hand): the hand's at their
+# beginnings, the set's as they are. tempo_own: the tempo is the world's own (TEMPO at 0, no set's)
 wait 2400
 tap SEQ
 wait 30
@@ -61,9 +60,8 @@ press SAVE
 wait 1600
 release SAVE
 wait 30
-expect autoplay 0
+expect autoplay 1
 expect playing 1
 wait 8000
 expect playing 1
-expect glide 0
-expect tempo_own 1
+expect autoplay 1
