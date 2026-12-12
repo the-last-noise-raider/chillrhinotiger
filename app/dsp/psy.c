@@ -2613,7 +2613,9 @@ static void tempo(const world_t *w)
         int v = par[P_KICK_DRIVE];
         cf.k_drive = v == 50 ? 1.0f : fm_exp2f((float)(v - 50) / 50.0f * (v < 50 ? 1.0f : 1.585f));
     }
-    kick_len(w);
+    if (!(mtg.on && s.k_t >= 0.0f && s.k_t < s.k_len))   /* (a MODE turn's glide: a kick sounding keeps its length,
+                                        * the next one takes the tempo's; as kick_long, never while it sounds) */
+        kick_len(w);
 #ifdef PLAT_HOST
     if (s.k_t >= 0.0f && s.k_t < was && s.k_len != was)
         ps_ui.kick_jumps++;
@@ -2771,7 +2773,8 @@ void ps_render(float *outl, float *outr, uint32_t n)
                         s.trip_at = 255;
                         mtg.from = m.bpm;      /* (the tempo too: over this bar, from the old world's) */
                         mtg.t0 = s.tick;
-                        mtg.on = ext_bpm <= 0.0f;
+                        mtg.on = ext_bpm <= 0.0f && s.tick > 0u;   /* (not as PLAY begins: from the
+                                        * world the engine held then, which never played) */
 #ifdef PLAT_HOST
                         host_mtg_n += mtg.on;
                         host_mtg_mid = 0.0f;

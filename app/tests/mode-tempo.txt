@@ -6,6 +6,14 @@
 # tempo_glide: the glide is on; bpm_now: the tempo as it is now (the header shows it); tempo_glides: glides begun;
 # tempo_mid: the last one's tempo halfway (126 = halfway between 100 and 152: it goes evenly).
 # Back to PSY at 100 a bar takes 2.4 s, so the turn may wait that long: there only the glide's count and middle
+# First: PLAY from the boot (CHILL, the engine still in its first world, COLD SIGNAL): no glide, 100 from the start
+wait 2400
+tap PLAY
+wait 600
+expect bpm_now 100
+expect tempo_glides 0
+tap PLAY
+wait 300
 tap GLO
 wait 30
 turn K4 -1
@@ -13,7 +21,7 @@ wait 30
 tap SAVE
 wait 30
 tap HOME
-wait 1988
+wait 300
 press PLAY
 release PLAY
 jack in
@@ -21,6 +29,8 @@ wait 3000
 expect mode 0
 expect bpm_now 152
 expect tempo_glide 0
+# (PLAY begins in the world as it is: no glide from the one the engine held before)
+expect tempo_glides 0
 # into CHILL
 tap GLO
 wait 40
