@@ -61,6 +61,31 @@ wait 500
 wavstop
 expect fx_cur -1
 expect peak_db_max <0
+# SPRING (RISER's key): pressed 300 ms and let go, its tail rings on and is still after ~5 s; held 20 s, nothing
+# builds up past 0 dBFS
+peakreset
+wav fx-chill-spring.wav
+key w13 down 90
+wait 300
+key w13 up
+wait 100
+expect spring_env >10
+wait 5000
+expect spring_env <1
+key w13 down 90
+wait 20000
+key w13 up
+wait 3000
+wavstop
+expect peak_db_max <0
+# lighter (the render over its time): no SPRING
+expect overload 1
+expect lighter 1
+key w13 down 90
+wait 300
+expect spring_env <1
+key w13 up
+wait 100
 # MODE turned with a key held: let go
 key w1 down 90
 wait 300

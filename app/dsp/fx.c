@@ -74,6 +74,11 @@ static struct {
     float riser_g, riser_t, rz[2];
     float gate_g, gate_s, six_el;      /* GATE: its depth (glides), the cut heard, frames since the sixteenth */
     float pan_g, pan_p;                /* CHILL's PAN: its depth (glides ~50 ms), where it stands (-1 left .. 1 right) */
+    float sp_g, sp_og, sp_lp, sp_env;  /* CHILL's SPRING: what goes in (glides), its return (lighter: none), the loop's
+                                        * low-pass, its level (the host's checks) */
+    uint32_t sp_n;                     /* frames it still sounds (0: still, cleared, not worked) */
+    uint16_t sp_w, clang_n;            /* its ring's place; the clang's frames still to come */
+    uint8_t sp_k, clang_want;          /* the all-passes' place (0..SP_K-1); a clang at the next sixteenth */
     float ph_g, ph_x[2][6], ph_y[2][6], ph_fb[2];   /* CHILL's PHASER: its depth (glides); its all-passes' last in and
                                         * out a side; the chain's last out (fed back) */
     float wash_g, frz_g, dub_g;        /* WASH, FREEZE, DUB: how far the music above the kick and the bass has sunk (glide) */
@@ -115,8 +120,10 @@ static void fx_cmd(int id, int on)     /* (render: from the command queue) */
         fx.held |= (uint16_t)(1u << id);
         if (id <= FX_R8T || id == FX_REVERSE || id == FX_TAPE || id == FX_STAIRS)
             fx.buf_want = (int8_t)id;  /* from the next sixteenth */
-        if (id == FX_RISER)
+        if (id == FX_RISER) {
             fx.riser_t = 0.0f;
+            fx.clang_want = 1;         /* (CHILL's SPRING: its clang, fx_sixteenth) */
+        }
     } else {
         fx.held &= (uint16_t)~(1u << id);
         if (fx.buf_want == id)
@@ -164,6 +171,11 @@ static void fx_start(int id, float slice)   /* a buffer's effect from here (anot
 static void fx_sixteenth(int beat)     /* a sixteenth begins (beat: a beat too): a pressed buffer's effect starts here */
 {
     fx.six_el = 0.0f;
+    if (fx.clang_want) {               /* SPRING pressed: its clang, 4 ms (PSY's RISER: none) */
+        fx.clang_want = 0;
+        if (chill_on && !shed)
+            fx.clang_n = (uint16_t)(0.004f * PS_SR);
+    }
     if (fx.buf_want >= 0) {            /* a key's */
         if ((fx.buf_want != fx.cur.id || !fx.buf_on) &&
             (beat || (fx.buf_want > FX_R4T && !(chill_on && fx.buf_want == FX_STAIRS))))   /* (CHILL's SLOW: a beat's) */
@@ -310,6 +322,48 @@ static void wash(float in_l, float in_r, float *out_l, float *out_r)
 }
 
 /* the effects over the mix, a frame: l and r in place; what goes to the echo returned (DUB); n a noise */
+/* CHILL's SPRING (RISER's key): a spring reverb. What is above the kick and the bass goes in while held, and a clang
+ * (a 4 ms burst of noise) as the next sixteenth begins after the press, as a spring is struck. Twelve all-passes, each
+ * stretched to four frames (0.6), smear it into a spring's chirp inside a loop ~46 ms long, low-passed ~4 kHz, fed back
+ * 0.9 (a tail of ~2.5 s, RT60), softly limited; left and right tapped from the loop apart. Its ring in the pool (int16,
+ * 3.7 KB); worked only while it sounds (5 s after the last that went in), then cleared. Not while lighter (its return
+ * fades in ~10 ms, then cleared). */
+#define SP_N 1856u                     /* the loop's delay, frames (~42 ms; the all-passes add ~4 ms) */
+#define SP_K 4u                        /* the all-passes' stretch, frames */
+#define SP_RET 0.5f                    /* its return */
+static PLAT_POOL int16_t sp_buf[SP_N];
+static float sp_ap[12][SP_K];
+static void spring_clear(void)
+{
+    uint32_t k, j;
+    for (k = 0; k < SP_N; k++)
+        sp_buf[k] = 0;
+    for (k = 0; k < 12u; k++)
+        for (j = 0; j < SP_K; j++)
+            sp_ap[k][j] = 0.0f;
+    fx.sp_lp = fx.sp_env = 0.0f;
+    fx.sp_n = 0u;
+}
+static void spring(float in, float *out_l, float *out_r)
+{
+    float ro = (float)sp_buf[fx.sp_w] * (1.0f / 32768.0f), x;
+    int k;
+    fx.sp_lp += (ro - fx.sp_lp) * 0.434f;   /* (~4 kHz) */
+    x = in + 0.9f * fx.sp_lp;
+    for (k = 0; k < 12; k++) {         /* stretched all-passes: w = x + a w(-K), y = w(-K) - a w */
+        float d = sp_ap[k][fx.sp_k], w = x + 0.6f * d;
+        sp_ap[k][fx.sp_k] = w;
+        x = d - 0.6f * w;
+    }
+    if (++fx.sp_k >= SP_K)
+        fx.sp_k = 0;
+    sp_buf[fx.sp_w] = (int16_t)(tanh_l(x) * 32767.0f);
+    *out_l = ro;
+    *out_r = (float)sp_buf[(fx.sp_w + 617u) % SP_N] * (1.0f / 32768.0f);
+    if (++fx.sp_w >= SP_N)
+        fx.sp_w = 0;
+}
+
 /* CHILL's PAN and PHASER: where the music is in a span of bars, 0..1 (from the tick sounding: a round a bar, a
  * round in two, the bars' own) */
 static float bar_turn(uint32_t bars)
@@ -497,6 +551,23 @@ static float fx_render(float tick_len, float *l, float *r, float upper_l, float 
         dl += x;
         dr += x;
         send += x;
+    }
+    fx.sp_g += ((fx_on(FX_RISER) && chill_on && !shed ? 1.0f : 0.0f) - fx.sp_g) * 0.003f;
+    fx.sp_og += ((shed ? 0.0f : 1.0f) - fx.sp_og) * 0.002f;
+    if ((fx.sp_g > 0.0005f || fx.clang_n) && !shed)   /* (lighter: it runs out, cleared as its return is gone) */
+        fx.sp_n = 5u * (uint32_t)PS_SR;
+    if (fx.sp_n) {
+        float in = 0.5f * (upper_l + upper_r) * fx.sp_g, sl, sr;
+        if (fx.clang_n) {
+            in += 0.9f * n * (float)fx.clang_n * (1.0f / (0.004f * PS_SR));
+            fx.clang_n--;
+        }
+        spring(in, &sl, &sr);
+        dl += SP_RET * fx.sp_og * sl;
+        dr += SP_RET * fx.sp_og * sr;
+        fx.sp_env = fm_maxf(0.5f * fx.sp_og * (fm_fabsf(sl) + fm_fabsf(sr)), fx.sp_env * 0.9995f);
+        if (!--fx.sp_n || (shed && fx.sp_og < 0.001f))
+            spring_clear();
     }
     *l = dl;
     *r = dr;

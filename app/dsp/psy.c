@@ -32,7 +32,7 @@
  * the groove as the world has it, up in a break, back down after the drop.
  *
  * Memory (the device's pool, 336 KB): the template's 68 KB, the echo's 104 KB, the effects' buffer 140 KB (fx.c), the
- * events' 4 KB: about 20 KB left. What changes slowly is worked out as a block begins (coefs()), not every sample. */
+ * events' 4 KB, CHILL's SPRING 3.7 KB (fx.c): about 16 KB left. What changes slowly is worked out as a block begins (coefs()), not every sample. */
 #define TPB PS_TPB                     /* ticks a beat */
 #define TPBAR (4u * TPB)
 #include "psy.h"
@@ -897,6 +897,7 @@ int ps_fx_rate(void)                   /* (so too) its read's speed, x100 (SLOW 
     return 100;
 }
 int ps_beat_tick(void) { return (int)(ps_ui.tick % PS_TPB); }   /* (so too) the tick in the beat */
+int ps_spring_env(void) { return (int)(fx.sp_env * 1000.0f); }   /* (so too) SPRING's level, x1000 */
 int ps_fx_slice(void) { return fx.cur.id >= 0 ? (int)fx_slice_ticks(&fx.cur) : 0; }   /* (so too) the repeat's, ticks */
 void ps_mute(int part) { cmd_post((uint32_t)CMD_MUTE << 16 | (uint32_t)(part & 7)); }
 void ps_out(int part, int on) { cmd_post((uint32_t)CMD_OUT << 16 | (uint32_t)(part & 7) | (uint32_t)(on != 0) << 5); }
@@ -2440,6 +2441,12 @@ static void flush_states(void)         /* as a block begins: what decays towards
         }
         fx.ph_fb[0] = fm_flush(fx.ph_fb[0]), fx.ph_fb[1] = fm_flush(fx.ph_fb[1]);
         fx.pan_g = fm_flush(fx.pan_g), fx.ph_g = fm_flush(fx.ph_g);
+        fx.sp_lp = fm_flush(fx.sp_lp), fx.sp_g = fm_flush(fx.sp_g), fx.sp_env = fm_flush(fx.sp_env);
+        for (k = 0; k < 12; k++) {     /* (SPRING's) */
+            uint32_t j;
+            for (j = 0; j < SP_K; j++)
+                sp_ap[k][j] = fm_flush(sp_ap[k][j]);
+        }
     }
     s.c_low = fm_flush(s.c_low), s.c_band = fm_flush(s.c_band), s.p_lp[0] = fm_flush(s.p_lp[0]), s.p_lp[1] = fm_flush(s.p_lp[1]);
     LNA.lp = fm_flush(LNA.lp), LNB.lp = fm_flush(LNB.lp), LNA.dlp = fm_flush(LNA.dlp), LNB.dlp = fm_flush(LNB.dlp);

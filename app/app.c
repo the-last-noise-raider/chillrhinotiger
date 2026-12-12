@@ -2296,6 +2296,13 @@ int app_expect(const char *what, int *got)
         *got = ps_fx_rate();
     else if (!strcmp(what, "beat_tick"))
         *got = ps_beat_tick();
+    else if (!strcmp(what, "spring_env"))
+        *got = ps_spring_env();
+    else if (!strcmp(what, "overload")) {   /* (a script's: the render as if over its time, lighter for 8 s; 1) */
+        app_overload();
+        *got = 1;
+    } else if (!strcmp(what, "lighter"))
+        *got = ps_shedding();
     else if (!strcmp(what, "fx_slice"))
         *got = ps_fx_slice();
     else if (!strcmp(what, "echo_d"))
