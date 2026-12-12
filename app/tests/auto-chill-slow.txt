@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# AUTO PLAY in CHILL from the slowest world: a chill set (set 12, 30 minutes) turned on in STILL WATER, 76. It begins
+# there and climbs into the faster chill worlds (its chapters reach over 100), never under 75 or over 125. (A set
+# whose curve begins high moves down whole: sets 1 to 12 from 76 reach 88 to 107.)
+wait 3000   # the logo, then the play
+tap PLAY
+wait 200
+expect playing 0
+tap GLO
+wait 30
+turn K4 1
+wait 30
+expect mode 1
+expect world 8              # MOSS TEMPLE, 100
+turn PRESET 3               # slowest to fastest: 8, 9, 10, then STILL WATER
+wait 100
+expect world 11
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+expect page 4
+turn K2 -1
+wait 30
+expect auto_len 0
+turn K3 12
+wait 30
+turn K1 1
+wait 30
+tap PLAY
+wait 8000
+expect autoplay 1
+expect playing 1
+expect bpm 76               # it begins where it was turned on
+expect au_lo >74
+expect au_hi >100
+expect au_hi <126
+wait 240000
+expect bpm >74
+expect bpm <126
+expect world >7
+wait 240000
+expect autoplay 1
+expect bpm >74
+expect bpm <126
+expect world >7

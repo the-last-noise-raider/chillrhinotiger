@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
-# AUTO PLAY in CHILL: a chill set (set 31, 30 minutes), only the chill worlds, between 97 and 125 BPM; MODE turned while
+# AUTO PLAY in CHILL: a chill set (set 31, 30 minutes), only the chill worlds, between 75 and 125 BPM; MODE turned while
 # it plays: the set planned again in the mode turned to, from its world and its tempo, as that world begins.
 wait 3000   # the logo, then the play
 tap PLAY
@@ -33,17 +33,17 @@ expect playing 1
 expect bpm 100              # it begins where it was turned on
 expect world >7
 wait 120000
-expect bpm >96
+expect bpm >74
 expect bpm <126
 expect world >7
 wait 240000
-expect bpm >96
+expect bpm >74
 expect bpm <126
 expect world >7
 wait 240000
 expect autoplay 1
 expect chapter >0
-expect bpm >96
+expect bpm >74
 expect bpm <126
 expect world >7
 # back to PSY while it plays: planned again, from COLD SIGNAL and its 152
@@ -67,5 +67,5 @@ expect mode 1
 wait 8000
 expect autoplay 1
 expect world >7
-expect bpm >96
+expect bpm >74
 expect bpm <126

@@ -299,7 +299,7 @@ chapter thins out (the low end, the bass and the kick going), a drop brings the 
 comes in part by part. The world and the key change at these and nowhere else. The tempo
 glides all the way through. The set begins at the tempo it is turned on with: GROOVE's TEMPO while the music rests, the
 tempo it plays at while it plays (a MIDI clock's, if one comes). Every later tempo moves as far with it, between 125 and
-206 BPM. In CHILL (MODE on GLOBAL, see 9.1) it plays a chill set: only the chill worlds, between 97 and 125 BPM, with
+206 BPM. In CHILL (MODE on GLOBAL, see 9.1) it plays a chill set: only the chill worlds, between 75 and 125 BPM, with
 ENERGY and DETAIL a little lower. Turning MODE while a set plays plans the set anew in that mode, from the mode's
 world. A set of 30, 60 or 90 minutes ends in a break that fades out, and then the music rests.
 ARP in that last break calls the music back: AUTO PLAY turns off and it goes on.

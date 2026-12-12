@@ -2110,6 +2110,15 @@ int app_expect(const char *what, int *got)
         *got = ps_stat(14);
     else if (!strcmp(what, "perform"))
         *got = set.auto_perf;
+    else if (!strcmp(what, "au_lo") || !strcmp(what, "au_hi")) {   /* its chapters' slowest, fastest tempo */
+        uint32_t i;
+        float lo = 1e9f, hi = 0.0f;
+        for (i = 0; i < au.nch; i++) {
+            lo = fm_minf(lo, au.ch[i].bpm);
+            hi = fm_maxf(hi, au.ch[i].bpm);
+        }
+        *got = (int)((what[3] == 'l' ? lo : hi) + 0.5f);
+    }
     else if (!strcmp(what, "au_min"))        /* its minutes */
         *got = (int)(au.total + au.min);
     else if (!strcmp(what, "root"))

@@ -16,7 +16,7 @@
  * one, which comes in without its line and its events, back one by one (C). The world and the key change there,
  * never elsewhere. The tempo glides, a tenth of a BPM a bar at most, and goes on through the change of world; the
  * macros move one step a bar. The tempo when it is turned on is where the set begins, and all its tempos move with it
- * (125 to 206). In MODE CHILL a chill set: the chill worlds only, 97 to 125, ENERGY and DETAIL a little lower (au_range).
+ * (125 to 206). In MODE CHILL a chill set: the chill worlds only, 75 to 125, ENERGY and DETAIL a little lower (au_range).
  *
  * What a hand turns is the hand's for AU_HOLD bars, then glides back (the key: at the next chapter; a world: for its
  * chapter). A break or a build called by hand is followed. The settings kept (set) are the hand's alone: SAVE during a
@@ -37,7 +37,7 @@ typedef struct {
 static const au_range_t *au_range(void)
 {
     static const au_range_t R[2] = {{138.0f, 148.0f, 164.0f, 194.0f, 140.0f, 190.0f, 125.0f, 206.0f, 0, PS_NWORLD_PSY},
-                                    {98.0f, 104.0f, 112.0f, 124.0f, 100.0f, 120.0f, PS_BPM_MIN, 125.0f, PS_WORLD_CHILL0,
+                                    {76.0f, 84.0f, 108.0f, 124.0f, 78.0f, 120.0f, PS_BPM_MIN, 125.0f, PS_WORLD_CHILL0,
                                      PS_NWORLD - PS_WORLD_CHILL0}};
     return &R[mode_chill()];
 }
