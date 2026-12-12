@@ -26,6 +26,38 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
 
 The manual, [app/docs/MANUAL.md](app/docs/MANUAL.md), describes all of it (the Japanese manual is RhinoTiger's).
 
+## The worlds
+
+PRESETS picks a world, from the next bar; GLOBAL's MODE picks the set. Each world has its own tempo, root, bass,
+percussion, line, sounds, atmosphere and breaks; the knobs work inside it (see the manual's 9.).
+
+**CHILL**: nine worlds, slowest to fastest (as PRESETS goes round them)
+
+| World | BPM | Root | Character |
+| --- | --- | --- | --- |
+| STILL WATER | 76 | D | The calmest: a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. |
+| FERN CAVE | 78 | D# | Deep psydub: mostly DUB, a dark bass and dark hats, low sounds, a rare low line. |
+| NIGHT BLOOM | 82 | E | Dark psybient: mostly HALF, a line creeping by semitones, low sounds. Turn DARK up for its dark chord. |
+| SLOW COMET | 86 | F# | Space chill: a bright high line floating with a wah, the atmosphere up, high sounds. |
+| CLAY DRUMS | 90 | G | Organic: a woody clap, long shaker-like hats, a ride, gurgling sounds, a sparse bass, a plucked line. |
+| DUST LANTERN | 94 | F | Downtempo with drive: the roll most of the time, a warm gliding line. |
+| MOSS TEMPLE | 100 | E | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front. The world it starts in. |
+| SLOW TIDE | 108 | F | Psydub: the bass mostly in HALF, a line that swings like a wah. |
+| AMBER ORBIT | 116 | F# | Melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter, busier line. |
+
+**PSY**: RhinoTiger's eight, as they were
+
+| World | BPM | Root | Character |
+| --- | --- | --- | --- |
+| SWAMP RADIO | 145 | F | Low and muffled: a soft stuttering bass, wet clicks, a loud murmuring atmosphere, a rare line. |
+| UNDER THE ROOTS | 148 | E | Deep and long: a thick low bass, a growl now and then, sinking sounds, a dark swell. |
+| COLD SIGNAL | 152 | F# | Cold dark psy: hard short sixteenths, a short line creeping in semitones, lasers, thin noise. |
+| RUBBER CIRCUS | 156 | G | Bouncing: a jumping bass, a talking line, gurgles, sudden turns, triplets and gallops. |
+| BLACK UNDERTOW | 160 | E | Heavy: a distorted bass, a long dragging line, groans, big breaks. |
+| COPPER NERVE | 168 | F | Tight: a short metallic repeat, staircases, a ride on the eighths, triplets fairly often. |
+| GLASS INSECTS | 176 | F# | Bright hi-tech: clean sixteenths, a bright metallic line, staircases left and right, short breaks. |
+| CHROME SWARM | 186 | G | Fast and fine: the densest world, detail in the line and the events, always changing, little atmosphere. |
+
 ## Getting it
 
 There is no release yet. Build the device package from source (see Build below: the JieLi toolchain and the AC79 SDK)

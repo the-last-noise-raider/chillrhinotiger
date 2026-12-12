@@ -819,7 +819,7 @@ During AUTO PLAY the set calls them (see 5.5).
 PRESETS picks the world. Each is a place with its own tempo, root, bass and percussion, its own one-shot sounds and
 line, its own atmosphere and its own breaks. The change begins from the next bar. The world's name is in the header.
 Every knob works inside the world, and none of them is moved by the choice. Eight for psytrance, slow and wet to fast
-and fine, and three for psy-chill (see 9.1).
+and fine, and nine for psy-chill (see 9.1).
 
 | World | Tempo | Root | Break | Character |
 | --- | --- | --- | --- | --- |
