@@ -421,7 +421,7 @@ static struct {
 } s;
 static volatile uint32_t intro_n;      /* (the intro's cues, so too) */
 static volatile int intro_len = 16;    /* the next intro's bars (ps_intro_len) */
-static volatile int play_intro;        /* PLAY's beginning in an intro of these bars (AUTO's set; a bank on it) */
+static volatile int play_intro;        /* PLAY's beginning in an intro of these bars (ps_play_intro) */
 static volatile uint32_t intros_n;     /* intros begun since the start (ps_intros) */
 static volatile uint32_t cue_n, drop_n, build_n;   /* the UI's cues (a break, the drop, a build), counted: the render
                                                     * acts on a change */
@@ -2763,7 +2763,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
         s.intro_seen = intro_n;
         vp_new_set();                  /* (the clips heard: none) */
         vp.n_intro = 0;                /* (an intro's clips counted anew: one stopped before it not counted on) */
-        if (playing && play_intro > 0 && vox.n) {   /* AUTO's set from its beginning: in an intro */
+        if (playing && play_intro > 0) {   /* asked for (PLAY armed or its first, AUTO's set): in an intro */
             enter_intro((uint32_t)play_intro);
             s.sec_bar = 0xFFFFFFFFu;   /* (its bar 0 the set's: the first bar's section_bar counts it up to 0) */
         }

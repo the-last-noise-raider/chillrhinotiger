@@ -207,7 +207,7 @@ void ps_cue(int how);
 void ps_intro_len(int bars);           /* the next intro's bars (AUTO: 8 or 16; by hand 16): once, then 16 again */
 int ps_intro(void);                    /* 1: in an intro */
 int ps_intro_gain(void);               /* the atmos's lift as an intro has it now, x100 (100 none, 150 whole) */
-void ps_play_intro(int bars);          /* the next PLAY begins in an intro of these bars (0: not; a bank on it: AUTO's
+void ps_play_intro(int bars);          /* the next PLAY begins in an intro of these bars (0: not; the app's: armed, its
                                         * set from its beginning); forgotten at any beginning */
 int ps_intros(void);                   /* intros begun since the start */
 void ps_voice_new_set(void);           /* the clips heard forgotten (a set from its beginning; PLAY does it too) */
