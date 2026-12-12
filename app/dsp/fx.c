@@ -29,13 +29,15 @@ enum { FX_R4, FX_R4T, FX_R8, FX_R8T, FX_LOW, FX_HIGH, FX_FLANGE, FX_BAND,
 static const char *const FX_NAME[FX_N] = {"1/4", "1/4T", "1/8", "1/8T", "LOW", "HIGH", "FLANGE", "BAND",
                                           "WASH", "DUB", "FREEZE", "REVERSE", "TAPE", "RISER", "STAIRS", "GATE"};
 /* CHILL's (ChillRhinoTiger: psy.c chill_on), on the same keys and of the same kind (a buffer's stays a buffer's):
+ *   3/32     a dotted 32nd again and again, from the next sixteenth (1/4T's key: the quarter-triplet sounded odd so
+ *            slow; 3/16 at twice its speed, across the beat as it is)
  *   3/16     a dotted eighth again and again, from the next sixteenth (1/8T's key)
  *   PHASER   notches sweeping, what is above the kick and the bass (FLANGE's)
  *   PAN      what is above the kick and the bass swaying left and right, a round a bar, as long as held (WASH's)
  *   SPRING   a spring reverb, a clang as it is pressed (RISER's)
  *   SLOW     half a beat at half the speed, an octave down: a beat, again and again, from the next beat (STAIRS's)
  * GATE as in PSY. */
-static const char *const FX_NAME_CHILL[FX_N] = {"1/4", "1/4T", "1/8", "3/16", "LOW", "HIGH", "PHASER", "BAND",
+static const char *const FX_NAME_CHILL[FX_N] = {"1/4", "3/32", "1/8", "3/16", "LOW", "HIGH", "PHASER", "BAND",
                                                 "PAN", "DUB", "FREEZE", "REVERSE", "TAPE", "SPRING", "SLOW", "GATE"};
 
 #define CAP_N 35840u                   /* frames: 0.81 s (a beat at 75 bpm, PS_BPM_MIN, is 35280; the slices take one at most) */
@@ -183,7 +185,8 @@ static void fx_sixteenth(int beat)     /* a sixteenth begins (beat: a beat too):
     }
     if (fx.buf_want >= 0) {            /* a key's */
         if ((fx.buf_want != fx.cur.id || !fx.buf_on) &&
-            (beat || (fx.buf_want > FX_R4T && !(chill_on && fx.buf_want == FX_STAIRS))))   /* (CHILL's SLOW: a beat's) */
+            (beat || (fx.buf_want > FX_R4T && !(chill_on && fx.buf_want == FX_STAIRS)) ||
+             (chill_on && fx.buf_want == FX_R4T)))   /* (CHILL's SLOW: a beat's; its 3/32 a sixteenth's) */
             fx_start(fx.buf_want, 0.0f);
     } else if (fx.auto_buf) {          /* a build's ending's (TAPE, REVERSE): from where it begins, on */
         if (fx.cur.id != (int)fx.auto_buf || !fx.buf_on)
@@ -202,7 +205,7 @@ static float fx_slice_ticks(const bufv_t *v)   /* a repeat's slice (STAIRS's six
 {
     static const float SLICE[4] = {24.0f, 16.0f, 12.0f, 8.0f};
     int id = v->id;
-    return id == FX_R8T && v->chill ? 18.0f : id <= FX_R8T && id >= 0 ? SLICE[id]
+    return id == FX_R8T && v->chill ? 18.0f : id == FX_R4T && v->chill ? 9.0f : id <= FX_R8T && id >= 0 ? SLICE[id]
          : id == FX_STAIRS ? (v->chill ? (float)PS_TPB : 6.0f) : id == FX_AUTO ? v->slice : 0.0f;   /* (SLOW: its loop) */
 }
 

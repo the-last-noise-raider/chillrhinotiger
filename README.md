@@ -16,7 +16,7 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
 - **TEMPO's ring** shows only the range a world can reach (from the slowest it may go to 20 above its own).
 - **It starts in CHILL, paused.** After the logo it waits for PLAY (or MIDI start). A mode saved before is kept.
 - **A light screen in CHILL**, each colour chosen again to read well on it. PSY keeps RhinoTiger's dark one.
-- **Effects of its own in CHILL.** On the ECHO page five keys play other effects: 3/16 instead of 1/8T, PHASER instead
+- **Effects of its own in CHILL.** On the ECHO page six keys play other effects: 3/32 instead of 1/4T, 3/16 instead of 1/8T, PHASER instead
   of FLANGE, PAN instead of WASH, SPRING instead of RISER, SLOW instead of STAIRS. AUTO PLAY uses them there. With a
   white key held, the third black key throws on 5/16 instead of 1/8T. HALF halves even a groove in half time or dub:
   it stretches it over two bars.

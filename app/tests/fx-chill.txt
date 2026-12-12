@@ -1,5 +1,5 @@
-# CHILL's effects (ECHO, the white keys): their own five on the keys of 1/8T, FLANGE, WASH, RISER and STAIRS (3/16,
-# PHASER, PAN, SPRING, SLOW); GATE as in PSY; PSY's as they were. MODE turned lets every effect held go. Recorded: fx-chill-*.wav
+# CHILL's effects (ECHO, the white keys): their own on the keys of 1/8T, FLANGE, WASH, RISER and STAIRS (3/16,
+# PHASER, PAN, SPRING, SLOW; 1/4T's 3/32: chill-fx2); GATE as in PSY; PSY's as they were. MODE turned lets every effect held go. Recorded: fx-chill-*.wav
 wait 2400
 tap PLAY
 wait 30
