@@ -14,7 +14,7 @@ cpu2 = true                    # the second core: the atmos and the events rende
 cpu2_fallback = true           # a unit whose second core fails: one core from then on, not a restart
 # the site
 tagline = "Generative psy-chill, dark psytrance and hi-tech for the FM-1: a chill version of RhinoTiger"
-repo = "https://github.com/the-last-noise-raider/rhinotiger"
+repo = "https://github.com/the-last-noise-raider/chillrhinotiger"
 licence = "GPL-3.0-only"
 credits = "A modified version of RhinoTiger by hacha (https://github.com/hacha/rhinotiger), changed by the-last-noise-raider: the chill mode, a light screen in it. RhinoTiger is built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Started from fm1-base's template by Charles Vestal."
 

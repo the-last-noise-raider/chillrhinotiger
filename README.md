@@ -1,10 +1,36 @@
 # ChillRhinoTiger
 
-A chill version of [RhinoTiger](https://github.com/hacha/rhinotiger) by hacha, changed by the-last-noise-raider: it
-starts in CHILL (nine psy-chill worlds, 75 to 125 BPM, the bass in half time or dub), paused, with a light screen and
-effects of its own; PSY is RhinoTiger's. Not made or endorsed by hacha. Its package: `chillrhinotiger.fwsc` (from a
-terminal, `base/tools/fm1_install.py`); the site and the installer below are RhinoTiger's and install hacha's
-RhinoTiger. What follows is RhinoTiger's own README.
+A chill version of [RhinoTiger](https://github.com/hacha/rhinotiger), the generative psytrance firmware for the M-VAVE
+FM-1 by hacha, changed by the-last-noise-raider. It is unofficial: not made or endorsed by hacha. PSY plays
+RhinoTiger's eight worlds, its effects and its echo as they were; the changes are in CHILL, and in how it starts.
+
+## What is different from RhinoTiger
+
+- **A chill mode.** GLOBAL's MODE turns between PSY and CHILL. CHILL has nine psy-chill worlds of its own (MOSS TEMPLE,
+  SLOW TIDE, AMBER ORBIT, STILL WATER, FERN CAVE, NIGHT BLOOM, SLOW COMET, CLAY DRUMS, DUST LANTERN), down to 75 BPM, the
+  bass in half time or dub. AUTO PLAY plays them too, between 75 and 125 BPM.
+- **TEMPO's ring** shows only the range a world can reach (from the slowest it may go to 20 above its own).
+- **It starts in CHILL, paused.** After the logo it waits for PLAY (or MIDI start). A mode saved before is kept.
+- **A light screen in CHILL**, each colour chosen again to read well on it. PSY keeps RhinoTiger's dark one.
+- **Effects of its own in CHILL.** On the ECHO page five keys play other effects: 3/16 instead of 1/8T, PHASER instead
+  of FLANGE, SPRING instead of RISER, SLOW instead of STAIRS, PAN instead of GATE. AUTO PLAY uses them there.
+- **A longer echo in CHILL.** TIME also 1/4 and 3/8, FEEDBACK up to 95; the echo is kept at half the rate there, so it
+  holds twice as long and sounds a little warmer.
+- **Its own name.** The logo says CHILL RHINOTIGER, the package is `chillrhinotiger.fwsc`, and it shows over USB-MIDI
+  as ChillRhinoTiger FM-1.
+
+The manual, [app/docs/MANUAL.md](app/docs/MANUAL.md), describes all of it (the Japanese manual is RhinoTiger's).
+
+## Getting it
+
+There is no release yet. Build the device package from source (see Build below: the JieLi toolchain and the AC79 SDK)
+and install it from a terminal with `python3 base/tools/fm1_install.py chillrhinotiger.fwsc`. It installs over
+RhinoTiger, and RhinoTiger's settings stay. The site and the installer named in the README below are RhinoTiger's and
+install hacha's RhinoTiger, not this. As with any firmware: back up what is on your FM-1 first.
+
+ChillRhinoTiger is GPL-3.0-only, as RhinoTiger is (see LICENSE): a modified version, changed by the-last-noise-raider
+in December 2026 (see the manual's 14. Licence). M-VAVE and FM-1 are trademarks of their owners; neither RhinoTiger nor
+ChillRhinoTiger is affiliated with M-VAVE. What follows is RhinoTiger's own README.
 
 ---
 

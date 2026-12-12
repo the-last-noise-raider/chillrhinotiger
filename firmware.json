@@ -7,7 +7,7 @@
   "tagline": "Generative psy-chill, dark psytrance and hi-tech for the FM-1: a chill version of RhinoTiger",
   "description": "ChillRhinoTiger is a chill version of hacha's RhinoTiger, a generative psytrance firmware for the M-VAVE FM-1. It starts in CHILL: nine psy-chill worlds from 76 to 116 BPM, the bass in half time or dub, a light screen, effects for dub. PSY keeps RhinoTiger's eight worlds, from dark psy to hi-tech. A kick, an FM bass, percussion, a line and an atmosphere play by themselves; you steer them with four knobs, a mix and the keys. AUTO PLAY plays a whole set.",
   "tags": ["generative", "fm", "synth"],
-  "source": "https://github.com/the-last-noise-raider/rhinotiger",
+  "source": "https://github.com/the-last-noise-raider/chillrhinotiger",
   "screenshot": "app/docs/img/screen-logo.png",
   "hardware": {
     "models": ["FM-1"],
