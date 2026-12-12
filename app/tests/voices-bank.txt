@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
 # The voice bank in the data area (tools/voices.py's; here its test bank of three tones): none at first; loaded, its
-# clips' names; a byte of it spoilt, none (its CRC); loaded again, erased, none. vox_rms1: the first clip decoded,
-# its RMS x100 (a 440 Hz tone at 0.7, swaying 30 %: about 47).
+# clips' names; a byte of it spoilt, none (its CRC); loaded again, erased, none; a clip's samples or its place so
+# large that they would wrap past the payload, both CRCs good ("voices patch CLIP FIELD VALUE": as a bank built so
+# would come), none (the check: 22). vox_rms1: the first clip decoded, its RMS x100 (a 440 Hz tone at 0.7, swaying
+# 30 %: about 47).
 wait 2400
 listen
 expect vox_n 0
@@ -21,3 +23,14 @@ voices load app/tests/data/voices-test.bin
 expect vox_n 3
 voices erase
 expect vox_n 0
+voices load app/tests/data/voices-test.bin
+voices patch 1 nsamp 4294967295
+expect vox_rc 22
+expect vox_n 0
+voices load app/tests/data/voices-test.bin
+voices patch 1 off 4294967040
+expect vox_rc 22
+expect vox_n 0
+voices load app/tests/data/voices-test.bin
+expect vox_rc 0
+expect vox_n 3

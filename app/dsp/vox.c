@@ -72,9 +72,9 @@ int vox_check(void)                    /* the bank checked whole: its clips (0: 
         for (k = 0; k < 8u; k++)
             c->name[k] = (char)e[16u + k];
         c->name[8] = 0;
-        if (!c->nsamp || c->rate < 8000u || c->rate > 16000u || c->tail >= c->nsamp ||
-            c->off + (c->nsamp + VOX_BLOCK - 1u) / VOX_BLOCK * VOX_BB > len)
-            return 0;                  /* (its blocks outside the payload: not ours) */
+        if (!c->nsamp || c->rate < 8000u || c->rate > 16000u || c->tail >= c->nsamp || c->off > len ||
+            (c->nsamp - 1u) / VOX_BLOCK >= (len - c->off) / VOX_BB)
+            return 0;                  /* (its blocks outside the payload: not ours; no sum that could wrap) */
     }
     vox.pay = pay;
     vox.n = (int)n;
@@ -179,9 +179,11 @@ int vox_store(uint32_t len, uint32_t crc, int (*fetch)(uint32_t off, uint8_t *ds
  * LEVEL (70: as measured) (over an intro's music, measured: its rms as the music's there, its peaks
  * no higher); the echo takes VS_SEND of that (a throw: rising over 50 ms to whole for
  * its last 0.4 s). Its hall: four lines at a quarter of the rate (12 KiB in the pool), about 4 s;
- * it rings on after the clip, then the player rests (nothing of it in the mix: as without a voice). STOP, MODE, a
- * world changing, the defaults: gone in 20 ms. Its own random numbers (the music's stay as they were). */
+ * it rings on after the clip, then the player rests (nothing of it in the mix: as without a voice). A clip's last 20 ms
+ * faded out (one ending in the middle of its wave: no click). STOP, MODE, a world changing, the defaults: a clip
+ * playing gone in 20 ms, and no clip after it in that intro. Its own random numbers (the music's stay as they were). */
 #define VR_N 6144u                     /* the hall's lines, int16, at 11025 Hz */
+#define VP_END_N 240u                  /* a clip's last samples faded out (20 ms at 12 kHz) */
 static PLAT_POOL int16_t vr_buf[VR_N];
 static const uint16_t VR_LEN[4] = {1103u, 1327u, 1559u, 1801u};   /* (5790 of VR_N) */
 static const float VR_G[4] = {0.841f, 0.812f, 0.784f, 0.754f};   /* (each line's loss: about 4 s to -60 dB) */
@@ -335,12 +337,20 @@ static void vp_start(int clip, int tail, int fx)   /* (the render's) */
     vp.ring_left = (uint32_t)(5.0f * PS_SR);
 }
 
+static void vp_end(void)               /* (the render's) a clip playing gone in 20 ms, and the intro's voice with it: no
+                                        * clip after it in this intro (STOP, MODE, a new world, the defaults) */
+{
+    if (vp.on)
+        vp.n_intro = 2u;
+    vp.on = 0;
+}
+
 static void vp_poll(void)              /* a block: the UI's asks; ATMOS's LEVEL */
 {
     vp.lvl = (float)par[P_ATMOS_LEVEL] / 70.0f;
     if (vreq_stop) {
         vreq_stop = 0;
-        vp.on = 0;
+        vp_end();
     }
     if (vreq_newset) {
         vreq_newset = 0;
@@ -439,9 +449,14 @@ static float vp_decoded(void)          /* the next decoded sample in the clip's 
         return 0.0f;
     }
     vp.pos++;
-    if (t->stut && vp.reps < 2u) {     /* (its seams: 2 ms each side) */
+    if (vp.d.end - vp.d.pos < VP_END_N)   /* (its end: faded out) */
+        f *= (float)(vp.d.end - vp.d.pos) / (float)VP_END_N;
+    if (t->stut) {                     /* (its seams: 2 ms each side; the third pass, from its start, faded in too) */
         uint32_t k = vp.pos - vp.start;
-        f *= k < 24u ? (float)k / 24.0f : k > 1776u ? (float)(1800u - k) / 24.0f : 1.0f;
+        if (k < 24u)
+            f *= (float)k / 24.0f;
+        else if (vp.reps < 2u && k > 1776u)
+            f *= (float)(1800u - k) / 24.0f;
     }
     return f;
 }
@@ -451,7 +466,7 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
     const vt_t *t = &VT[vp.fx];
     float v, o = 0.0f, hl, hr, gl = 0.7071f, gr = 0.7071f, out;
     if (vp.on && (!playing || vp.chill != (uint8_t)chill_on))
-        vp.on = 0;                     /* (STOP, MODE: gone) */
+        vp_end();                      /* (STOP, MODE: gone) */
     vp.env += vp.on ? fm_minf(1.0f - vp.env, 1.0f / (0.02f * PS_SR)) : -fm_minf(vp.env, 1.0f / (0.02f * PS_SR));
     if (vp.on || vp.env > 0.0f) {
         vp.ph += vp.step;
@@ -462,7 +477,8 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
             if (t->oct > 0.0f) {       /* OCTAVE: the ring, two grains read at half the speed */
                 float d0, d1, w0, w1;
                 uint32_t k;
-                vg_ring[vp.vg_w++ % VG_N] = (int16_t)(vp.x1 * 32767.0f);
+                vg_ring[vp.vg_w++ % VG_N] = (int16_t)(fm_clampf(vp.x1, -1.0f, 1.0f) * 32767.0f);   /* (a gain over
+                                        * 128: held at 1, not wrapped) */
                 vp.gp += 0.5f / VG_GRAIN;
                 vp.gp -= fm_floorf(vp.gp);
                 d0 = vp.gp * VG_GRAIN;

@@ -855,7 +855,8 @@ one after it if two bars or more are left. Each clip gets one of six treatments,
 | MELT | Lower still, the longest hall, a slow phaser. |
 
 The voice is evened out and sits about as loud as the intro's music. It follows ATMOS's LEVEL on MIX (see 5.15): turn
-that down and the voice goes down with the atmosphere. STOP, MODE, a new world and the defaults end it within 20 ms.
+that down and the voice goes down with the atmosphere. STOP, MODE, a new world and the defaults end it within 20 ms,
+and no other clip follows in that intro.
 
 **Which voice.** VOICE on BUILD (K4) picks it: AUTO, or one clip by its name, which then speaks in every intro. VOICE
 is not saved: after a restart it is AUTO again. AUTO picks a clip the set has not played yet from the world's group,

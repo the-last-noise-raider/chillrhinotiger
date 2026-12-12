@@ -774,7 +774,8 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         return 1;
     }
     if (!strcmp(cmd, "voices")) {         /* the voice bank: load FILE (as USB would write it), erase, corrupt (a bit
-                                          * of its payload cleared), say N (its Nth name on the screen: said) */
+                                          * of its payload cleared), patch CLIP FIELD VALUE (below), say N (its Nth
+                                          * name on the screen: said) */
         if (!strcmp(a, "load")) {
             FILE *f = fopen(b, "rb");
             long n = 0;
@@ -800,6 +801,22 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             v = p ? (uint8_t)(p[i] & (p[i] - 1u)) : 0u;   /* (its lowest bit cleared: as the flash can) */
             plat_data_write(VOX_BASE + VOX_HEAD + i, &v, 1u);
             vox_check();
+        } else if (!strcmp(a, "patch")) {   /* patch CLIP off|nsamp|tail|gain VALUE: a field of the loaded file's
+                                          * entry changed, its header's CRC made anew, written again as USB would (a
+                                          * bank that passes both CRCs, a field of it odd) */
+            uint32_t i = (uint32_t)atoi(b) - 1u, v = (uint32_t)strtoul(d, 0, 10), e = 16u + 24u * i, k;
+            int at = !strcmp(c, "off") ? 0 : !strcmp(c, "nsamp") ? 4 : !strcmp(c, "tail") ? 12 : !strcmp(c, "gain") ? 11 : -1;
+            if (!host_vox_file || host_vox_len < VOX_HEAD || i >= VOX_MAX || at < 0)
+                return 0;
+            if (at == 11)
+                host_vox_file[e + 11u] = (uint8_t)v;
+            else
+                for (k = 0; k < 4u; k++)
+                    host_vox_file[e + (uint32_t)at + k] = (uint8_t)(v >> 8u * k);
+            v = vox_crc32(0u, host_vox_file, 1020u);
+            for (k = 0; k < 4u; k++)
+                host_vox_file[1020u + k] = (uint8_t)(v >> 8u * k);
+            host_vox_rc = vox_store(host_vox_len, vox_crc32(0u, host_vox_file, host_vox_len), host_vox_fetch);
         } else if (!strcmp(a, "say"))
             app_say(vox_name(atoi(b) - 1), "");
         else
@@ -2478,6 +2495,8 @@ int app_expect(const char *what, int *got)
         *got = set_dirty;
     else if (!strcmp(what, "section"))       /* 0 the groove, 1 a break, 2 a build */
         *got = ps_section();
+    else if (!strcmp(what, "sec_bar"))       /* the section's bar, from 0 (the groove's: its phrase's, 0..7) */
+        *got = ps_ui.sec_bar;
     else if (!strcmp(what, "drops"))
         *got = ps_ui.drops;
     else if (!strcmp(what, "colour"))        /* the bass's colour, 0..3 */

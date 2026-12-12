@@ -2762,8 +2762,11 @@ void ps_render(float *outl, float *outr, uint32_t n)
         s.build_seen = build_n;
         s.intro_seen = intro_n;
         vp_new_set();                  /* (the clips heard: none) */
-        if (playing && play_intro > 0 && vox.n)   /* AUTO's set from its beginning: in an intro */
+        vp.n_intro = 0;                /* (an intro's clips counted anew: one stopped before it not counted on) */
+        if (playing && play_intro > 0 && vox.n) {   /* AUTO's set from its beginning: in an intro */
             enter_intro((uint32_t)play_intro);
+            s.sec_bar = 0xFFFFFFFFu;   /* (its bar 0 the set's: the first bar's section_bar counts it up to 0) */
+        }
         play_intro = 0;
         s.drops = 0;                   /* (the intro again: the events quiet its first bars) */
         s.builds = 0;
@@ -2893,7 +2896,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
                     tempo(w);
                 }
                 if (s.tick % TPBAR == 0u && want_world != world) {   /* a world changes as a bar begins */
-                    vp.on = 0;         /* (a voice playing: gone) */
+                    vp_end();          /* (a voice playing: gone, and the intro's voice with it) */
                     if (ps_world_is_chill(want_world) != ps_world_is_chill(world)) {   /* (into the other MODE's: no
                                         * shape of a phrase from these, the kit's or a bar of triplets; no dice) */
                         s.kit_bars = 0;
