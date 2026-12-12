@@ -2286,6 +2286,10 @@ int app_expect(const char *what, int *got)
         *got = what[6] == 'p' ? pos : span;
     } else if (!strcmp(what, "fx_chill"))
         *got = ps_fx_chill();
+    else if (!strcmp(what, "pan_pos"))
+        *got = ps_fx_pan();
+    else if (!strcmp(what, "phaser_on"))
+        *got = ps_fx_phaser();
     else if (!strcmp(what, "fx_slice"))
         *got = ps_fx_slice();
     else if (!strcmp(what, "echo_d"))

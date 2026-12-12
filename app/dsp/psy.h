@@ -223,7 +223,9 @@ void ps_octave(int o);                 /* the keys' events an octave or two up o
 #define PS_NFX 16
 void ps_fx(int id, int on);
 const char *ps_fx_name(int id);         /* (the mode's: CHILL its own five) */
-int ps_fx_chill(void);                  /* (the host's checks) CHILL's effects in the render */
+int ps_fx_chill(void);
+int ps_fx_pan(void);                    /* (the host's checks) PAN: where it stands, x100 (-80 left .. 80 right) */
+int ps_fx_phaser(void);                 /* (so too) PHASER heard */                  /* (the host's checks) CHILL's effects in the render */
 int ps_fx_slice(void);                  /* (so too) the repeat playing, its slice in ticks (0: none) */
 enum { PART_KICK, PART_BASS, PART_PERC, PART_LINE, PART_EVENTS, PART_ATMOS, NPART };
 void ps_mute(int part);                /* muted, or back */

@@ -73,6 +73,9 @@ static struct {
     float fl_ph;
     float riser_g, riser_t, rz[2];
     float gate_g, gate_s, six_el;      /* GATE: its depth (glides), the cut heard, frames since the sixteenth */
+    float pan_g, pan_p;                /* CHILL's PAN: its depth (glides ~50 ms), where it stands (-1 left .. 1 right) */
+    float ph_g, ph_x[2][6], ph_y[2][6], ph_fb[2];   /* CHILL's PHASER: its depth (glides); its all-passes' last in and
+                                        * out a side; the chain's last out (fed back) */
     float wash_g, frz_g, dub_g;        /* WASH, FREEZE, DUB: how far the music above the kick and the bass has sunk (glide) */
     float ret_lift;                    /* FREEZE, DUB: the echo's return at least this (falls back over ~2 s) */
     uint32_t wash_n;                   /* WASH's hall: frames it still sounds (0: quiet, cleared, not worked) */
@@ -296,6 +299,14 @@ static void wash(float in_l, float in_r, float *out_l, float *out_r)
 }
 
 /* the effects over the mix, a frame: l and r in place; what goes to the echo returned (DUB); n a noise */
+/* CHILL's PAN and PHASER: where the music is in a span of bars, 0..1 (from the tick sounding: a round a bar, a
+ * round in two, the bars' own) */
+static float bar_turn(uint32_t bars)
+{
+    float t = (float)((s.tick + bars * TPBAR - 1u) % (bars * TPBAR)) + 1.0f - s.next / s.tick_len;
+    return fm_clampf(t / (float)(bars * TPBAR), 0.0f, 0.99999f);
+}
+
 static float fx_render(float tick_len, float *l, float *r, float upper_l, float upper_r, float n)
 {
     float dl = *l, dr = *r, bl = 0.0f, br = 0.0f, send = 0.0f, g;
@@ -347,6 +358,17 @@ static float fx_render(float tick_len, float *l, float *r, float upper_l, float 
         dl -= cut * (dl - (1.0f - fx.wet) * (*l - upper_l));   /* (*l: the music as it came; less its upper, the kick
                                                                  * and the bass, untouched unless replayed) */
         dr -= cut * (dr - (1.0f - fx.wet) * (*r - upper_r));
+    }
+    /* CHILL's PAN: what is above the kick and the bass (the buffer's replay, all of it) swaying left and right, a
+     * round a bar, equal power (at most 0.8 of the way: never all on one side) */
+    fx.pan_g += ((fx_on(FX_GATE) && chill_on ? 1.0f : 0.0f) - fx.pan_g) * 0.00045f;
+    fx.pan_p = 0.0f;
+    if (fx.pan_g > 0.0005f) {
+        float a = (1.0f + 0.8f * fx.pan_g * fm_sin_turns(bar_turn(1u))) * 0.78539816f;   /* 0..pi/2, pi/4 the middle */
+        float kl = (1.0f - fx.wet) * (*l - upper_l), kr = (1.0f - fx.wet) * (*r - upper_r);
+        fx.pan_p = 0.8f * fx.pan_g * fm_sin_turns(bar_turn(1u));
+        dl = kl + (dl - kl) * 1.41421356f * fm_cosf(a);
+        dr = kr + (dr - kr) * 1.41421356f * fm_sinf(a);
     }
     /* a GATE build's: all of it, open the first half of each slice; ~0.75 ms slopes */
     fx.ag_g += ((fx.auto_gate ? 1.0f : 0.0f) - fx.ag_g) * 0.003f;
@@ -421,6 +443,32 @@ static float fx_render(float tick_len, float *l, float *r, float upper_l, float 
         dr += 0.7f * fx.fl_g * fl_read(1, d * 1.07f);
         dl *= 1.0f - 0.3f * fx.fl_g;
         dr *= 1.0f - 0.3f * fx.fl_g;
+    }
+    /* CHILL's PHASER: six all-passes a side, their break 200 Hz to 2.5 kHz and back in two bars (the right a quarter
+     * round behind), fed back 0.6, half and half with the dry: notches sweeping what is above the kick and the bass */
+    fx.ph_g += ((fx_on(FX_FLANGE) && chill_on ? 1.0f : 0.0f) - fx.ph_g) * 0.002f;
+    if (fx.ph_g > 0.001f) {
+        int ch, k;
+        float ph = bar_turn(2u);
+        for (ch = 0; ch < 2; ch++) {
+            float *d = ch ? &dr : &dl, kb = (1.0f - fx.wet) * (ch ? *r - upper_r : *l - upper_l), x = *d - kb;
+            float u = 0.5f + 0.5f * fm_sin_turns(ph - 0.25f * (float)ch);
+            float w = 3.14159265f * 200.0f * fm_exp2f(3.6439f * u) / PS_SR, c = (w - 1.0f) / (w + 1.0f);
+            float y = x + 0.6f * fx.ph_fb[ch];
+            for (k = 0; k < 6; k++) {  /* first order: y = c x + x1 - c y1 */
+                float o = c * y + fx.ph_x[ch][k] - c * fx.ph_y[ch][k];
+                fx.ph_x[ch][k] = y;
+                fx.ph_y[ch][k] = o;
+                y = o;
+            }
+            fx.ph_fb[ch] = y;
+            *d += fx.ph_g * 0.5f * (y - x);
+        }
+    } else if (fx.ph_fb[0] != 0.0f || fx.ph_fb[1] != 0.0f) {   /* gone: still, from nothing the next time */
+        int k;
+        for (k = 0; k < 6; k++)
+            fx.ph_x[0][k] = fx.ph_x[1][k] = fx.ph_y[0][k] = fx.ph_y[1][k] = 0.0f;
+        fx.ph_fb[0] = fx.ph_fb[1] = 0.0f;
     }
     /* DUB: what is above the kick and the bass, into the echo */
     if (fx_on(FX_DUB))

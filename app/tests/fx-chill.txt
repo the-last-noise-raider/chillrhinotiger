@@ -14,6 +14,34 @@ wait 800
 expect fx_slice 18
 key w3 up
 wait 500
+# PAN (GATE's key): what is above the kick and the bass swaying left and right, a round a bar; half a bar on, the
+# other side; let go, back in the middle
+peakreset
+wav fx-chill-pan.wav
+key w15 down 90
+wait 600
+expect pan_pos <-30
+wait 1200
+expect pan_pos >30
+wait 3000
+key w15 up
+wait 1000
+wavstop
+expect pan_pos >-5
+expect pan_pos <5
+expect peak_db_max <0
+# PHASER (FLANGE's key)
+peakreset
+wav fx-chill-phaser.wav
+key w6 down 90
+wait 500
+expect phaser_on 1
+wait 6000
+key w6 up
+wait 600
+wavstop
+expect phaser_on 0
+expect peak_db_max <0
 # MODE turned with a key held: let go
 key w1 down 90
 wait 300

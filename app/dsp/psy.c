@@ -883,6 +883,8 @@ int ps_shedding(void) { return shed; }
 void ps_fx(int id, int on) { cmd_post((uint32_t)CMD_FX << 16 | (uint32_t)(id & 31) | (uint32_t)(on != 0) << 5); }
 const char *ps_fx_name(int id) { return (want_chill ? FX_NAME_CHILL : FX_NAME)[(unsigned)id % FX_N]; }   /* (the mode's) */
 int ps_fx_chill(void) { return chill_on; }   /* (the host's checks) CHILL's effects in the render */
+int ps_fx_pan(void) { return (int)(fx.pan_p * 100.0f); }   /* (so too) PAN: where it stands, -80 .. 80 */
+int ps_fx_phaser(void) { return fx.ph_g > 0.5f; }         /* (so too) PHASER heard */
 int ps_fx_slice(void) { return fx.cur.id >= 0 ? (int)fx_slice_ticks(&fx.cur) : 0; }   /* (so too) the repeat's, ticks */
 void ps_mute(int part) { cmd_post((uint32_t)CMD_MUTE << 16 | (uint32_t)(part & 7)); }
 void ps_out(int part, int on) { cmd_post((uint32_t)CMD_OUT << 16 | (uint32_t)(part & 7) | (uint32_t)(on != 0) << 5); }
@@ -2418,6 +2420,15 @@ static void flush_states(void)         /* as a block begins: what decays towards
     s.eh_lp[0][0] = fm_flush(s.eh_lp[0][0]), s.eh_lp[0][1] = fm_flush(s.eh_lp[0][1]);
     s.eh_lp[1][0] = fm_flush(s.eh_lp[1][0]), s.eh_lp[1][1] = fm_flush(s.eh_lp[1][1]);
     s.eh_prev[0] = fm_flush(s.eh_prev[0]), s.eh_prev[1] = fm_flush(s.eh_prev[1]);
+    {   /* (PHASER's: a block's end) */
+        int k;
+        for (k = 0; k < 6; k++) {
+            fx.ph_x[0][k] = fm_flush(fx.ph_x[0][k]), fx.ph_x[1][k] = fm_flush(fx.ph_x[1][k]);
+            fx.ph_y[0][k] = fm_flush(fx.ph_y[0][k]), fx.ph_y[1][k] = fm_flush(fx.ph_y[1][k]);
+        }
+        fx.ph_fb[0] = fm_flush(fx.ph_fb[0]), fx.ph_fb[1] = fm_flush(fx.ph_fb[1]);
+        fx.pan_g = fm_flush(fx.pan_g), fx.ph_g = fm_flush(fx.ph_g);
+    }
     s.c_low = fm_flush(s.c_low), s.c_band = fm_flush(s.c_band), s.p_lp[0] = fm_flush(s.p_lp[0]), s.p_lp[1] = fm_flush(s.p_lp[1]);
     LNA.lp = fm_flush(LNA.lp), LNB.lp = fm_flush(LNB.lp), LNA.dlp = fm_flush(LNA.dlp), LNB.dlp = fm_flush(LNB.dlp);
     LNA.slp = fm_flush(LNA.slp), LNB.slp = fm_flush(LNB.slp);
