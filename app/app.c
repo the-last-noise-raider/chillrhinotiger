@@ -515,6 +515,13 @@ static void par_text(int p, int v, char *t)   /* a parameter's value as the scre
         int_text(v, t);
 }
 
+static int32_t tempo_lo(void)            /* TEMPO's lowest for the world now: where it meets the floor (no turns that do
+                                          * nothing in a slow world; the ring shows only what it reaches) */
+{
+    const ps_param_t *pi = ps_param(P_TEMPO);
+    return clamp((int32_t)PS_BPM_MIN - ps_world_bpm(ps_world_now()), pi->lo, pi->hi);
+}
+
 static void knob_value(int page, int k, char *t, int32_t *pos, int32_t *span)   /* text, and where in its range */
 {
     if (page == PG_GLOBAL) {
@@ -601,8 +608,11 @@ static void knob_value(int page, int k, char *t, int32_t *pos, int32_t *span)   
         }
         d = ps_param(p);
         par_text(p, ps_get(p), t);       /* (AUTO PLAY's, while it holds it) */
-        *pos = ps_get(p) - d->lo;
-        *span = d->hi - d->lo;
+        {
+            int32_t lo = p == P_TEMPO ? tempo_lo() : d->lo;
+            *pos = ps_get(p) > lo ? ps_get(p) - lo : 0;
+            *span = d->hi - lo;
+        }
     }
 }
 
@@ -792,8 +802,8 @@ static void knob_turn(int k, int32_t d)
         }
         {
             int32_t lo = pi->lo, cur = set.par[p];
-            if (p == P_TEMPO) {          /* (from the floor, never under it: no turns that do nothing in a slow world) */
-                lo = clamp((int32_t)PS_BPM_MIN - ps_world_bpm(ps_world_now()), pi->lo, pi->hi);
+            if (p == P_TEMPO) {          /* (from the floor, never under it: tempo_lo) */
+                lo = tempo_lo();
                 cur = cur < lo ? lo : cur;
             }
             v = clamp(cur + step * d, lo, pi->hi);
@@ -2118,8 +2128,7 @@ int app_expect(const char *what, int *got)
             hi = fm_maxf(hi, au.ch[i].bpm);
         }
         *got = (int)((what[3] == 'l' ? lo : hi) + 0.5f);
-    }
-    else if (!strcmp(what, "au_min"))        /* its minutes */
+    } else if (!strcmp(what, "au_min"))        /* its minutes */
         *got = (int)(au.total + au.min);
     else if (!strcmp(what, "root"))
         *got = ps_root();
@@ -2133,7 +2142,12 @@ int app_expect(const char *what, int *got)
         *got = ps_stat(8) & 3;
     else if (!strcmp(what, "half"))          /* HALF held (the engine's) */
         *got = ps_stat(8) >> 2 & 1;
-    else if (!strcmp(what, "fit"))           /* the buffers at the tempo now: 1 the echo's, 2 the effects' */
+    else if (!strcmp(what, "tempo_pos") || !strcmp(what, "tempo_span")) {   /* TEMPO's ring (GROOVE's K1) */
+        char t[16];
+        int32_t pos, span;
+        knob_value(PG_GROOVE, 0, t, &pos, &span);
+        *got = what[6] == 'p' ? pos : span;
+    } else if (!strcmp(what, "fit"))           /* the buffers at the tempo now: 1 the echo's, 2 the effects' */
         *got = ps_fit();
     else if (!strcmp(what, "kick_jumps"))    /* the kick's length changed while it sounded (a click) */
         *got = ps_ui.kick_jumps;

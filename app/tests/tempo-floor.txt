@@ -7,6 +7,8 @@ expect world 2              # COLD SIGNAL, 152
 tap HOME
 wait 30
 expect page 1               # GROOVE: K1 TEMPO
+expect tempo_span 68        # its ring: -48 .. +20 (152 - 48 is over the floor)
+expect tempo_pos 48
 turn K1 -48
 wait 300
 expect param4 -48
@@ -51,11 +53,14 @@ wait 30
 tap HOME
 wait 30
 expect page 1
+expect tempo_span 45        # its ring: from the floor, -25, to +20
+expect tempo_pos 25
 turn K1 -30
 wait 300
 expect param4 -25
 expect bpm 75
 expect fit 3
+expect tempo_pos 0
 turn K1 1
 wait 300
 expect param4 -24
