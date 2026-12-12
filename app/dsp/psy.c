@@ -31,8 +31,8 @@
  * each a little apart left and right and lightly frequency-modulated, and a band of noise wandering (Air). Quiet under
  * the groove as the world has it, up in a break, back down after the drop.
  *
- * Memory (the device's pool, 336 KB): the template's 68 KB, the echo's 80 KB, the effects' buffer 176 KB (fx.c), the
- * events' 4 KB: about 8 KB left. What changes slowly is worked out as a block begins (coefs()), not every sample. */
+ * Memory (the device's pool, 336 KB): the template's 68 KB, the echo's 104 KB, the effects' buffer 140 KB (fx.c), the
+ * events' 4 KB: about 20 KB left. What changes slowly is worked out as a block begins (coefs()), not every sample. */
 #define TPB PS_TPB                     /* ticks a beat */
 #define TPBAR (4u * TPB)
 #include "psy.h"
@@ -384,8 +384,8 @@ static struct {
                                         * under, a low-pass over all of it (its coefficient; 1: none) */
 } cf;
 
-#define ECHO_N 20480u                  /* (a dotted eighth at 97 bpm, PS_BPM_MIN, the slowest it goes: 20459; DUB
-                                        * stretches it as far as this holds, half again at 145) */
+#define ECHO_N 26624u                  /* (a dotted eighth at 75 bpm, PS_BPM_MIN, the slowest it goes: 26460; DUB
+                                        * stretches it as far as this holds, half again from 112) */
 static PLAT_POOL int16_t echo_buf[2][ECHO_N];
 static uint32_t echo_w;
 
@@ -510,6 +510,12 @@ static int build_breath(uint32_t beat);
 #include "events.c"
 #include "fx.c"
 #include "line.c"
+
+int ps_fit(void)                       /* (the host's checks) the buffers at the tempo now: the echo's longest (a dotted
+                                        * eighth, 18 ticks), a beat of the effects' (the slices take one at most) */
+{
+    return (s.tick_len * 18.0f <= (float)(ECHO_N - 2u)) | (s.tick_len * (float)TPB <= (float)(CAP_N - 256u)) << 1;
+}
 #include "hands.c"
 
 /* the queue's commands: bits 16.. the kind (0 a key, 1 an effect, 2 a mute, 3 out, 4 a fill) */

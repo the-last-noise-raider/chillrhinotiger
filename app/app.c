@@ -2118,6 +2118,8 @@ int app_expect(const char *what, int *got)
         *got = ps_stat(8) & 3;
     else if (!strcmp(what, "half"))          /* HALF held (the engine's) */
         *got = ps_stat(8) >> 2 & 1;
+    else if (!strcmp(what, "fit"))           /* the buffers at the tempo now: 1 the echo's, 2 the effects' */
+        *got = ps_fit();
     else if (!strcmp(what, "kick_jumps"))    /* the kick's length changed while it sounded (a click) */
         *got = ps_ui.kick_jumps;
     else if (!strcmp(what, "bar_shape"))     /* the bass's shape the bar now plays (PS_SHAPE_*) */

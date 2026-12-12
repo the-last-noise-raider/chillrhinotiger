@@ -13,13 +13,15 @@
 #include <stdint.h>
 
 #define PS_SR 44100.0f
-#define PS_BPM_MIN 97.0f               /* the slowest it goes, the world's, TEMPO's, a clock's or AUTO PLAY's: the
-                                         * echo's dotted eighth (18 ticks, 20459 frames at 97) still fits its buffer */
+#define PS_BPM_MIN 75.0f               /* the slowest it goes, the world's, TEMPO's, a clock's or AUTO PLAY's: the
+                                         * echo's dotted eighth (18 ticks, 26460 frames at 75) and a beat of the effects' (35280) still fit */
 
 #define PS_NWORLD 11                   /* the eight psytrance worlds, then the three chill ones (MODE CHILL) */
 #define PS_NWORLD_PSY 8
 #define PS_WORLD_CHILL0 8              /* MOSS TEMPLE, the first chill world */
 int ps_world_is_chill(int w);
+int ps_fit(void);                      /* (the host's checks) at the tempo now: 1 the echo's longest fits its
+                                        * buffer, 2 a beat fits the effects' buffer */
 int ps_world_playing(void);             /* the world the engine plays now (a change waits for the bar) */
 const char *ps_world_name(int w);
 void ps_init(void);

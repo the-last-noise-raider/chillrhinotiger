@@ -52,11 +52,11 @@ wait 30
 tap HOME
 wait 30
 expect page 1
-turn K1 -48                 # down to the floor: 116 - 19 = 97, there it stops
+turn K1 -48                 # down to the floor: 116 - 41 = 75, there it stops
 wait 300
-expect param4 -19
-expect bpm 97
-turn K1 19
+expect param4 -41
+expect bpm 75
+turn K1 41
 wait 300
 expect param4 0
 expect bpm 116

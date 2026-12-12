@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
-# The tempo's floor: TEMPO down to -48, a slow clock, never under 97 BPM (the echo's 3/16 still fits its buffer at 97).
+# The tempo's floor: TEMPO down to -48, a slow clock, never under 75 BPM (the echo's 3/16 and a beat of the effects' buffer still fit at 75).
 wait 2400   # the logo (face, characters, all): silent, the play begins as it goes
 expect playing 1
 expect world 2              # COLD SIGNAL, 152
@@ -28,11 +28,17 @@ clock 96 25
 wait 30
 expect bpm >98
 expect bpm <102
-# a clock at 28 ms: 89 bpm, held at 97
+# a clock at 28 ms: 89 bpm, followed (over the floor now)
 clock 96 28
 wait 30
-expect bpm 97
-# a chill world: TEMPO stops where the world's tempo meets the floor, no turns that do nothing (MOSS TEMPLE, 100: -3)
+expect bpm >87
+expect bpm <91
+# a clock at 40 ms: 62 bpm, held at 75
+clock 96 40
+wait 30
+expect bpm 75
+expect fit 3
+# a chill world: TEMPO stops where the world's tempo meets the floor, no turns that do nothing (MOSS TEMPLE, 100: -25)
 wait 1500                   # the clock gone
 tap GLO
 wait 30
@@ -45,11 +51,12 @@ wait 30
 tap HOME
 wait 30
 expect page 1
-turn K1 -10
+turn K1 -30
 wait 300
-expect param4 -3
-expect bpm 97
+expect param4 -25
+expect bpm 75
+expect fit 3
 turn K1 1
 wait 300
-expect param4 -2
-expect bpm 98
+expect param4 -24
+expect bpm 76
