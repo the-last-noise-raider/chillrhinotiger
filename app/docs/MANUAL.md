@@ -876,7 +876,7 @@ starts each time with the world's own sounds. If a newer version changes what is
 may come back with the defaults.
 
 **Back to the defaults.** On GLOBAL, hold SAVE for 1.5 seconds. Every knob of every page goes back to where it began
-(tempo and root to the world's own). The world, Lights and Theme stay. The header says `DEFAULTS`. This is not kept until
+(tempo and root to the world's own). MODE, the world, Lights and Theme stay. The header says `DEFAULTS`. This is not kept until
 you tap SAVE.
 
 ---
