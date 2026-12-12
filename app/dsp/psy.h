@@ -42,6 +42,7 @@ void ps_render(float *l, float *r, uint32_t n);   /* stereo, about -1..1 */
 #define VOX_END 0xDC000u               /* ... up to the store object (app.h APP_STORE_MAP) */
 #define VOX_HEAD 1024u                 /* the header's bytes */
 #define VOX_MAX 32                     /* clips at most */
+#define VOX_CMD 0x56u                  /* its USB command (app.c app_usb_cmd; tools/voices.py push): "V" */
 typedef struct {                       /* a clip's decoder */
     const uint8_t *blk;                /* its blocks, in place */
     uint32_t pos, end;                 /* the next sample; its samples */

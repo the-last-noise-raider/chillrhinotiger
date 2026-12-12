@@ -26,6 +26,10 @@ void app_ui_init(void);                  /* the first screen, after the splash *
 void app_frame(void);                    /* the UI: input and a redraw, about 60 times a second */
 void app_input_only(void);               /* between frames: input only */
 void app_say(const char *a, const char *b);   /* a short message on the screen and to a screen reader */
+/* the voice bank over USB (tools/voices.py push): the command 0x56 in the update's framing, its body the file's
+ * length and CRC-32; the FM-1 pulls the file with plat_host_read (vox.c vox_store) */
+#define APP_USB_CMD
+void app_usb_cmd(const uint8_t *d, uint32_t n);
 
 /* the host simulator's checks: world, page, bar, playing, dirty, section, drops, colour, auto, lines, muted, fx, lights, bpm, events, thrown, take, rec, paramN, engineN */
 #define APP_HOST_EXPECT

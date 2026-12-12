@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# The voice bank over USB (tools/voices.py push: the command 0x56 with the file's length and CRC-32, then the FM-1
+# pulls it with read requests). Playing: refused (10), the bank kept. Too big: refused (11), kept. Stopped and right:
+# begun, the old bank gone; here the host answers no read (the simulator's plat_host_read), so the fetch fails (2)
+# and there is no bank: never half of one. vox_usb_rc: what the last command answered
+wait 2400
+listen
+voices load app/tests/data/voices-test.bin
+expect vox_n 3
+tap PLAY
+wait 200
+usbcmd voices 29008 12345
+expect vox_usb_rc 10
+expect vox_n 3
+said STOP FIRST
+tap PLAY
+wait 200
+usbcmd voices 400000 12345
+expect vox_usb_rc 11
+expect vox_n 3
+said TOO BIG
+usbcmd voices 29008 12345
+expect vox_usb_rc 2
+expect vox_n 0
+said NO VOICES

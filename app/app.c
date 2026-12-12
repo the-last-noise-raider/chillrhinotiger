@@ -714,6 +714,17 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         ps_host_echo_peak(1);
         return 1;
     }
+    if (!strcmp(cmd, "usbcmd") && !strcmp(a, "voices")) {   /* the voice bank's USB command: usbcmd voices LEN CRC
+                                          * (the simulator answers no read: the fetch fails) */
+        uint8_t f[15] = {0x00, 0x59, VOX_CMD, 8, 0, 0};
+        uint32_t len = (uint32_t)strtoul(b, 0, 10), crc = (uint32_t)strtoul(c, 0, 10), k;
+        for (k = 0; k < 4u; k++) {
+            f[6u + k] = (uint8_t)(len >> 8u * k);
+            f[10u + k] = (uint8_t)(crc >> 8u * k);
+        }
+        app_usb_cmd(f, sizeof f);
+        return 1;
+    }
     if (!strcmp(cmd, "voices")) {         /* the voice bank: load FILE (as USB would write it), erase, corrupt (a bit
                                           * of its payload cleared), say N (its Nth name on the screen: said) */
         if (!strcmp(a, "load")) {
@@ -2086,6 +2097,54 @@ static void draw_knobs(uint32_t now)
     cv_blit(0, 180);
 }
 
+static void draw(void);
+/* ------------------------------------------------------------ the voice bank over USB --- */
+static uint32_t vox_usb_len;
+static int vox_usb_rc = -1;              /* what the last command answered (the host's vox_usb_rc) */
+static int vox_usb_fetch(uint32_t off, uint8_t *dst, uint32_t n)   /* vox_store's: from the computer, the screen
+                                                                     * showing how far (a tenth at a time) */
+{
+    char t[8];
+    uint32_t a = off * 10u / vox_usb_len, b = (off + n) * 10u / vox_usb_len;
+    if (plat_host_read(off, dst, n))
+        return -1;
+    if (a != b) {
+        uint32_t k = b >= 10u ? (t[0] = '1', t[1] = '0', t[2] = '0', 3u) : b ? (t[0] = (char)('0' + b), t[1] = '0', 2u)
+                                                                          : (t[0] = '0', 1u);
+        t[k] = '%';
+        t[k + 1u] = 0;
+        app_say("VOICES", t);
+        draw();
+    }
+    return 0;
+}
+void app_usb_cmd(const uint8_t *d, uint32_t n)   /* a frame in the update's framing: d[2] its command, its body d + 6 */
+{
+    uint8_t ok[8];
+    uint32_t crc;
+    int rc;
+    if (n < 15u || d[2] != VOX_CMD)
+        return;
+    vox_usb_len = d[6] | d[7] << 8 | d[8] << 16 | (uint32_t)d[9] << 24;
+    crc = d[10] | d[11] << 8 | d[12] << 16 | (uint32_t)d[13] << 24;
+    if (!ps_playing() && vox_usb_len > VOX_HEAD && vox_usb_len <= VOX_END - VOX_BASE) {
+        app_say("VOICES", "0%");
+        draw();
+    }
+    rc = vox_store(vox_usb_len, crc, vox_usb_fetch);
+    vox_usb_rc = rc;
+    plat_host_read(rc ? 0xCF000000u | (uint32_t)rc : 0xC0000000u, ok, sizeof ok);   /* (told: fm1_backup's serve) */
+    if (!rc) {
+        char t[12];
+        int c = vox_n();
+        t[0] = (char)('0' + c / 10);
+        t[c >= 10 ? 1 : 0] = (char)('0' + c % 10);
+        str_put(t + (c >= 10 ? 2 : 1), sizeof t - 2u, " CLIPS");
+        app_say("VOICES", t);
+    } else
+        app_say(rc == 10 ? "STOP FIRST" : rc == 11 ? "TOO BIG" : "NO VOICES", rc == 10 || rc == 11 ? "VOICES KEPT" : "");
+}
+
 static void draw(void)
 {
     uint32_t now = plat_ms();
@@ -2593,6 +2652,8 @@ int app_expect(const char *what, int *got)
         *got = vox_n();
     else if (!strcmp(what, "vox_rc"))        /* what writing the bank answered ("voices load") */
         *got = host_vox_rc;
+    else if (!strcmp(what, "vox_usb_rc"))    /* what the last USB command answered (0, or vox_store's code) */
+        *got = vox_usb_rc;
     else if (!strcmp(what, "vox_rms1")) {    /* the first clip decoded whole: its RMS, x100 */
         vox_dec_t dd;
         float v, sum = 0.0f;
