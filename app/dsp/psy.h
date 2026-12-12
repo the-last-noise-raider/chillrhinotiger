@@ -82,6 +82,8 @@ typedef struct {
 } ps_param_t;
 const ps_param_t *ps_param(int p);
 void ps_set(int p, int v);
+void ps_set_at_bar(int p, int v, uint32_t bar);   /* from that bar's first tick (one bar for all waiting; ps_set of the
+                                                   * same parameter meanwhile: that one instead) */
 int ps_get(int p);
 int ps_bpm(void);                      /* the tempo now (the world's, moved) */
 int ps_root(void);                     /* the root now, MIDI note of the bass */
@@ -235,6 +237,7 @@ int ps_spring_env(void);                /* (so too) SPRING's level, x1000 */
 int ps_host_step(int reset);            /* (so too) the output's largest step from frame to frame since the reset, x10000 */
 int ps_host_vrate(void);                /* (so too) the buffer's effect playing: its rate as its last block ended, x100 */
 int ps_host_fb(void);                   /* (so too) the echo's feedback as the last block had it, x100 */
+int ps_host_at_tick(void);              /* (so too) the tick ps_set_at_bar's values came in on (-1: none yet) */
 #endif
 int ps_fx_slice(void);                  /* (so too) the repeat playing, its slice in ticks (0: none) */
 enum { PART_KICK, PART_BASS, PART_PERC, PART_LINE, PART_EVENTS, PART_ATMOS, NPART };

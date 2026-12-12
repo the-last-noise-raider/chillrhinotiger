@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# SAVE held 1.5 s on GLOBAL: every knob of every page back where it began (the world's own sound), not kept until SAVE
-# (SAVE lit); the world stays. Tapped there it saves, as before.
+# SAVE held 1.5 s on GLOBAL: every knob of every page back where it began (the world's own sound; playing, gliding
+# there: save-glide), not kept until SAVE (SAVE lit); the world stays. Tapped there it saves, as before.
 # (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
 # play began, the logo's end)   (was: the logo (face, characters, all): silent, the play begins as it goes)
 tap GLO
@@ -51,10 +51,18 @@ release SAVE
 wait 30
 expect param0 90
 said SAVED
-# held 1.5 s: the defaults
+# held 1.5 s: the defaults (playing: gliding there, to the bar after next's first beat; save-glide)
 press SAVE
 wait 1600
 said DEFAULTS
+expect glide 1
+expect world 3
+expect dirty 1
+release SAVE
+wait 30
+unsaid SAVED
+wait 4000
+expect glide 0
 expect param0 50
 expect param46 50
 expect engine46 50
@@ -62,10 +70,6 @@ expect param13 50
 expect param8 80
 expect engine8 80
 expect world 3
-expect dirty 1
-release SAVE
-wait 30
-unsaid SAVED
 expect dirty 1
 reboot
 wait 600

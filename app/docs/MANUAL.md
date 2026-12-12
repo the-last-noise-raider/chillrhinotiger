@@ -879,6 +879,11 @@ may come back with the defaults.
 (tempo and root to the world's own). MODE, the world, Lights and Theme stay. The header says `DEFAULTS`. This is not kept until
 you tap SAVE.
 
+While the music plays, the knobs glide back: from that moment to the first beat of the bar after next, so over one or
+two bars, landing on a one. Knobs with steps (ROOT, TUNE, FILLS, TIME, the LENGTHs, GAP, PITCH, LINE 2's MODE and
+OCTAVE) change on that beat. A knob you turn meanwhile stays where you put it. Tapping SAVE meanwhile keeps where they
+are going. Paused, they are back at once.
+
 ---
 
 ## 11. MIDI

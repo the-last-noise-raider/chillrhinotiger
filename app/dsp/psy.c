@@ -274,10 +274,24 @@ const char *ps_phase_name(int p, int v)
 static volatile int16_t par[P_NPARAMS];
 const ps_param_t *ps_param(int p) { return &PAR[(unsigned)p % P_NPARAMS]; }
 int ps_get(int p) { return par[(unsigned)p % P_NPARAMS]; }
+static volatile int16_t par_at[P_NPARAMS];   /* ps_set_at_bar's: values waiting for a bar's first tick (SAVE's glide's
+                                              * stepped knobs, on its last one) */
+static volatile uint8_t par_at_on[P_NPARAMS], par_at_any;
+static volatile uint32_t par_at_bar;          /* (the bar they wait for: one for all) */
 void ps_set(int p, int v)
 {
     const ps_param_t *d = ps_param(p);
     par[(unsigned)p % P_NPARAMS] = (int16_t)(v < d->lo ? d->lo : v > d->hi ? d->hi : v);
+    par_at_on[(unsigned)p % P_NPARAMS] = 0;   /* (one waiting for the bar: given up, this one now) */
+}
+void ps_set_at_bar(int p, int v, uint32_t bar)
+{
+    const ps_param_t *d = ps_param(p);
+    unsigned k = (unsigned)p % P_NPARAMS;
+    par_at[k] = (int16_t)(v < d->lo ? d->lo : v > d->hi ? d->hi : v);
+    par_at_bar = bar;
+    par_at_on[k] = 1;
+    par_at_any = 1;
 }
 static const uint8_t ECHO_TICKS[6] = {18, 12, 16, 9, 24, 36};   /* a dotted eighth, an eighth, a triplet quarter, a dotted
                                                                 * sixteenth; CHILL's too: a quarter, a dotted quarter */
@@ -899,6 +913,8 @@ static int voice_rate(const bufv_t *v)   /* a buffer's effect: its read's speed,
 int ps_fx_rate(void) { return fx.buf_on && fx.cur.id >= 0 ? voice_rate(&fx.cur) : 0; }   /* (so too) the one held */
 int ps_beat_tick(void) { return (int)(ps_ui.tick % PS_TPB); }   /* (so too) the tick in the beat */
 #ifdef PLAT_HOST
+static uint32_t host_at_tick = 0xFFFFFFFFu;   /* (the host's checks) the tick ps_set_at_bar's values came in on */
+int ps_host_at_tick(void) { return (int)host_at_tick; }
 static float host_step;                /* (the host's checks) the largest step of the output since its reset */
 static float host_fb;                  /* (so too) the echo's feedback as the last block had it (DUB, FREEZE) */
 int ps_host_fb(void) { return (int)(host_fb * 100.0f + 0.5f); }
@@ -1706,8 +1722,21 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
     uint32_t t = s.tick % TPB, beat = s.tick / TPB % 4u, bar = s.tick / TPBAR, rb;
     int groove, on, bass_rests, kick_rests, bass;
     uint32_t kf;
-    if (s.tick % TPBAR == 0u)
+    if (s.tick % TPBAR == 0u) {
+        if (par_at_any && bar >= par_at_bar) {   /* the values waiting for this bar: from its first tick */
+            unsigned k;
+            par_at_any = 0;
+            for (k = 0; k < P_NPARAMS; k++)
+                if (par_at_on[k]) {
+                    par[k] = par_at[k];
+                    par_at_on[k] = 0;
+                }
+#ifdef PLAT_HOST
+            host_at_tick = s.tick;
+#endif
+        }
         section_bar(w, bar);
+    }
     ag_step();                         /* AUTO PLAY's hands */
     {   /* STUTTER: the music repeated, a quarter, then an eighth, a sixteenth, a 32nd of it (the buffer's, fx.c) */
         static const uint8_t SL[4] = {24, 12, 6, 3};

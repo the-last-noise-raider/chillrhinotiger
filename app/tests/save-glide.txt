@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# SAVE held on GLOBAL while it plays: the knobs glide back to where they began, from then to the first beat of the bar
+# after next (one to two bars); the wide ones step by step, the stepped ones (ROOT here) on that beat, the engine's
+# (glide_hit: on that very tick); a knob turned meanwhile stays the hand's; SAVE tapped meanwhile keeps where they go;
+# resting, at once. glide: a glide going on (1)
+wait 2400
+press PLAY
+release PLAY
+wait 300
+expect playing 1
+expect mode 1
+# MAIN: ENERGY and DETAIL 100; GROOVE: TEMPO +10, ROOT +3
+turn K1 60
+turn K2 60
+wait 50
+expect param0 100
+expect param1 100
+tap HOME
+wait 40
+expect page 1
+turn K1 10
+turn K2 3
+wait 50
+expect param4 10
+expect param5 3
+# SAVE held: the glide
+tap GLO
+wait 40
+press SAVE
+wait 1600
+release SAVE
+wait 40
+expect glide 1
+wait 700
+expect param0 <100
+expect param0 >50
+expect param4 <10
+expect param4 >0
+expect param5 3
+# DETAIL turned meanwhile, down to 0: the hand's (HOME from GLOBAL: MAIN)
+tap HOME
+wait 40
+expect page 0
+turn K2 -80
+wait 50
+expect param1 0
+# its end: on a bar's first beat
+wait 5000
+expect glide 0
+expect glide_hit 1
+expect param0 50
+expect param1 0
+expect param4 0
+expect param5 0
+expect playing 1
+# again, SAVE tapped meanwhile: where they go is kept (after a reboot: the defaults)
+turn K1 60
+tap HOME
+wait 40
+turn K2 3
+wait 50
+tap GLO
+wait 40
+press SAVE
+wait 1600
+release SAVE
+wait 300
+expect glide 1
+expect param5 3
+tap SAVE
+wait 100
+expect glide 1
+reboot
+wait 2400
+expect param0 50
+expect param5 0
+expect param1 50
+# resting: at once (the reboot kept GLOBAL; HOME: MAIN)
+tap HOME
+wait 40
+expect page 0
+turn K1 60
+wait 50
+expect param0 100
+tap GLO
+wait 40
+press SAVE
+wait 1600
+release SAVE
+wait 40
+expect playing 0
+expect glide 0
+expect param0 50

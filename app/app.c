@@ -209,9 +209,23 @@ static void par_fit(void)                /* the parameters inside the mode's (in
         }
 }
 
+/* SAVE held while it plays: the knobs glide back to where they began (at once was too abrupt), from then to the first
+ * beat of the bar after next (one to two bars, ending on a one). The wide ones (a span of 50 or more: the levels, TEMPO,
+ * FEEDBACK ...) step there as the ticks go (knobs_glide); the stepped ones (ROOT, TIME, the lengths, LINE 2's MODE and
+ * OCTAVE ...) change on that beat, the engine's (ps_set_at_bar). A knob turned meanwhile, or AUTO PLAY's, leaves it;
+ * resting, they are there at once (knobs_default) */
+enum { KG_WIDE = 1, KG_STEP = 2 };
+static struct {
+    uint8_t on;
+    uint8_t mv[P_NPARAMS];               /* each knob: gliding (KG_*), or not (0) */
+    int16_t from[P_NPARAMS];             /* where it began */
+    uint32_t t0, t1;                     /* the glide's ticks: began, ends (a bar's first) */
+} kg;
+
 static void settings_apply(void)
 {
     int p;
+    kg.on = 0;                           /* (a glide going on: given up, these instead) */
     for (p = 0; p < P_NPARAMS; p++)
         ps_set(p, set.par[p]);
     ps_chill(mode_chill());
@@ -743,6 +757,7 @@ static void mode_frame(void)             /* each frame: a MODE turned, once a wo
     if (!mode_pend || (ps_playing() && ps_world_is_chill(ps_world_playing()) != mode_chill()))
         return;
     mode_pend = 0;
+    kg.mv[P_TEMPO] = 0;                  /* (SAVE's glide: TEMPO the new world's at once) */
     set.par[P_TEMPO] = 0;
     ps_set(P_TEMPO, 0);
     if (mode_au) {
@@ -850,6 +865,7 @@ static void knob_turn(int k, int32_t d)
             }
             v = clamp(cur + step * d, lo, par_hi(p));
         }
+        kg.mv[p] = 0;                    /* (SAVE's glide: this one the hand's now) */
         if (v == set.par[p])
             return;
         set.par[p] = (int16_t)v;
@@ -900,7 +916,15 @@ static void world_step(int32_t d)
 
 static void save(void)
 {
-    if (plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0) {
+    int16_t now[P_NPARAMS];
+    int p, rc;
+    memcpy(now, set.par, sizeof now);
+    for (p = 0; p < P_NPARAMS; p++)      /* (SAVE's glide going on: where they go, kept) */
+        if (kg.on && kg.mv[p])
+            set.par[p] = ps_param(p)->def;
+    rc = plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+    memcpy(set.par, now, sizeof now);
+    if (rc == 0) {
         set_dirty = 0;
         app_say("SAVED", "");
     } else {
@@ -908,11 +932,26 @@ static void save(void)
     }
 }
 
-static void knobs_default(void)          /* every page's knobs where they began (not kept: SAVE lit) */
+static void knobs_default(void)          /* every page's knobs where they began (not kept: SAVE lit); playing, gliding
+                                          * there (knobs_glide) */
 {
-    int p;
+    int p, play = ps_playing();
+    uint32_t bar = PS_TPB * 4u;
+    kg.on = 0;
+    kg.t0 = ps_ui.tick;
+    kg.t1 = (kg.t0 / bar + 2u) * bar;    /* (the bar after next's first tick) */
     for (p = 0; p < P_NPARAMS; p++) {
-        set.par[p] = ps_param(p)->def;
+        const ps_param_t *d = ps_param(p);
+        kg.mv[p] = 0;
+        if (play && set.par[p] != d->def && !au_owns(p)) {
+            kg.mv[p] = d->hi - d->lo >= 50 ? KG_WIDE : KG_STEP;
+            kg.from[p] = set.par[p];
+            if (kg.mv[p] == KG_STEP)
+                ps_set_at_bar(p, d->def, kg.t1 / bar);
+            kg.on = 1;
+            continue;
+        }
+        set.par[p] = d->def;
         ps_set(p, set.par[p]);
     }
     set.auto_len = 1;
@@ -922,6 +961,38 @@ static void knobs_default(void)          /* every page's knobs where they began 
         au_push();
     set_dirty = 1;
     app_say("DEFAULTS", "SAVE: KEEP IT");
+}
+
+static void knobs_glide(void)            /* each frame: SAVE's glide going on, its knobs where its ticks have it */
+{
+    uint32_t t = ps_ui.tick;
+    int p, end;
+    if (!kg.on)
+        return;
+    end = !ps_playing() || t < kg.t0 || t >= kg.t1;   /* (stopped, or from the top again: there at once) */
+    for (p = 0; p < P_NPARAMS; p++) {
+        int v, def = ps_param(p)->def;
+        if (!kg.mv[p])
+            continue;
+        if (au_owns(p)) {                /* AUTO PLAY's now: its, where it goes kept for after (au_stop) */
+            kg.mv[p] = 0;
+            set.par[p] = (int16_t)def;
+            ps_set(p, ps_get(p));        /* (one waiting for the bar: given up) */
+            continue;
+        }
+        if (end)
+            v = def;
+        else if (kg.mv[p] == KG_STEP)
+            continue;
+        else
+            v = kg.from[p] + (def - kg.from[p]) * (int)(t - kg.t0) / (int)(kg.t1 - kg.t0);
+        if (v != set.par[p] || end) {
+            set.par[p] = (int16_t)v;
+            ps_set(p, v);
+        }
+    }
+    if (end)
+        kg.on = 0;
 }
 
 /* ------------------------------------------------------------ performance --- */
@@ -2124,6 +2195,7 @@ void app_frame(void)
         host_skew ^= 1u;
 #endif
     input();
+    knobs_glide();
     mode_frame();
     au_tick();
     au_see();
@@ -2329,6 +2401,10 @@ int app_expect(const char *what, int *got)
         *got = ps_beat_tick();
     else if (!strcmp(what, "step_max"))     /* (the output's largest step from one frame to the next, x10000) */
         *got = ps_host_step(0);
+    else if (!strcmp(what, "glide"))        /* (SAVE's glide going on) */
+        *got = kg.on;
+    else if (!strcmp(what, "glide_hit"))    /* (its stepped knobs came in on its last tick: a bar's first) */
+        *got = ps_host_at_tick() == (int)kg.t1 && kg.t1 % (PS_TPB * 4u) == 0u;
     else if (!strcmp(what, "echo_fb"))      /* (the echo's feedback as the last block had it, x100) */
         *got = ps_host_fb();
     else if (!strcmp(what, "panic")) {      /* (a script's: app_panic, as base calls it before its own screens; 1) */
