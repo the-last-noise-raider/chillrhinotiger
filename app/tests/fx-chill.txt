@@ -1,5 +1,5 @@
-# CHILL's effects (ECHO, the white keys): their own five on the keys of 1/8T, FLANGE, RISER, STAIRS and GATE (3/16,
-# PHASER, SPRING, SLOW, PAN); PSY's as they were. MODE turned lets every effect held go. Recorded: fx-chill-*.wav
+# CHILL's effects (ECHO, the white keys): their own five on the keys of 1/8T, FLANGE, WASH, RISER and STAIRS (3/16,
+# PHASER, PAN, SPRING, SLOW); GATE as in PSY; PSY's as they were. MODE turned lets every effect held go. Recorded: fx-chill-*.wav
 wait 2400
 tap PLAY
 wait 30
@@ -14,17 +14,17 @@ wait 800
 expect fx_slice 18
 key w3 up
 wait 500
-# PAN (GATE's key): what is above the kick and the bass swaying left and right, a round a bar; half a bar on, the
+# PAN (WASH's key): what is above the kick and the bass swaying left and right, a round a bar; half a bar on, the
 # other side; let go, back in the middle
 peakreset
 wav fx-chill-pan.wav
-key w15 down 90
+key w8 down 90
 wait 600
 expect pan_pos <-30
 wait 1200
 expect pan_pos >30
 wait 3000
-key w15 up
+key w8 up
 wait 1000
 wavstop
 expect pan_pos >-5
@@ -121,3 +121,10 @@ key w3 up
 wait 1000
 wavstop
 expect peak_db_max <0
+# GATE in CHILL as in PSY (key 16)
+key w15 down 90
+wait 300
+expect gate_on 1
+key w15 up
+wait 600
+expect gate_on 0

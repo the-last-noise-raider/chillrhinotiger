@@ -885,6 +885,7 @@ const char *ps_fx_name(int id) { return (want_chill ? FX_NAME_CHILL : FX_NAME)[(
 int ps_fx_chill(void) { return chill_on; }   /* (the host's checks) CHILL's effects in the render */
 int ps_fx_pan(void) { return (int)(fx.pan_p * 100.0f); }   /* (so too) PAN: where it stands, -80 .. 80 */
 int ps_fx_phaser(void) { return fx.ph_g > 0.5f; }         /* (so too) PHASER heard */
+int ps_fx_gate(void) { return fx.gate_g > 0.5f; }         /* (so too) GATE heard */
 int ps_fx_cur(void) { return fx.buf_on ? fx.cur.id : -1; }   /* (so too) the buffer's effect playing (-1 none) */
 int ps_fx_rate(void)                   /* (so too) its read's speed, x100 (SLOW 50; TAPE slowing) */
 {

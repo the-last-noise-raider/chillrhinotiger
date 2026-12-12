@@ -755,9 +755,9 @@ every effect held.
 | --- | --- | --- | --- |
 | 4 | REPEAT | 3/16 | A dotted eighth again and again, from the next sixteenth, so it falls across the beat like a dub echo. |
 | 7 | FILTER | PHASER | Slow notches sweep through what is above the kick and the bass, up and back once in two bars, the right side a little behind the left. |
+| 9 | SPACE | PAN | What is above the kick and the bass sways from left to right and back, once a bar, as long as you hold it. |
 | 14 | MOTION | SPRING | A spring reverb on what is above the kick and the bass, with a soft clang as you press. Not while the music plays lighter (see 5.17). |
 | 15 | MOTION | SLOW | Half a beat at half the speed, an octave down: one beat, again and again, from the next beat. |
-| 16 | MOTION | PAN | What is above the kick and the bass sways from left to right and back, once a bar, as long as you hold it. |
 
 In CHILL, 3/16 and SLOW take turns with the other repeats as 1/8T and STAIRS do.
 
@@ -857,7 +857,7 @@ updating, a crash) stay black.
 In CHILL, AUTO on GROOVE's ALGORITHM brings HALF and DUB as well as the roll (see 5.2), and a change of the kit's groove
 (MAIN's ALGORITHM, MORPH) moves between those three. The builds lean to FILTER, SINK, HALF, STAIRS and GATE. TEMPO goes
 down to 75 BPM here as everywhere. Its hands use CHILL's effects on the grid (see 7.): where in PSY they would hold 1/8T,
-STAIRS or GATE, here they hold 3/16, SLOW or PAN.
+STAIRS or WASH, here they hold 3/16, SLOW or PAN.
 
 On the ECHO page five keys play CHILL's own effects (see 7.), and the echo is kept at half the rate, so it goes longer:
 TIME also 1/4 and 3/8, FEEDBACK up to 95 (see 5.16). The DUB effect stretches 3/16 and 1/4 half again even at 75 BPM; at

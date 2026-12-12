@@ -31,11 +31,12 @@ static const char *const FX_NAME[FX_N] = {"1/4", "1/4T", "1/8", "1/8T", "LOW", "
 /* CHILL's (ChillRhinoTiger: psy.c chill_on), on the same keys and of the same kind (a buffer's stays a buffer's):
  *   3/16     a dotted eighth again and again, from the next sixteenth (1/8T's key)
  *   PHASER   notches sweeping, what is above the kick and the bass (FLANGE's)
+ *   PAN      what is above the kick and the bass swaying left and right, a round a bar, as long as held (WASH's)
  *   SPRING   a spring reverb, a clang as it is pressed (RISER's)
  *   SLOW     half a beat at half the speed, an octave down: a beat, again and again, from the next beat (STAIRS's)
- *   PAN      what is above the kick and the bass swaying left and right, a round a bar, as long as held (GATE's) */
+ * GATE as in PSY. */
 static const char *const FX_NAME_CHILL[FX_N] = {"1/4", "1/4T", "1/8", "3/16", "LOW", "HIGH", "PHASER", "BAND",
-                                                "WASH", "DUB", "FREEZE", "REVERSE", "TAPE", "SPRING", "SLOW", "PAN"};
+                                                "PAN", "DUB", "FREEZE", "REVERSE", "TAPE", "SPRING", "SLOW", "GATE"};
 
 #define CAP_N 35840u                   /* frames: 0.81 s (a beat at 75 bpm, PS_BPM_MIN, is 35280; the slices take one at most) */
 #define CAP_SEAM 64u                   /* frames: the buffer's seam softened, each side (writing again after a hold) */
@@ -414,7 +415,7 @@ static float fx_render(float tick_len, float *l, float *r, float upper_l, float 
     }
     /* GATE: what is above the kick and the bass (the buffer's replay, all of it), open the first half of each
      * sixteenth; the edges ~0.75 ms slopes */
-    fx.gate_g += ((fx_on(FX_GATE) && !chill_on ? 1.0f : 0.0f) - fx.gate_g) * 0.003f;   /* (CHILL: PAN's key) */
+    fx.gate_g += ((fx_on(FX_GATE) ? 1.0f : 0.0f) - fx.gate_g) * 0.003f;
     fx.six_el += 1.0f;
     if (fx.gate_g > 0.0005f) {
         float cut;
@@ -426,7 +427,7 @@ static float fx_render(float tick_len, float *l, float *r, float upper_l, float 
     }
     /* CHILL's PAN: what is above the kick and the bass (the buffer's replay, all of it) swaying left and right, a
      * round a bar, equal power (at most 0.8 of the way: never all on one side) */
-    fx.pan_g += ((fx_on(FX_GATE) && chill_on ? 1.0f : 0.0f) - fx.pan_g) * 0.00045f;
+    fx.pan_g += ((fx_on(FX_WASH) && chill_on ? 1.0f : 0.0f) - fx.pan_g) * 0.00045f;   /* (WASH's key) */
     fx.pan_p = 0.0f;
     if (fx.pan_g > 0.0005f) {
         float a = (1.0f + 0.8f * fx.pan_g * fm_sin_turns(bar_turn(1u))) * 0.78539816f;   /* 0..pi/2, pi/4 the middle */
@@ -446,7 +447,7 @@ static float fx_render(float tick_len, float *l, float *r, float upper_l, float 
     /* WASH and FREEZE (its taking in is psy.c's): what is above the kick and the bass sinking beneath the hall, the
      * echo (~10 ms down, ~40 ms back; a buffer's replay, all of it, stays) */
     {
-        int wa = fx_on(FX_WASH), fz = fx_on(FX_FREEZE), du = dub_on();
+        int wa = fx_on(FX_WASH) && !chill_on, fz = fx_on(FX_FREEZE), du = dub_on();   /* (CHILL: PAN's key) */
         fx.wash_g += ((wa ? 1.0f : 0.0f) - fx.wash_g) * (wa ? 0.002f : 0.0006f);
         fx.frz_g += ((fz ? 1.0f : 0.0f) - fx.frz_g) * (fz ? 0.002f : 0.0006f);
         fx.dub_g += ((du ? 1.0f : 0.0f) - fx.dub_g) * (du ? 0.002f : 0.0006f);
