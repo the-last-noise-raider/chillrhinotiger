@@ -189,7 +189,7 @@ static void ag_step(void)              /* a tick: what is on */
     fx.auto_held = held;
     fx.auto_key = key;
     fx.auto_out = out & (uint8_t)~(1u << PART_ATMOS);
-    fx.auto_atm = atm;
+    fx.auto_atm = atm + (1.0f - atm) * s.intro_g;   /* (an intro: the ride at rest, gliding to 1 and back) */
     fx.auto_half = now & 1u;
     ag_do = now;
 }

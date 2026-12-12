@@ -667,7 +667,7 @@ static void knob_value(int page, int k, char *t, int32_t *pos, int32_t *span)   
 #include <stdlib.h>
 #include <string.h>
 static uint8_t host_knobs_live;          /* "knobs live": the knobs' speed as the device's (else fixed) */
-static uint32_t host_hit_mark[2];        /* "hits mark": the kicks' and the basses' count then */
+static uint32_t host_hit_mark[3];        /* "hits mark": the kicks', the basses' and the percussion's count then */
 static uint8_t *host_vox_file;           /* "voices load": the bank file, as USB would bring it */
 static uint32_t host_vox_len;
 static int host_vox_rc;                  /* (what vox_store answered: vox_rc) */
@@ -712,6 +712,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "echopeak") && !strcmp(a, "reset")) {   /* the held echo's highest from here (echo_peak) */
         ps_host_echo_peak(1);
+        return 1;
+    }
+    if (!strcmp(cmd, "cue")) {            /* a section's cue, as the keys give it: cue break|intro|build|drop */
+        ps_cue(!strcmp(a, "intro") ? PS_CUE_INTRO : !strcmp(a, "build") ? PS_CUE_BUILD
+                                   : !strcmp(a, "drop") ? PS_CUE_DROP : PS_CUE_BREAK);
         return 1;
     }
     if (!strcmp(cmd, "usbcmd") && !strcmp(a, "voices")) {   /* the voice bank's USB command: usbcmd voices LEN CRC
@@ -761,6 +766,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     if (!strcmp(cmd, "hits") && !strcmp(a, "mark")) {   /* the kicks and the basses counted from here (kicks, basses) */
         host_hit_mark[0] = ps_ui.hits[HIT_KICK];
         host_hit_mark[1] = ps_ui.hits[HIT_BASS];
+        host_hit_mark[2] = ps_ui.hits[HIT_PERC];
         return 1;
     }
     if (strcmp(cmd, "knobs"))
@@ -2666,6 +2672,12 @@ int app_expect(const char *what, int *got)
         *got = (int)(ps_ui.hits[HIT_KICK] - host_hit_mark[0]);
     else if (!strcmp(what, "basses"))        /* bass notes struck since "hits mark" */
         *got = (int)(ps_ui.hits[HIT_BASS] - host_hit_mark[1]);
+    else if (!strcmp(what, "perc_hits"))     /* the percussion's hits since "hits mark" */
+        *got = (int)(ps_ui.hits[HIT_PERC] - host_hit_mark[2]);
+    else if (!strcmp(what, "intro"))         /* 1: in an intro */
+        *got = ps_intro();
+    else if (!strcmp(what, "atm_gain"))      /* the atmos's lift in an intro, x100 (100: none) */
+        *got = ps_intro_gain();
     else if (!strcmp(what, "tempo_own"))     /* the tempo the world's own: TEMPO at 0, no set's or clock's */
         *got = set.par[P_TEMPO] == 0 && ps_get(P_TEMPO) == 0 && ps_bpm() == ps_world_bpm(ps_world_now());
     else if (!strcmp(what, "bpm_now"))       /* the tempo as it is now (a MODE turn's glide: on its way) */
