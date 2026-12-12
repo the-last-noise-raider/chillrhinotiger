@@ -53,7 +53,7 @@ download M-VAVE's own firmware (FM-1.fwsc), choose it there and press the button
 Switch the FM-1 on and the logo shows. When it goes, the FM-1 waits, paused, with the settings you saved (see 10.
 Saving); at first in CHILL, in MOSS TEMPLE, with the light screen (see 9.1). Press PLAY to start (or send MIDI start).
 
-![The logo: a rhino-tiger face in rings of colour, 犀 above 虎 in rainbow colours, and a band across the middle with CHILL RHINOTIGER](img/screen-logo.png "The logo")
+![The logo: a rhino-tiger face in rings of colour, 癒, 犀 and 虎 one above the other in rainbow colours, and between them two bands, CHILL and RHINOTIGER](img/screen-logo.png "The logo")
 
 PLAY while the logo is up starts the music at once.
 

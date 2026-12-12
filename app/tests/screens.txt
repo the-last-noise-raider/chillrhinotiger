@@ -3,7 +3,9 @@
 # The screens, for a look (build/host/*.png): ./test.sh screens
 # The manual's pictures (app/docs/img): ./build.sh --host, then
 #   app/build/host/chillrhinotiger_host app/tests/screens.txt app/docs/img
-wait 2400   # the logo (face, characters, all): silent, the play begins as it goes
+wait 1900   # the logo (face, characters, all): silent; as ChillRhinoTiger boots, in CHILL (light)
+shot screen-logo.png
+wait 500
 jack in
 # (ChillRhinoTiger boots in CHILL, paused: PSY saved, the reboot's PSY; PLAY as the logo goes, where RhinoTiger's play
 # began)
@@ -15,10 +17,9 @@ tap SAVE
 wait 30
 tap HOME
 wait 30
-# the boot, again: the logo whole, then gone
+# the boot, again (PSY): the logo whole, then gone
 reboot
 wait 1900
-shot screen-logo.png
 expect held 1
 wait 498
 press PLAY

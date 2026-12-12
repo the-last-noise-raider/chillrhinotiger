@@ -1,4 +1,6 @@
-# ChillRhinoTiger
+# ChillRhinoTiger（癒犀虎）
+
+![ChillRhinoTiger](app/docs/img/screen-logo.png)
 
 A chill version of [RhinoTiger](https://github.com/hacha/rhinotiger), the generative psytrance firmware for the M-VAVE
 FM-1 by hacha, changed by the-last-noise-raider. It is unofficial: not made or endorsed by hacha. PSY plays
@@ -17,8 +19,8 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
   of FLANGE, PAN instead of WASH, SPRING instead of RISER, SLOW instead of STAIRS. AUTO PLAY uses them there.
 - **A longer echo in CHILL.** TIME also 1/4 and 3/8, FEEDBACK up to 95; the echo is kept at half the rate there, so it
   holds twice as long and sounds a little warmer.
-- **Its own name.** The logo says CHILL RHINOTIGER, the package is `chillrhinotiger.fwsc`, and it shows over USB-MIDI
-  as ChillRhinoTiger FM-1.
+- **Its own name.** The logo puts 癒 (to heal, at ease) over RhinoTiger's 犀虎, with CHILL and RHINOTIGER between
+  them; the package is `chillrhinotiger.fwsc`, and it shows over USB-MIDI as ChillRhinoTiger FM-1.
 
 The manual, [app/docs/MANUAL.md](app/docs/MANUAL.md), describes all of it (the Japanese manual is RhinoTiger's).
 
@@ -36,8 +38,6 @@ ChillRhinoTiger is affiliated with M-VAVE. What follows is RhinoTiger's own READ
 ---
 
 # RhinoTiger（犀虎）
-
-![RhinoTiger](app/docs/img/screen-logo.png)
 
 A generative psytrance firmware for the M-VAVE FM-1, from dark psy to hi-tech. It plays by itself; you steer it.
 

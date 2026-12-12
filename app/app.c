@@ -1961,16 +1961,20 @@ static void draw(void)
 }
 
 /* the logo: the rhino-tiger's face behind (face.h: its bands of colour turning outward, a band a sixteenth at the
- * tempo, each step landing quick and settling; its eyes gold, its whiskers white; the rest dimmer once the characters are on), 犀
- * over 虎 large on it (logo.h: LOGO_PX square, their edges smooth, a dark ring round them, a rainbow downwards: magenta
- * to acid green), and across the middle a band, RHINOTIGER in it. At boot they come one by one, LOGO_STEP ms apart
- * (the face alone, then the characters on it, then the band), and all of them stay LOGO_HOLD ms. Drawn in two parts
- * (the canvas holds 240 x 144): rows 0..103, 104..239 (the band whole in the second) */
+ * tempo, each step landing quick and settling; its eyes gold, its whiskers white; the rest dimmer once the characters are on), 癒
+ * over 犀 over 虎 on it (logo.h: LOGO_NCH of them, LOGO_PX square, their edges smooth, a ring of the ground's colour
+ * round them, a rainbow downwards over all three: magenta to acid green; 癒: to heal, at ease, as chill music is), and
+ * between them two bands, CHILL and RHINOTIGER in them. At boot they come one by one, LOGO_STEP ms apart (the face
+ * alone, then the characters on it, then the bands), and all of them stay LOGO_HOLD ms. Drawn in two parts (the canvas
+ * holds 240 x 144): rows 0..103, 104..239 (each band whole in one of them) */
 #define LOGO_X (120 - LOGO_PX / 2)
-#define LOGO_Y(ch) ((240 - 2 * LOGO_PX - 4) / 2 + (ch) * (LOGO_PX + 4))
-#define LOGO_BAND 106                    /* the band's top; 28 rows */
+#define LOGO_GAP 14                      /* between the characters (a band across it) */
+#define LOGO_Y(ch) ((240 - LOGO_NCH * LOGO_PX - (LOGO_NCH - 1) * LOGO_GAP) / 2 + (ch) * (LOGO_PX + LOGO_GAP))
+#define LOGO_BAND_H 22                   /* a band's rows (a rainbow's edge of 2 above and below) */
+#define LOGO_BAND(k) (LOGO_Y(k) + LOGO_PX + LOGO_GAP / 2 - LOGO_BAND_H / 2)   /* band k's top: under character k */
+#define LOGO_PART 104                    /* the drawing's second part begins (its first: 0..103) */
 enum { LOGO_FACE = 1, LOGO_CHARS = 2, LOGO_NAME = 4, LOGO_ALL = 7 };
-#define LOGO_TEXT "CHILL RHINOTIGER"     /* the band's: ChillRhinoTiger */
+static const char *const LOGO_TEXT[LOGO_NCH - 1] = {"CHILL", "RHINOTIGER"};   /* the bands': ChillRhinoTiger */
 #define LOGO_STEP 500u
 #define LOGO_HOLD 1400u
 static void cv_mix(int32_t x, int32_t y, uint16_t c, uint32_t a)   /* c over what is there, a of 15 */
@@ -1986,13 +1990,21 @@ static void cv_mix(int32_t x, int32_t y, uint16_t c, uint32_t a)   /* c over wha
     b = ((o & 31u) * (15u - a) + ((uint32_t)c & 31u) * a) / 15u;
     cv_px[i] = swap16(r << 11 | g << 5 | b);
 }
-static const felucca_font_t *logo_font(void)   /* the band's name: the largest face it fits in (232 px) */
+static int32_t logo_text_w(const felucca_font_t *f)   /* the bands' widest text in f */
 {
-    return text_w(&FONT_M, LOGO_TEXT) <= 232 ? &FONT_M : &FONT_B;
+    int32_t k, w = 0;
+    for (k = 0; k < LOGO_NCH - 1; k++)
+        if ((int32_t)text_w(f, LOGO_TEXT[k]) > w)
+            w = (int32_t)text_w(f, LOGO_TEXT[k]);
+    return w;
+}
+static const felucca_font_t *logo_font(void)   /* the bands' text: the largest face both fit in (232 px) */
+{
+    return logo_text_w(&FONT_M) <= 232 ? &FONT_M : &FONT_B;
 }
 static void draw_logo(uint32_t layers, uint32_t ms)   /* ms: since the logo began */
 {
-    static const int32_t PART[3] = {0, 104, 240};
+    static const int32_t PART[3] = {0, LOGO_PART, 240};
     static uint16_t lut[256];
     int32_t pt, y, x;
     if (layers & LOGO_FACE) {                /* the face's colours now: a band's hue, less the flow; its levels */
@@ -2024,7 +2036,7 @@ static void draw_logo(uint32_t layers, uint32_t ms)   /* ms: since the logo bega
         if (layers & LOGO_CHARS) {           /* the characters: their ring, then them, over what is there */
             uint32_t i = 0, n = 0, v = 0, p, row = 0xFFFFFFFFu;
             uint16_t col = 0;
-            for (p = 0; p < 2u * LOGO_PX * LOGO_PX; p++) {
+            for (p = 0; p < LOGO_NCH * LOGO_PX * LOGO_PX; p++) {
                 uint32_t c2, q, dy, dx;
                 int32_t sy;
                 if (!n) {
@@ -2044,22 +2056,29 @@ static void draw_logo(uint32_t layers, uint32_t ms)   /* ms: since the logo bega
                     continue;
                 if (c2 * LOGO_PX + dy != row) {   /* a row's hue */
                     row = c2 * LOGO_PX + dy;
-                    col = mark_col(HUE_MAGENTA - (int32_t)row * (HUE_MAGENTA - HUE_ACID) / (2 * LOGO_PX), 230, 255);
+                    col = mark_col(HUE_MAGENTA - (int32_t)row * (HUE_MAGENTA - HUE_ACID) / (LOGO_NCH * LOGO_PX), 230, 255);
                 }
                 cv_mix(LOGO_X + (int32_t)dx, sy, C_BG, v & 15u);   /* (their ring: the ground's) */
                 cv_mix(LOGO_X + (int32_t)dx, sy, col, v >> 4);
             }
         }
-        if (pt == 1 && (layers & LOGO_NAME)) {   /* the band: black, a rainbow's edge above and below, the name in it */
+        if (layers & LOGO_NAME) {            /* the bands: the ground's colour, a rainbow's edge above and below, the
+                                              * name in them (each whole in one part: logo_fit) */
             const felucca_font_t *nf = logo_font();
-            int32_t by = LOGO_BAND - y0, tw = text_w(nf, LOGO_TEXT);
-            cv_rect(0, by, 240, 28, C_BG);
-            for (x = 0; x < 240; x += 4) {
-                uint16_t c = mark_col(HUE_MAGENTA - x * 4, 230, 255);
-                cv_rect(x, by, 4, 2, c);
-                cv_rect(x, by + 26, 4, 2, c);
+            int32_t k;
+            for (k = 0; k < LOGO_NCH - 1; k++) {
+                int32_t by = LOGO_BAND(k) - y0, tw = (int32_t)text_w(nf, LOGO_TEXT[k]);
+                if (by < 0 || by + LOGO_BAND_H > h)
+                    continue;
+                cv_rect(0, by, 240, LOGO_BAND_H, C_BG);
+                for (x = 0; x < 240; x += 4) {
+                    uint16_t c = mark_col(HUE_MAGENTA - x * 4, 230, 255);
+                    cv_rect(x, by, 4, 2, c);
+                    cv_rect(x, by + LOGO_BAND_H - 2, 4, 2, c);
+                }
+                text_rainbow((240 - tw) / 2, by + (LOGO_BAND_H - (int32_t)nf->h) / 2 + 1, nf, LOGO_TEXT[k], HUE_MAGENTA,
+                             -64, 200, 255);   /* (+1: capitals only, the descenders' room under them left empty) */
             }
-            text_rainbow((240 - tw) / 2, by + (28 - (int32_t)nf->h) / 2, nf, LOGO_TEXT, HUE_MAGENTA, -64, 200, 255);
         }
         cv_blit(0, (uint32_t)y0);
     }
@@ -2346,10 +2365,19 @@ int app_expect(const char *what, int *got)
         *got = ps_echo_d();
     else if (!strcmp(what, "echo_fit"))
         *got = ps_echo_fit();
-    else if (!strcmp(what, "logo_chill"))   /* the band says CHILL */
-        *got = !strncmp(LOGO_TEXT, "CHILL", 5);
-    else if (!strcmp(what, "logo_name_w"))
-        *got = (int)text_w(logo_font(), LOGO_TEXT);
+    else if (!strcmp(what, "logo_chill"))   /* the first band says CHILL */
+        *got = !strcmp(LOGO_TEXT[0], "CHILL");
+    else if (!strcmp(what, "logo_name_w"))  /* (the bands' widest text) */
+        *got = (int)logo_text_w(logo_font());
+    else if (!strcmp(what, "logo_nch"))
+        *got = LOGO_NCH;
+    else if (!strcmp(what, "logo_fit")) {   /* the characters on the screen; each band whole in one of the two parts */
+        int k;
+        *got = LOGO_Y(0) >= 0 && LOGO_Y(LOGO_NCH - 1) + LOGO_PX <= 240;
+        for (k = 0; k < LOGO_NCH - 1; k++)
+            *got &= LOGO_BAND(k) >= 0 && LOGO_BAND(k) + LOGO_BAND_H <= 240
+                 && (LOGO_BAND(k) + LOGO_BAND_H <= LOGO_PART || LOGO_BAND(k) >= LOGO_PART);
+    }
     else if (!strcmp(what, "scheme"))
         *got = light;
     else if (!strcmp(what, "contrast_text") || !strcmp(what, "contrast_gfx")) {   /* the least contrast to the ground

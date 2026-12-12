@@ -19,7 +19,9 @@ expect page 0
 expect world 2
 expect bpm 152
 shot logo.png
-expect logo_chill 1         # the band: CHILL RHINOTIGER, inside the screen's width
+expect logo_nch 3           # 癒 over 犀 over 虎
+expect logo_fit 1           # all three on the screen, each band whole in one of the drawing's two parts
+expect logo_chill 1         # the bands: CHILL, then RHINOTIGER, inside the screen's width
 expect logo_name_w <233
 # as it goes (PLAY a moment before), the play begins
 wait 1798

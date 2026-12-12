@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# The boot's characters (app/logo.h): 犀 and 虎 from Noto Sans JP at its heaviest (900; SIL Open Font License 1.1,
-# Google), each fitted into LOGO_PX square (its ink), drawn four times as large and taken down (its edges' coverage in
-# 16 levels), and a ring around it (the ink grown RING pixels, its edge soft) to set it off what is behind.
+# The boot's characters (app/logo.h): 癒, 犀 and 虎 (ChillRhinoTiger: 癒, to heal, at ease, as chill music is; then
+# RhinoTiger's two) from Noto Sans JP at its heaviest (900; SIL Open Font License 1.1, Google), each fitted into LOGO_PX
+# square (its ink), drawn four times as large and taken down (its edges' coverage in 16 levels), and a ring around it
+# (the ink grown RING pixels, its edge soft) to set it off what is behind.
 # Usage: tools/kanji.py [font]     (writes app/logo.h; default ~/Library/Fonts/NotoSansJP-VariableFont_wght.ttf)
 import os, sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser('~/Library/Fonts/NotoSansJP-VariableFont_wght.ttf')
-PX, SS, RING = 112, 4, 2
+CHARS = '癒犀虎'
+PX, SS, RING = 70, 4, 2                   # (three, 14 apart, in the screen's 240 rows: two bands between them)
 def glyph(ch):
     f = ImageFont.truetype(FONT, PX * SS)
     try:
@@ -27,7 +29,7 @@ def glyph(ch):
     ring = a.point(lambda v: 255 if v > 96 else 0).filter(ImageFilter.MaxFilter(2 * RING + 1)).filter(ImageFilter.BoxBlur(0.6))
     return a, ring
 out = []
-for ch in '犀虎':
+for ch in CHARS:
     a, r = glyph(ch)
     for y in range(PX):
         for x in range(PX):
@@ -42,16 +44,17 @@ while i < len(out):
     i += n
 L = ['/* SPDX-License-Identifier: GPL-3.0-only',
      ' * Copyright (C) 2026 hacha */',
-     '/* The boot logo\'s characters: 犀 over 虎 (RhinoTiger), LOGO_PX square each, from Noto Sans JP at its heaviest',
-     ' * (SIL Open Font License 1.1, Google). Made by tools/kanji.py; not to be edited by hand. Pixel by pixel, row by row,',
-     ' * the one then the other: the character\'s coverage (high four bits, 0..15) and its dark ring\'s (low four), run-',
+     '/* The boot logo\'s characters: 癒 over 犀 over 虎 (ChillRhinoTiger), LOGO_PX square each, from Noto Sans JP at its',
+     ' * heaviest (SIL Open Font License 1.1, Google). Made by tools/kanji.py; not to be edited by hand. Pixel by pixel, row',
+     ' * by row, one after the other: the character\'s coverage (high four bits, 0..15) and its ring\'s (low four), run-',
      ' * length coded in pairs: the value, then its run (1..255). */',
+     '#define LOGO_NCH %d' % len(CHARS),
      '#define LOGO_PX %d' % PX,
      '#define LOGO_RLE_N %d' % len(rle),
      'static const uint8_t LOGO_RLE[LOGO_RLE_N] = {']
 for k in range(0, len(rle), 24):
     L.append('    ' + ', '.join('0x%02X' % b for b in rle[k:k + 24]) + ',')
 L.append('};')
-open(os.path.join(HERE, '..', 'app', 'logo.h'), 'w').write('\n'.join(L) + '\n')
+open(os.path.join(HERE, '..', 'app', 'logo.h'), 'w', encoding='utf-8', newline='\n').write('\n'.join(L) + '\n')
 Image.merge('RGB', (a, r, Image.new('L', a.size))).resize((PX * 3, PX * 3), Image.NEAREST).save(os.path.join(HERE, 'kanji.png'))
 print('app/logo.h:', len(rle), 'bytes')
