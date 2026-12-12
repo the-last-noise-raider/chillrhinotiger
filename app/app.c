@@ -932,11 +932,21 @@ static void save(void)
     }
 }
 
-static void knobs_default(void)          /* every page's knobs where they began (not kept: SAVE lit); playing, gliding
-                                          * there (knobs_glide) */
+static void knobs_default(void)          /* every page's knobs where they began (not kept: SAVE lit), AUTO PLAY off too;
+                                          * playing, gliding there (knobs_glide) */
 {
     int p, play = ps_playing();
     uint32_t bar = PS_TPB * 4u;
+    if (au.on) {                         /* (AUTO PLAY off: resting, the worlds' own tempos again at once; playing, the
+                                          * music goes on from the set's tempo, TEMPO gliding back from it with the rest) */
+        int b = ps_bpm();
+        au_stop(play);
+        if (play) {
+            const ps_param_t *t = ps_param(P_TEMPO);
+            set.par[P_TEMPO] = (int16_t)clamp(b - ps_world_bpm(ps_world_now()), t->lo, t->hi);
+            ps_set(P_TEMPO, set.par[P_TEMPO]);
+        }
+    }
     kg.on = 0;
     kg.t0 = ps_ui.tick;
     kg.t1 = (kg.t0 / bar + 2u) * bar;    /* (the bar after next's first tick) */
@@ -957,8 +967,6 @@ static void knobs_default(void)          /* every page's knobs where they began 
     set.auto_len = 1;
     set.auto_set = 0;
     set.auto_perf = 50;
-    if (au.on)                           /* (AUTO PLAY's as the set has them) */
-        au_push();
     set_dirty = 1;
     app_say("DEFAULTS", "SAVE: KEEP IT");
 }
@@ -2510,6 +2518,8 @@ int app_expect(const char *what, int *got)
         *got = set.lights;
     else if (!strcmp(what, "bpm"))
         *got = ps_bpm();
+    else if (!strcmp(what, "tempo_own"))     /* the tempo the world's own: TEMPO at 0, no set's or clock's */
+        *got = set.par[P_TEMPO] == 0 && ps_get(P_TEMPO) == 0 && ps_bpm() == ps_world_bpm(ps_world_now());
     else if (!strcmp(what, "bpm_now"))       /* the tempo as it is now (a MODE turn's glide: on its way) */
         *got = ps_bpm_now();
     else if (!strcmp(what, "tempo_glide"))   /* a MODE turn's tempo gliding over the new world's first bar */
