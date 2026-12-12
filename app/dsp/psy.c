@@ -87,7 +87,8 @@ typedef struct {
     float line_wah;                    /* the modulation swinging with the note, 0..1 */
 } world_t;
 
-/* the eight worlds, slow and wet to fast and fine (notes/psytrance.md 6), then the three chill ones */
+/* the eight worlds, slow and wet to fast and fine (notes/psytrance.md 6), then the nine chill ones (the first three,
+ * then six slower: PRESETS goes round them by tempo) */
 static const world_t W[PS_NWORLD] = {
     /* low and muffled, a soft stuttering bass, wet clicks, a thick murmur */
     {.name = "SWAMP RADIO", .bpm = 145, .root = 29, .gallop = 20, .off = 15, .bk = {25, 15, 30, 5, 10, 5, 10, 10, 15, 15, 5, 5}, .skip = 9,
@@ -178,6 +179,54 @@ static const world_t W[PS_NWORLD] = {
      .ev_density = 4, .ev_low = 25, .ev_mid = 50, .ev_runs = 15, .atmos = 0.4f, .brk = 8,
      .line = 0.6f, .line_dens = 0.35f, .line_oct = 24, .line_range = 9, .line_chrom = 10, .line_slide = 25,
      .line_ratio = 2.0f, .line_index = 2.0f, .line_ms = 60, .line_gate = 0.7f, .line_wah = 0.3f},
+    /* the calmest: the kick as ever, a soft bass, the atmos all the way up, hardly a line, few sounds thrown */
+    {.name = "STILL WATER", .bpm = 76, .root = 26, .half = 30, .dub = 20, .bk = {5, 0, 35, 0, 0, 0, 25, 0, 20, 0, 5, 10},
+     .turn = 15, .tk = {50, 30, 10, 10, 0},
+     .ratio = 0.5f, .index = 1.0f, .index_ms = 35, .floor = 0.1f, .gate = 0.85f, .drive = 0.9f, .kick_len = 1.0f, .kick_bright = 0.3f,
+     .hat_ms = 18, .open_ms = 90, .hat_hp = 0.64f, .clap_hz = 750,
+     .ev_density = 2, .ev_low = 40, .ev_mid = 40, .ev_runs = 0, .atmos = 1.0f, .brk = 16,
+     .line = 0.1f, .line_dens = 0.15f, .line_oct = 24, .line_range = 5, .line_chrom = 0, .line_slide = 60,
+     .line_ratio = 1.0f, .line_index = 0.8f, .line_ms = 200, .line_gate = 0.95f, .line_wah = 0.1f},
+    /* deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a rare low line */
+    {.name = "FERN CAVE", .bpm = 78, .root = 27, .half = 20, .dub = 55, .bk = {5, 0, 30, 0, 10, 0, 25, 0, 15, 0, 5, 10}, .skip = 5,
+     .turn = 25, .tk = {35, 40, 5, 15, 5},
+     .ratio = 0.5f, .index = 1.6f, .index_ms = 40, .floor = 0.2f, .gate = 0.9f, .drive = 1.2f, .kick_len = 1.0f, .kick_bright = 0.35f,
+     .hat_ms = 22, .open_ms = 90, .hat_hp = 0.58f, .clap_hz = 700,
+     .ev_density = 3, .ev_low = 60, .ev_mid = 30, .ev_runs = 5, .atmos = 0.7f, .brk = 16,
+     .line = 0.2f, .line_dens = 0.2f, .line_oct = 12, .line_range = 5, .line_chrom = 20, .line_slide = 50,
+     .line_ratio = 1.0f, .line_index = 2.0f, .line_ms = 140, .line_gate = 0.85f, .line_wah = 0.5f},
+    /* dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low (the dark chord: Dark's) */
+    {.name = "NIGHT BLOOM", .bpm = 82, .root = 28, .half = 50, .dub = 20, .bk = {5, 0, 25, 0, 5, 5, 30, 0, 20, 0, 5, 5},
+     .turn = 30, .tk = {30, 45, 10, 5, 10},
+     .ratio = 0.5f, .index = 1.8f, .index_ms = 32, .floor = 0.2f, .gate = 0.85f, .drive = 1.1f, .kick_len = 1.0f, .kick_bright = 0.45f,
+     .hat_ms = 16, .open_ms = 75, .hat_hp = 0.62f, .clap_hz = 850,
+     .ev_density = 3, .ev_low = 55, .ev_mid = 35, .ev_runs = 10, .atmos = 0.8f, .brk = 16,
+     .line = 0.4f, .line_dens = 0.25f, .line_oct = 12, .line_range = 6, .line_chrom = 45, .line_slide = 40,
+     .line_ratio = 1.5f, .line_index = 1.8f, .line_ms = 110, .line_gate = 0.8f, .line_wah = 0.3f},
+    /* space chill: a bright high line floating with a wah, the atmos up, more of the high sounds thrown */
+    {.name = "SLOW COMET", .bpm = 86, .root = 30, .half = 25, .dub = 25, .bk = {5, 0, 25, 0, 10, 5, 15, 5, 15, 0, 15, 5},
+     .turn = 30, .tk = {30, 25, 25, 15, 5},
+     .ratio = 1.0f, .index = 1.6f, .index_ms = 25, .floor = 0.2f, .gate = 0.8f, .drive = 1.0f, .kick_len = 1.0f, .kick_bright = 0.5f,
+     .hat_ms = 14, .open_ms = 70, .hat_hp = 0.70f, .clap_hz = 1000,
+     .ev_density = 4, .ev_low = 20, .ev_mid = 35, .ev_runs = 10, .atmos = 0.85f, .brk = 16,
+     .line = 0.6f, .line_dens = 0.25f, .line_oct = 36, .line_range = 9, .line_chrom = 5, .line_slide = 50,
+     .line_ratio = 2.0f, .line_index = 1.4f, .line_ms = 180, .line_gate = 0.9f, .line_wah = 0.6f},
+    /* organic: a woody clap, long hats like shakers, the ride, gurgling sounds thrown, a sparse bass, a plucked line */
+    {.name = "CLAY DRUMS", .bpm = 90, .root = 31, .half = 30, .dub = 15, .bk = {10, 5, 25, 0, 15, 5, 10, 5, 10, 0, 10, 5}, .skip = 15,
+     .turn = 30, .tk = {35, 30, 15, 15, 5},
+     .ratio = 1.0f, .index = 1.8f, .index_ms = 22, .floor = 0.2f, .gate = 0.7f, .drive = 1.1f, .kick_len = 1.0f, .kick_bright = 0.6f,
+     .hat_ms = 30, .open_ms = 60, .hat_hp = 0.60f, .clap_hz = 650, .ride = 1,
+     .ev_density = 4, .ev_low = 30, .ev_mid = 60, .ev_runs = 10, .atmos = 0.5f, .brk = 8,
+     .line = 0.35f, .line_dens = 0.25f, .line_oct = 24, .line_range = 7, .line_chrom = 10, .line_slide = 20,
+     .line_ratio = 3.0f, .line_index = 1.5f, .line_ms = 30, .line_gate = 0.5f, .line_wah = 0.1f},
+    /* downtempo with drive: the roll most of the time, a warm gliding line */
+    {.name = "DUST LANTERN", .bpm = 94, .root = 29, .half = 30, .dub = 10, .bk = {10, 5, 25, 0, 10, 5, 10, 5, 15, 0, 10, 5},
+     .turn = 40, .tk = {30, 30, 20, 10, 10},
+     .ratio = 1.0f, .index = 2.2f, .index_ms = 20, .floor = 0.25f, .gate = 0.8f, .drive = 1.25f, .kick_len = 1.0f, .kick_bright = 0.7f,
+     .hat_ms = 15, .open_ms = 65, .hat_hp = 0.68f, .clap_hz = 950,
+     .ev_density = 4, .ev_low = 30, .ev_mid = 50, .ev_runs = 10, .atmos = 0.45f, .brk = 8,
+     .line = 0.55f, .line_dens = 0.3f, .line_oct = 24, .line_range = 8, .line_chrom = 10, .line_slide = 55,
+     .line_ratio = 1.0f, .line_index = 1.6f, .line_ms = 90, .line_gate = 0.85f, .line_wah = 0.25f},
 };
 
 const char *ps_world_name(int w) { return W[(unsigned)w % PS_NWORLD].name; }

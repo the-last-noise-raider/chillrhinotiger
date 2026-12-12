@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
-# The three chill worlds (MODE CHILL), 30 s each from PLAY as the world plays them, then 20 s each with the bass held in
-# HALF and in DUB; recorded (build/host/world-*.wav) to listen to. Never over full scale.
+# The nine chill worlds (MODE CHILL), 30 s each from PLAY as the world plays them (in PRESETS' order, slowest to
+# fastest from STILL WATER on), then the first three 20 s each with the bass held in HALF and in DUB; recorded
+# (build/host/world-*.wav) to listen to. Never over full scale.
 wait 2400   # the logo (face, characters, all): silent, the play begins as it goes
 jack in
 tap GLO
@@ -40,6 +41,90 @@ wait 200
 expect world 10
 peakreset
 wav world-amber-orbit.wav
+wait 30000
+wavstop
+expect peak_db_max <0
+tap PLAY
+wait 100
+turn PRESET 1
+wait 100
+tap PLAY
+wait 200
+expect world 11
+expect bpm 76
+expect kick_steps >1        # (never fewer than two kicks a bar)
+peakreset
+wav world-still-water.wav
+wait 30000
+wavstop
+expect peak_db_max <0
+tap PLAY
+wait 100
+turn PRESET 1
+wait 100
+tap PLAY
+wait 200
+expect world 12
+expect bpm 78
+expect kick_steps >1        # (never fewer than two kicks a bar)
+peakreset
+wav world-fern-cave.wav
+wait 30000
+wavstop
+expect peak_db_max <0
+tap PLAY
+wait 100
+turn PRESET 1
+wait 100
+tap PLAY
+wait 200
+expect world 13
+expect bpm 82
+expect kick_steps >1        # (never fewer than two kicks a bar)
+peakreset
+wav world-night-bloom.wav
+wait 30000
+wavstop
+expect peak_db_max <0
+tap PLAY
+wait 100
+turn PRESET 1
+wait 100
+tap PLAY
+wait 200
+expect world 14
+expect bpm 86
+expect kick_steps >1        # (never fewer than two kicks a bar)
+peakreset
+wav world-slow-comet.wav
+wait 30000
+wavstop
+expect peak_db_max <0
+tap PLAY
+wait 100
+turn PRESET 1
+wait 100
+tap PLAY
+wait 200
+expect world 15
+expect bpm 90
+expect kick_steps >1        # (never fewer than two kicks a bar)
+peakreset
+wav world-clay-drums.wav
+wait 30000
+wavstop
+expect peak_db_max <0
+tap PLAY
+wait 100
+turn PRESET 1
+wait 100
+tap PLAY
+wait 200
+expect world 16
+expect bpm 94
+expect kick_steps >1        # (never fewer than two kicks a bar)
+peakreset
+wav world-dust-lantern.wav
 wait 30000
 wavstop
 expect peak_db_max <0

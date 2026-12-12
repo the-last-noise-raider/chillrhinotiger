@@ -5,7 +5,7 @@
 RhinoTiger is a generative psytrance firmware for the M-VAVE FM-1, from dark psy to hi-tech. It plays by itself. You
 steer it: four macro knobs, a mix with mutes, and a keyboard that throws one-shot sounds into the music. A kick, a
 rolling FM bass, percussion, a repeating line, one-shot sounds and a held atmosphere play on a grid of sixteenths.
-Eight worlds, slow and wet to fast and fine, decide how it all behaves, and three more for psy-chill (see 9.1).
+Eight worlds, slow and wet to fast and fine, decide how it all behaves, and nine more for psy-chill (see 9.1).
 
 ![The main page while it plays: COLD SIGNAL and 152 in the header, five rows of coloured steps (KICK, BASS, PERC, EVENTS, LINE) and a row of eight bars for the phrase, and the four knobs Energy, Detail, Dark and Drift at 50](img/screen-playing.png "RhinoTiger, playing")
 
@@ -124,7 +124,7 @@ Only LFO does one more thing. On LINE, LINE SEQ, LINE 2 and LINE 2 SOUND, hold i
 | Number | Control | What it does |
 | --- | --- | --- |
 | 1 | MASTER | The volume. |
-| 3 | PRESETS | Picks the world (see 9. Worlds). The mode's worlds (eight in PSY, three in CHILL: see 9.1), and it goes round at the ends. The new one begins from the next bar. |
+| 3 | PRESETS | Picks the world (see 9. Worlds). The mode's worlds (eight in PSY, nine in CHILL, slowest to fastest: see 9.1), and it goes round at the ends. The new one begins from the next bar. |
 | 4 | ALGORITHM | Picks a type, for the page you are on (see below). |
 | 5 | OCT− · OCT+ | Move the octave of the keys' sounds, one octave at a time, from one down to two up (see 6. The keys). |
 | 7 | K1 to K4 | The four knobs of the page that is shown. Knobs with a wide range (0 to 100, and FEEDBACK) move one at a step when turned slowly, two at a step when turned faster, and four when faster still. |
@@ -199,7 +199,7 @@ ALGORITHM picks the shape of the bass. The new shape begins from the next bar.
 
 | Shape | How it plays |
 | --- | --- |
-| AUTO | Left to the world: the kick on each beat and the bass rolling in the three sixteenths after it, and now and then a gallop, an offbeat, or a bar of triplets in the worlds that have them. In the chill worlds mostly HALF and DUB. |
+| AUTO | Left to the world: the kick on each beat and the bass rolling in the three sixteenths after it, and now and then a gallop, an offbeat, or a bar of triplets in the worlds that have them. In the chill worlds HALF and DUB too, more or less as the world has it. |
 | K-B-B-B | Holds the roll. |
 | GALLOP | Holds a gallop. |
 | OFFBEAT | Holds an offbeat. |
@@ -621,7 +621,7 @@ The settings for the screen and the buttons, and the page to save from (see 10. 
 - LIGHTS (default LOW): the glow of the buttons: OFF, LOW or HIGH.
 - THEME (default NEON): the colours of the screen and how they move.
 - 2 CORES (or 1 CORE): how much of its time the audio is using, as `now/peak%`: the load now, and the longest block in the last 3 seconds. It is only a reading; the knob does nothing. It is named `2 CORES` while the FM-1's second core runs and `1 CORE` when it does not. If it ends in `%!`, for example `83/96%!`, the music came close to what the FM-1 can compute, and it has gone lighter (see below).
-- MODE (default PSY): PSY or CHILL, the eight psytrance worlds or the three psy-chill ones (see 9.1). Turned, the music
+- MODE (default PSY): PSY or CHILL, the eight psytrance worlds or the nine psy-chill ones (see 9.1). Turned, the music
   goes from the next bar to the world you last played in that mode (at first COLD SIGNAL or MOSS TEMPLE), TEMPO goes back
   to 0 and the bass's shape to AUTO. SAVE keeps the mode.
 
@@ -818,12 +818,18 @@ and fine, and three for psy-chill (see 9.1).
 
 ### 9.1 Chill mode
 
-Turn MODE on GLOBAL to CHILL and the FM-1 plays psy-chill: three worlds of their own, slower and rounder, the bass
-mostly in half time or dub. PRESETS then goes round these three only; turn MODE back to PSY for the eight above. SAVE
-keeps the mode.
+Turn MODE on GLOBAL to CHILL and the FM-1 plays psy-chill: nine worlds of their own, from 76 to 116 BPM, slower and
+rounder, the bass often in half time or dub. PRESETS then goes round these nine only, slowest to fastest; turn MODE back
+to PSY for the eight above. SAVE keeps the mode.
 
 | World | Tempo | Root | Break | Character |
 | --- | --- | --- | --- | --- |
+| STILL WATER | 76 | D | 16 bars | The calmest: the kick as ever, a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. |
+| FERN CAVE | 78 | D# | 16 bars | Deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a rare low line. |
+| NIGHT BLOOM | 82 | E | 16 bars | Dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low. For its dark chord, turn Dark up. |
+| SLOW COMET | 86 | F# | 16 bars | Space chill: a bright high line floating with a wah, the atmosphere up, more of the high sounds thrown. |
+| CLAY DRUMS | 90 | G | 8 bars | Organic: a woody clap, long hats like shakers, a ride, gurgling sounds thrown, a sparse bass, a plucked line. |
+| DUST LANTERN | 94 | F | 8 bars | Downtempo with drive: the roll most of the time, a warm gliding line. |
 | MOSS TEMPLE | 100 | E | 16 bars | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front, few sounds thrown. This is the chill world you start in. |
 | SLOW TIDE | 108 | F | 16 bars | Psydub: the bass mostly in HALF, a line that swings like a wah. |
 | AMBER ORBIT | 116 | F# | 8 bars | Melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter line that plays more. |

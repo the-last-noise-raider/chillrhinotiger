@@ -820,10 +820,16 @@ static void knob_turn(int k, int32_t d)
 static void world_step(int32_t d)
 {
     int lo = mode_chill() ? PS_WORLD_CHILL0 : 0, n = mode_chill() ? PS_NWORLD - PS_WORLD_CHILL0 : PS_NWORLD_PSY;
-    int at = ps_world_now() - lo, w;
-    if (at < 0 || at >= n)               /* (a world of the other mode: from the mode's first) */
-        at = 0;
-    w = lo + (int)((at + d % n + n) % n);   /* (round the mode's worlds only) */
+    int order[PS_NWORLD], at = 0, i, j, w;
+    for (i = 0; i < n; i++) {            /* the mode's worlds, slowest to fastest (the same tempo: as the table has them) */
+        for (j = i; j > 0 && ps_world_bpm(order[j - 1]) > ps_world_bpm(lo + i); j--)
+            order[j] = order[j - 1];
+        order[j] = lo + i;
+    }
+    for (i = 0; i < n; i++)              /* (a world of the other mode: from the mode's slowest) */
+        if (order[i] == ps_world_now())
+            at = i;
+    w = order[(at + d % n + n) % n];     /* (round the mode's worlds only) */
     if (!au.on) {                        /* (AUTO PLAY: this chapter's, the settings as they were) */
         set.world = (uint8_t)w;
         set_dirty = 1;

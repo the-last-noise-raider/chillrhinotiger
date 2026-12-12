@@ -38,11 +38,19 @@ expect world 9              # SLOW TIDE
 expect bpm 108
 turn PRESET 2
 wait 3000
-expect world 8              # round: 9, 10, 8
+expect world 11             # round, slowest to fastest: 9, 10, then STILL WATER
+expect bpm 76
 turn PRESET -1
-wait 3000
+wait 3500                   # (a bar at 76: 3.2 s)
 expect world 10             # AMBER ORBIT
 expect bpm 116
+turn PRESET 3
+wait 3000
+expect world 13             # 11, 12, 13: NIGHT BLOOM
+expect bpm 82
+turn PRESET -3
+wait 3500
+expect world 10
 turn K4 1                   # at its end: stays
 wait 30
 expect mode 1
