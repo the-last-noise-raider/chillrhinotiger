@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# An intro's voice (vox.c's player; the test bank's tones): BUILD's VOICE on clip 1, the intro cued; its voice from
+# its second bar, a second clip after it (two bars or more still left), no third. Then each of the six treatments
+# once (voice play CLIP FX: 1 DEEP, 2 RADIO, 3 GHOST, 4 OCTAVE, 5 STUTTER, 6 MELT), a clip's last words alone (tail),
+# the voice with ATMOS's LEVEL (MIX: 70 to 34, the voice about half), and STOP in the middle of one: gone in 20 ms,
+# no click (voice_jump: the voice's largest step from a frame to the next since "voicepeak reset", x1000); a break
+# turned into an intro in its first bar, after an intro with two clips: its voice from its bar 1 too. (100 BPM: bar k from 2.4 (k + 1) s.) voice_on: a clip
+# playing (its hall's tail not counted); voice_clip: which (1..), voice_fx, voice_tail; voice_starts: clips begun
+# since "hits mark"; voice_peak: the voice's highest since "voicepeak reset", x100. Recorded: voice-fx.wav
+wait 2400
+voices load app/tests/data/voices-test.bin
+expect vox_n 3
+tap PLAY
+voice pick 1
+wait 3600
+hits mark
+cue intro
+wait 2400
+expect intro 1
+expect voice_on 0
+wait 2400
+expect voice_on 1
+expect voice_clip 1
+voicepeak reset
+wait 1000
+expect voice_peak >20
+expect voice_peak <95
+wait 14000
+expect voice_starts 2
+expect intro 1
+wait 4000
+expect intro 0
+expect voice_starts 2
+# the six treatments, each once (TONE B: 1.5 s)
+peakreset
+wav voice-fx.wav
+voice play 2 1
+wait 100
+expect voice_on 1
+expect voice_fx 1
+wait 2600
+voice play 2 2
+wait 100
+expect voice_fx 2
+wait 2600
+voice play 2 3
+wait 100
+expect voice_fx 3
+wait 2600
+voice play 2 4
+wait 100
+expect voice_fx 4
+wait 2600
+voice play 2 5
+wait 100
+expect voice_fx 5
+wait 2600
+voice play 2 6
+wait 100
+expect voice_fx 6
+wait 2600
+expect voice_on 0
+wavstop
+expect peak_db_max <0
+# its last words alone
+voice tail 1 1
+wait 100
+expect voice_tail 1
+expect voice_on 1
+wait 1500
+expect voice_on 0
+# with ATMOS's LEVEL (MIX, its track 4: K2)
+wait 1500
+voicepeak reset
+voice play 2 2
+wait 1700
+expect voice_peak >45
+expect voice_peak <62
+tap EDIT
+wait 30
+turn K1 4
+wait 30
+turn K2 -18
+wait 300
+expect param28 34
+voicepeak reset
+voice play 2 2
+wait 1700
+expect voice_peak >20
+expect voice_peak <34
+# a break turned into an intro in its first bar (here bar 21, 420 ms before bar 22): its voice from its bar 1
+expect section 0
+cue break
+wait 720
+expect section 1
+expect intro 0
+cue intro
+wait 100
+expect intro 1
+wait 2300
+expect voice_on 1
+# STOP in the middle of one, three times (its tone caught at three points of its wave: a cut is as large as the wave
+# is there). (ATMOS's LEVEL 34 here: playing, its steps reach 15; cut off at once, up to 40)
+voice play 1 1
+wait 300
+expect voice_on 1
+voicepeak reset
+tap PLAY
+wait 60
+expect voice_on 0
+expect voice_jump <24
+tap PLAY
+voice play 1 1
+wait 302
+expect voice_on 1
+voicepeak reset
+tap PLAY
+wait 60
+expect voice_jump <24
+tap PLAY
+voice play 1 1
+wait 305
+expect voice_on 1
+voicepeak reset
+tap PLAY
+wait 60
+expect voice_jump <24

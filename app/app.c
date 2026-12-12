@@ -667,7 +667,7 @@ static void knob_value(int page, int k, char *t, int32_t *pos, int32_t *span)   
 #include <stdlib.h>
 #include <string.h>
 static uint8_t host_knobs_live;          /* "knobs live": the knobs' speed as the device's (else fixed) */
-static uint32_t host_hit_mark[3];        /* "hits mark": the kicks', the basses' and the percussion's count then */
+static uint32_t host_hit_mark[4];        /* "hits mark": the kicks', the basses', the percussion's and the voice's count then */
 static uint8_t *host_vox_file;           /* "voices load": the bank file, as USB would bring it */
 static uint32_t host_vox_len;
 static int host_vox_rc;                  /* (what vox_store answered: vox_rc) */
@@ -712,6 +712,19 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "echopeak") && !strcmp(a, "reset")) {   /* the held echo's highest from here (echo_peak) */
         ps_host_echo_peak(1);
+        return 1;
+    }
+    if (!strcmp(cmd, "voice")) {          /* an intro's voice: pick N (BUILD's VOICE), play CLIP FX, tail CLIP FX */
+        if (!strcmp(a, "pick"))
+            ps_voice_pick(atoi(b));
+        else if (!strcmp(a, "play") || !strcmp(a, "tail"))
+            ps_voice_play(atoi(b) - 1, a[0] == 't', atoi(c));
+        else
+            return 0;
+        return 1;
+    }
+    if (!strcmp(cmd, "voicepeak") && !strcmp(a, "reset")) {   /* the voice's highest from here (voice_peak) */
+        ps_host_voice(6);
         return 1;
     }
     if (!strcmp(cmd, "cue")) {            /* a section's cue, as the keys give it: cue break|intro|build|drop */
@@ -767,6 +780,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         host_hit_mark[0] = ps_ui.hits[HIT_KICK];
         host_hit_mark[1] = ps_ui.hits[HIT_BASS];
         host_hit_mark[2] = ps_ui.hits[HIT_PERC];
+        host_hit_mark[3] = (uint32_t)ps_host_voice(4);
         return 1;
     }
     if (strcmp(cmd, "knobs"))
@@ -1012,6 +1026,7 @@ static void knobs_default(void)          /* every page's knobs where they began 
     uint32_t bar = PS_TPB * 4u;
     if (au.on && !play)                  /* (resting: the set would keep its tempo, the worlds not bring their own) */
         au_stop(0);
+    ps_voice_stop();                     /* (an intro's voice: gone) */
     kg.on = 0;
     kg.t0 = ps_ui.tick;
     kg.t1 = (kg.t0 / bar + 2u) * bar;    /* (the bar after next's first tick) */
@@ -2674,6 +2689,20 @@ int app_expect(const char *what, int *got)
         *got = (int)(ps_ui.hits[HIT_BASS] - host_hit_mark[1]);
     else if (!strcmp(what, "perc_hits"))     /* the percussion's hits since "hits mark" */
         *got = (int)(ps_ui.hits[HIT_PERC] - host_hit_mark[2]);
+    else if (!strcmp(what, "voice_on"))      /* a clip playing (its hall's tail not counted) */
+        *got = ps_host_voice(0);
+    else if (!strcmp(what, "voice_clip"))    /* which (1..; 0: none yet) */
+        *got = ps_host_voice(1);
+    else if (!strcmp(what, "voice_fx"))      /* its treatment (1 DEEP .. 6 MELT) */
+        *got = ps_host_voice(2);
+    else if (!strcmp(what, "voice_tail"))    /* 1: its last words alone */
+        *got = ps_host_voice(3);
+    else if (!strcmp(what, "voice_starts"))  /* clips begun since "hits mark" */
+        *got = (int)((uint32_t)ps_host_voice(4) - host_hit_mark[3]);
+    else if (!strcmp(what, "voice_peak"))    /* the voice's highest since "voicepeak reset", x100 */
+        *got = ps_host_voice(5);
+    else if (!strcmp(what, "voice_jump"))    /* its largest step from a frame to the next since then, x1000 (a click) */
+        *got = ps_host_voice(7);
     else if (!strcmp(what, "intro"))         /* 1: in an intro */
         *got = ps_intro();
     else if (!strcmp(what, "atm_gain"))      /* the atmos's lift in an intro, x100 (100: none) */

@@ -1826,6 +1826,7 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
 #endif
         }
         section_bar(w, bar);
+        vp_bar();                      /* (an intro's clips) */
     }
     ag_step();                         /* AUTO PLAY's hands */
     {   /* STUTTER: the music repeated, a quarter, then an eighth, a sixteenth, a 32nd of it (the buffer's, fx.c) */
@@ -2804,6 +2805,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
         s.intro_g = s.intro ? fm_minf(s.intro_g + st, 1.0f) : fm_maxf(s.intro_g - st, 0.0f);
         atm_lift = 1.0f + 0.5f * s.intro_g;
     }
+    vp_poll();                         /* (the UI's asks of the voice) */
     {   /* FEEDBACK over 100: the crusher, 0 (just over) to 1 (120): 12 bits down to 4 (its levels halving as it goes:
          * the first steps fine), held 1 to 8 samples */
         float c = fb > 1.0f && !frz ? fm_minf((fb - 1.0f) * 5.0f, 1.0f) : 0.0f;
@@ -2878,6 +2880,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
                     tempo(w);
                 }
                 if (s.tick % TPBAR == 0u && want_world != world) {   /* a world changes as a bar begins */
+                    vp.on = 0;         /* (a voice playing: gone) */
                     if (ps_world_is_chill(want_world) != ps_world_is_chill(world)) {   /* (into the other MODE's: no
                                         * shape of a phrase from these, the kit's or a bar of triplets; no dice) */
                         s.kit_bars = 0;
@@ -2976,6 +2979,12 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 al = abl[i] * a * atm_lift;
                 ar = abr[i] * a * atm_lift;
                 pk[PART_ATMOS] = fm_maxf(pk[PART_ATMOS], fm_maxf(fm_fabsf(al), fm_fabsf(ar)));
+            }
+            if (vp.act) {              /* an intro's voice (vox.c): beside the atmos, its throws into the echo */
+                float vl, vr;
+                send += vp_frame(&vl, &vr);
+                al += vl;
+                ar += vr;
             }
             if (s.echo_d < 1.0f)
                 s.echo_d = dt_e;
