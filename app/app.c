@@ -689,6 +689,7 @@ static void mode_set(int chill)
         mode_au = 1;
     }
     set.flags = (uint8_t)(chill ? set.flags | SET_CHILL : set.flags & ~SET_CHILL);
+    theme_apply();                       /* (the scheme at once: CHILL's light) */
     w = last_world[chill != 0];
     set.world = (uint8_t)w;
     ps_bass_shape(PS_SHAPE_AUTO);
@@ -1334,7 +1335,82 @@ static const theme_t THEME[NTHEME] = {
     {"MONO", 0, 256, 0, 0, 32, 0, 0, 0, 0, 4},
 };
 static const char *theme_name(int t) { return THEME[clamp(t, 0, NTHEME - 1)].name; }
-static void theme_apply(void) { palette_set(THEME[set.theme % NTHEME].pal); }
+
+/* CHILL's scheme: light. A warm white paper, the ink near black; each of gfx.c's palettes its light steps (their order
+ * kept: the rules the faintest, the values the darkest; each its dark step's lightness turned over, then darkened till
+ * it reads: DIM 3:1 to the paper, GRAY and AMB 4.5:1, HI 7:1), and every colour drawn its own light value where it is
+ * drawn (C_BG, C_FG, part_col, part_txt, mark_col, txt_col, lt). PSY's scheme, dark, as it was. (pal[]: gfx.c's) */
+static uint8_t light;                    /* the screen light (MODE: CHILL): theme_apply */
+#define C_PAPER RGB(248, 244, 232)
+#define C_INK RGB(16, 20, 32)            /* 17:1 to the paper */
+#define C_BG (light ? C_PAPER : C_BLACK) /* the ground */
+#define C_FG (light ? C_INK : C_WHITE)   /* the accent: what is being touched, where we are */
+#define LIGHT_NEUTRALS RGB(209, 205, 201), RGB(146, 143, 142), RGB(94, 92, 95)   /* 1.45, 3.0, 6.3 to the paper */
+_Static_assert(NPALETTES == 5, "LIGHT_PAL: gfx.c's palettes, a light one each");
+static const uint16_t LIGHT_PAL[5][5] = {   /* gfx.c PALETTES' order: GREEN, AMBER, CYAN, RED, MONO */
+    {LIGHT_NEUTRALS, RGB(26, 131, 53), RGB(0, 99, 21)},
+    {LIGHT_NEUTRALS, RGB(167, 94, 15), RGB(123, 75, 0)},
+    {LIGHT_NEUTRALS, RGB(17, 123, 164), RGB(0, 71, 95)},
+    {LIGHT_NEUTRALS, RGB(189, 37, 20), RGB(139, 19, 0)},
+    {LIGHT_NEUTRALS, RGB(51, 50, 53), RGB(14, 14, 17)},
+};
+static void theme_apply(void)            /* THEME's steps, in the mode's scheme (a frame later all of it redrawn) */
+{
+    uint32_t k, p = THEME[set.theme % NTHEME].pal;
+    light = (uint8_t)mode_chill();
+    if (light)
+        for (k = 0; k < 5u; k++)
+            pal[k] = LIGHT_PAL[p][k];
+    else
+        palette_set(p);
+}
+
+/* the light scheme's measures: sRGB to linear light by the 565's levels (WCAG's relative luminance), a contrast */
+static const float LIN5[32] = {
+    0.0f, 0.00243f, 0.00518f, 0.00913f, 0.01521f, 0.02217f, 0.03071f, 0.04092f, 0.05448f, 0.06848f, 0.08438f, 0.10224f,
+    0.12477f, 0.14703f, 0.17144f, 0.19807f, 0.23074f, 0.26225f, 0.29614f, 0.33245f, 0.37626f, 0.41789f, 0.46208f, 0.50888f,
+    0.56471f, 0.61721f, 0.67244f, 0.73046f, 0.7991f, 0.86316f, 0.93011f, 1.0f};
+static const float LIN6[64] = {
+    0.0f, 0.00121f, 0.00243f, 0.00368f, 0.00518f, 0.007f, 0.00913f, 0.01161f, 0.01444f, 0.01764f, 0.02122f, 0.02519f, 0.02956f,
+    0.03434f, 0.03955f, 0.04519f, 0.05286f, 0.05951f, 0.06663f, 0.07421f, 0.08228f, 0.09084f, 0.0999f, 0.10946f, 0.11954f,
+    0.13014f, 0.14126f, 0.15293f, 0.16513f, 0.17789f, 0.1912f, 0.20508f, 0.22323f, 0.2384f, 0.25415f, 0.2705f, 0.28744f,
+    0.30499f, 0.32314f, 0.34191f, 0.36131f, 0.38133f, 0.40198f, 0.42327f, 0.4452f, 0.46778f, 0.49102f, 0.51492f, 0.54572f,
+    0.57112f, 0.5972f, 0.62396f, 0.65141f, 0.67954f, 0.70838f, 0.73791f, 0.76815f, 0.7991f, 0.83077f, 0.86316f, 0.89627f,
+    0.93011f, 0.96469f, 1.0f};
+static float lum(uint16_t c) { return 0.2126f * LIN5[c >> 11] + 0.7152f * LIN6[(c >> 5) & 63u] + 0.0722f * LIN5[c & 31u]; }
+static uint32_t contrast10(uint16_t a, uint16_t b)   /* their contrast ratio, x10 */
+{
+    float ya = lum(a), yb = lum(b);
+    return (uint32_t)(10.0f * (fm_maxf(ya, yb) + 0.05f) / (fm_minf(ya, yb) + 0.05f));
+}
+/* the light scheme's start: c's lightness turned over, its hue and chroma kept (black the paper, white black), on the
+ * paper's tint */
+static uint16_t lt(uint16_t c)
+{
+    int32_t r = c >> 11, g = (c >> 5) & 63, b = c & 31, mx, mn, k;
+    r = r << 3 | r >> 2, g = g << 2 | g >> 4, b = b << 3 | b >> 2;
+    mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    k = 255 - mx - mn;
+    return RGB(clamp(r + k, 0, 255) * 248 / 255, clamp(g + k, 0, 255) * 244 / 255, clamp(b + k, 0, 255) * 232 / 255);
+}
+/* c darkened (toward black) till it reads on the paper: text 4.6:1, a mark 3.1:1 (WCAG's 4.5 and 3, a little over) */
+static uint16_t ink(uint16_t c, int text)
+{
+    uint32_t want = text ? 46u : 31u;
+    int32_t r = c >> 11, g = (c >> 5) & 63, b = c & 31, lo = 0, hi = 256, m;
+    if (contrast10(c, C_PAPER) >= want)
+        return c;
+    r = r << 3 | r >> 2, g = g << 2 | g >> 4, b = b << 3 | b >> 2;
+    while (hi - lo > 1) {                /* the most of it that reads (black does) */
+        m = (lo + hi) / 2;
+        if (contrast10(RGB(r * m >> 8, g * m >> 8, b * m >> 8), C_PAPER) >= want)
+            lo = m;
+        else
+            hi = m;
+    }
+    return RGB(r * lo >> 8, g * lo >> 8, b * lo >> 8);
+}
 
 static uint16_t hsv_lift(int32_t h, int32_t sat, int32_t v, int32_t lo);
 static uint16_t hsv(int32_t h, int32_t sat, int32_t v) { return hsv_lift(h, sat, v, 0); }
@@ -1410,10 +1486,21 @@ static void hue_update(void)             /* once a frame: the sway, the section'
     hue.sat = ps_ui.section == SEC_BREAK ? th->brk : 225;
 }
 
-static uint16_t part_col(int32_t base, int32_t v) { return hsv(base + hue.shift, hue.sat, v); }
-static uint16_t part_txt(int32_t base, int32_t v)   /* a label in its part's colour, lifted to read on black */
+/* a mark in a hue (light: turned over; from v 150 a mark to be seen, inked to read, below it faint, as on black) */
+static uint16_t mark_col(int32_t h, int32_t sat, int32_t v)
 {
-    return hsv_lift(base + hue.shift, hue.sat, v, v * 120 / 255);
+    uint16_t c = hsv(h, sat, v);
+    return !light ? c : v >= 150 ? ink(lt(c), 0) : lt(c);
+}
+/* a text in a hue: lifted to read on black by lo (luma); light: turned over and inked to read on the paper */
+static uint16_t txt_col(int32_t h, int32_t sat, int32_t v, int32_t lo)
+{
+    return light ? ink(lt(hsv(h, sat, v)), 1) : hsv_lift(h, sat, v, lo);
+}
+static uint16_t part_col(int32_t base, int32_t v) { return mark_col(base + hue.shift, hue.sat, v); }
+static uint16_t part_txt(int32_t base, int32_t v)   /* a label in its part's colour, legible */
+{
+    return txt_col(base + hue.shift, hue.sat, v, v * 120 / 255);
 }
 
 /* a text, each character its own hue, from h on by dh */
@@ -1423,7 +1510,7 @@ static int32_t text_rainbow(int32_t x, int32_t y, const felucca_font_t *f, const
     char c[2] = {0, 0};
     for (; *t; t++) {
         c[0] = *t;
-        x = cv_text(x, y, f, c, hsv_lift(h, sat, v, v * 110 / 255));
+        x = cv_text(x, y, f, c, txt_col(h, sat, v, v * 110 / 255));
         h += dh;
     }
     return x;
@@ -1455,13 +1542,13 @@ static void draw_header(uint32_t now)
     int32_t x;
     const int bat = plat_battery();
     const int32_t r = bat >= 0 ? 216 : 230;  /* (the right end left to the rest: the battery's gap before it) */
-    cv_begin(240, 32, C_BLACK);
+    cv_begin(240, 32, C_BG);
     draw_battery(bat);
     if (now < ui.msg_until) {                /* a message over the header */
         int big = 18 + text_w(&FONT_B, ui.msg[0]) + text_w(&FONT_B, ui.msg[1]) <= r;
         int32_t y = big ? 6 : 9;
         const felucca_font_t *f = big ? &FONT_B : &FONT_XS;
-        x = cv_text(10, y, f, ui.msg[0], C_WHITE);
+        x = cv_text(10, y, f, ui.msg[0], C_FG);
         if (ui.msg_kit) {                    /* a kit's: each word in its part's hue (the groove's the bass's) */
             char wd[32];
             const char *c = ui.msg[1];
@@ -1484,7 +1571,7 @@ static void draw_header(uint32_t now)
     } else {
         uint32_t tick = ps_ui.tick, beat = tick / PS_TPB % 4u;
         if (now < ui.world_until)            /* just turned to */
-            cv_text(10, 6, &FONT_B, ps_world_name(ps_world_now()), C_WHITE);
+            cv_text(10, 6, &FONT_B, ps_world_name(ps_world_now()), C_FG);
         else if (ps_playing()) {             /* the world's name, a rainbow drifting with the hues and flowing to the
                                               * right with the beat: a sextant a beat, most of it as the beat lands */
             float f = (float)(tick % PS_TPB) / (float)PS_TPB, e = 1.0f - (1.0f - f) * (1.0f - f) * (1.0f - f);
@@ -1495,9 +1582,9 @@ static void draw_header(uint32_t now)
             cv_text(10, 6, &FONT_B, ps_world_name(ps_world_now()), C_GRAY);
         int_text(ps_bpm(), t);
         x = r - text_w(&FONT_B, t) - 14;
-        cv_text(x, 6, &FONT_B, t, C_WHITE);
+        cv_text(x, 6, &FONT_B, t, C_FG);
         if (ps_playing())                    /* the beat: a lamp, its hue a step round each beat, white on the bar's */
-            cv_rect(r - 8, 12, 8, 8, tick % PS_TPB < 6u ? (beat == 0u ? C_WHITE : part_col(LANE_HUE[beat + 1u], 255))
+            cv_rect(r - 8, 12, 8, 8, tick % PS_TPB < 6u ? (beat == 0u ? C_FG : part_col(LANE_HUE[beat + 1u], 255))
                                                       : part_col(LANE_HUE[beat + 1u], 60));
     }
     cv_blit(0, 0);
@@ -1553,15 +1640,16 @@ static void marks_update(void)
 static void draw_grid(void)
 {
     int32_t r, c, i;
-    cv_begin(240, 148, C_BLACK);
+    cv_begin(240, 148, C_BG);
     for (r = 0; r < 4; r++) {
         int32_t y = 6 + r * 24;
         cv_text(8, y + 4, &FONT_XS, FX_ROW[r], part_txt(LANE_HUE[r], 220));
         for (c = 0; c < 4; c++) {
             int id = (int)(r * 4 + c), on = (pf.fx_held | (unsigned)ps_stat(9)) >> id & 1u;   /* (or AUTO PLAY's) */
             int32_t x = 56 + c * 46, tw = text_w(&FONT_XS, ps_fx_name(id));
-            cv_rect(x, y, 44, 18, part_col(LANE_HUE[r] + c * 40, on ? 255 : c == 0 ? 105 : 60));
-            cv_text(x + (44 - tw) / 2, y + 4, &FONT_XS, ps_fx_name(id), on ? C_BLACK : C_WHITE);
+            cv_rect(x, y, 44, 18, on && light ? part_txt(LANE_HUE[r] + c * 40, 255)   /* (light: deep, the paper's name on it) */
+                                              : part_col(LANE_HUE[r] + c * 40, on ? 255 : c == 0 ? 105 : 60));
+            cv_text(x + (44 - tw) / 2, y + 4, &FONT_XS, ps_fx_name(id), on ? (light ? C_PAPER : C_BLACK) : C_FG);
         }
     }
     for (i = 0, c = 8; i < BK_FILL; i++) {   /* the parts, in the black keys' order (c: x) */
@@ -1577,7 +1665,7 @@ static void draw_grid(void)
         int st = ps_stat(8), doing = ps_stat(11), low = 1 << PART_KICK | 1 << PART_BASS,
             on[9] = {0, doing & 2, 0, (st & 4) | (doing & 1), 0, st & 3, 0, ps_stat(7) || (ps_stat(10) & low) == low, 0};
         for (i = 0, c = 8; i < 9; i++) {
-            cv_text(c, 126, &FONT_XS, T[i], on[i] ? C_WHITE : C_DIM);
+            cv_text(c, 126, &FONT_XS, T[i], on[i] ? C_FG : C_DIM);
             c += text_w(&FONT_XS, T[i]);
         }
     }
@@ -1592,7 +1680,7 @@ static void draw_mix(uint32_t now)
     int32_t i, j;
     int sel = mix_track % NTRACK, lit = (ui.turned_at[1] && now - ui.turned_at[1] < 600u) ||
                                         (ui.turned_at[2] && now - ui.turned_at[2] < 600u);
-    cv_begin(240, 148, C_BLACK);
+    cv_begin(240, 148, C_BG);
     for (i = 0; i < NTRACK; i++) {
         int pt = TRACK_PART[i];
         int32_t x = 11 + i * 38, y0 = 8, h = 96, hue = PART_HUE[pt], cap, lit_n;
@@ -1611,18 +1699,18 @@ static void draw_mix(uint32_t now)
         for (j = 0; j < 23; j++)             /* the meter: 23 segments, the hue turning up them */
             cv_rect(x, y0 + h - 4 - j * 4, 12, 3,
                     j < lit_n ? part_col(hue + j * 10, j >= 21 ? 255 : v * 9 / 10)
-                              : mu ? C_BLACK : part_col(hue + j * 10, f ? 40 : 26));
+                              : mu ? C_BG : part_col(hue + j * 10, f ? 40 : 26));
         cv_rect(x + 18, y0, 2, h, mu ? C_LINE : part_col(hue, f ? 90 : 55));   /* the level's slot, its cap */
         cap = clamp(set.par[TRACK_LEVEL[i]], 0, 100);
         if (TRACK_PART[i] == PART_ATMOS)
             cap = cap * ps_stat(14) / 100;   /* (as AUTO PLAY rides it) */
         cap = y0 + h - 2 - cap * (h - 4) / 100;
-        cv_rect(x + 14, cap, 10, 3, f && lit ? C_WHITE : mu ? C_GRAY : part_txt(hue, v));
+        cv_rect(x + 14, cap, 10, 3, f && lit ? C_FG : mu ? C_GRAY : part_txt(hue, v));
         {
             static const char *const SHORT[NTRACK] = {"KICK", "BASS", "PERC", "EVT", "ATM", "LINE"};
             const char *nm = SHORT[i];       /* (a strip's width) */
             int32_t tw = text_w(&FONT_XS, nm);
-            cv_text(x + 12 - tw / 2, 110, &FONT_XS, nm, mu ? C_LINE : f ? C_WHITE : part_txt(hue, 190));
+            cv_text(x + 12 - tw / 2, 110, &FONT_XS, nm, mu ? C_LINE : f ? C_FG : part_txt(hue, 190));
             if (mu)
                 cv_rect(x + 12 - tw / 2, 114, tw, 1, C_GRAY);
         }
@@ -1650,7 +1738,7 @@ static void draw_lanes(uint32_t now)
     static const int8_t ROW_LANE[NLANE] = {LANE_KICK, LANE_BASS, LANE_PERC, LANE_EVENTS, LANE_LINE};   /* (as the
                                                                                                   * sounds' pages) */
     int32_t row;
-    cv_begin(240, 148, C_BLACK);
+    cv_begin(240, 148, C_BG);
     for (row = 0; row < NLANE; row++) {
         int32_t lane = ROW_LANE[row], y = 4 + row * 21, base = y + 15, n = ps_lane((int)lane, st), per = n / 4;
         int f = lane == focus, muted = ps_ui.muted >> lane & 1u;   /* (the lanes in the parts' order) */
@@ -1662,7 +1750,7 @@ static void draw_lanes(uint32_t now)
             int32_t x = 62 + i * (n == 24 ? 20 : 30) / 3 + i / per * 2, w = n == 24 ? 5 : 8;
             int here = i == cur;
             /* along the bar the hue shades on, a little each step */
-            uint16_t c = here ? (muted ? C_GRAY : C_WHITE) : muted ? C_LINE : part_col(LANE_HUE[lane] + i * 96 / per, v);
+            uint16_t c = here ? (muted ? C_GRAY : C_FG) : muted ? C_LINE : part_col(LANE_HUE[lane] + i * 96 / per, v);
             if (!st[i]) {
                 cv_rect(x, base - 1, w, 1, here ? C_GRAY : muted ? C_LINE : part_col(LANE_HUE[lane] + i * 96 / per, 55));
             } else if (lane == LANE_LINE) {  /* (B's, where A rests: dimmer, thinner; lighter, grey: not heard) */
@@ -1681,15 +1769,15 @@ static void draw_lanes(uint32_t now)
         int sec = ps_ui.section, sb = ps_ui.sec_bar, nb = sec == SEC_BUILD && ps_ui.sec_len ? ps_ui.sec_len : 8,
             inph = sec == SEC_BREAK ? sb % 8 : sb;
         static const char *const SEC_NAME[3] = {"PHRASE", "BREAK", "BUILD"};
-        cv_text(8, 112, &FONT_XS, SEC_NAME[clamp(sec, 0, 2)], sec == SEC_MAIN ? C_GRAY : C_WHITE);
+        cv_text(8, 112, &FONT_XS, SEC_NAME[clamp(sec, 0, 2)], sec == SEC_MAIN ? C_GRAY : C_FG);
         for (i = 0; i < nb; i++) {           /* a bar a hue round the circle; the one playing lit, the rest faint */
             int now_bar = i == inph && ps_playing();
             cv_rect(62 + i * (168 / nb), now_bar ? 114 : 116, 168 / nb - 4, now_bar ? 6 : 3,
-                    hsv(HUE_MAGENTA + hue.shift - i * HUE_FULL / nb, hue.sat, now_bar ? 255 : 70));
+                    mark_col(HUE_MAGENTA + hue.shift - i * HUE_FULL / nb, hue.sat, now_bar ? 255 : 70));
         }
         if (ps_ui.cued)                      /* a cue waiting for the next bar */
             cv_text(8, 126, &FONT_XS, ps_ui.cued == PS_CUE_DROP ? "DROP >" : ps_ui.cued == PS_CUE_BUILD ? "BUILD >" : "BREAK >",
-                    C_WHITE);
+                    C_FG);
         if (shed_now)                        /* lighter: the render near its time, some of the rest not heard (on one
                                               * core LINE 2 too) */
             cv_text(ps_ui.cued ? 62 : 8, 126, &FONT_XS, "LIGHTER", C_HI);
@@ -1700,7 +1788,7 @@ static void draw_lanes(uint32_t now)
             const char *n = ps_event_name(ui.thrown_type);
             int32_t w = text_w(&FONT_B, n);
             cv_rect(xr - w - 12, 126, w + 8, 20, C_LINE);
-            cv_text(xr - w - 8, 128, &FONT_B, n, C_WHITE);
+            cv_text(xr - w - 8, 128, &FONT_B, n, C_FG);
             xr -= w + 16;
         }
         if (ps_rhythm() >= 0 && !grid_mode()) {
@@ -1756,7 +1844,7 @@ static void draw_rule(void)
         xs = cv_text(xs, 0, &FONT_XS, ui.page == PG_LINE_B || ui.page == PG_LINE_BS ? ps_line_b_type_name(ps_line_b_type_now())
                                       : ui.page == PG_LINE_SEQ ? ps_line_style_name(ps_line_style_now())
                                                                : ps_type_name(part, ps_type_now(part)),
-                     part_txt(PART_HUE[part], 255)) + 6;
+                     part_txt(PART_HUE[part >= 0 ? part : 0], 255)) + 6;   /* (-1 never here: ps_ntypes says 1) */
         if (ui.page == PG_LINE_SEQ && ps_line_style_now() == 0)   /* AUTO: the one this phrase plays */
             xs = cv_text(xs, 0, &FONT_XS, ps_line_riff_now() ? "> RIFF" : "> SPARSE", C_GRAY) + 6;
     }
@@ -1770,7 +1858,7 @@ static void draw_rule(void)
         for (i = 0; i < ne; i++) {
             int x = xs + (int)(ends[i] * (float)w + 0.5f);
             if (x > xs && x < xs + w - 1)
-                cv_rect(x, 3, 1, 5, x < xs + lit ? C_BLACK : C_GRAY);
+                cv_rect(x, 3, 1, 5, x < xs + lit ? C_BG : C_GRAY);
         }
     } else if (xt - 6 > xs)
         cv_rect(xs, 5, xt - 6 - xs, 1, C_LINE);
@@ -1786,7 +1874,7 @@ static void draw_knobs(uint32_t now)
     char t[16];
     int32_t i;
     int page = ui.page;
-    cv_begin(240, 60, C_BLACK);
+    cv_begin(240, 60, C_BG);
     draw_rule();
     for (i = 0; i < 4; i++) {
         int32_t x = 6 + i * 59, w = 52, pos, span;
@@ -1795,19 +1883,19 @@ static void draw_knobs(uint32_t now)
         if (!name[0])
             continue;
         knob_value(page, (int)i, t, &pos, &span);
-        cv_text(x, 14, &FONT_XS, name, lit ? C_WHITE : C_GRAY);
+        cv_text(x, 14, &FONT_XS, name, lit ? C_FG : C_GRAY);
         if (text_w(&FONT_B, t) <= w)         /* (a long name: the narrower; longer still, smaller: ANSWER 1/2) */
-            cv_text(x, 29, &FONT_B, t, lit ? C_WHITE : C_HI);
+            cv_text(x, 29, &FONT_B, t, lit ? C_FG : C_HI);
         else if (text_w(&FONT_S, t) <= w || text_w(&FONT_XS, t) <= w)
-            cv_text(x, 29, text_w(&FONT_S, t) <= w ? &FONT_S : &FONT_XS, t, lit ? C_WHITE : C_HI);
+            cv_text(x, 29, text_w(&FONT_S, t) <= w ? &FONT_S : &FONT_XS, t, lit ? C_FG : C_HI);
         else
-            cv_text(x, 32, &FONT_T, t, lit ? C_WHITE : C_HI);
+            cv_text(x, 32, &FONT_T, t, lit ? C_FG : C_HI);
         cv_rect(x, 51, w, 2, C_LINE);
         if (span > 0) {                      /* the value: a run of hues, from the knob's own */
             int32_t len = w * pos / span, j;
             for (j = 0; j < len; j += 4)
                 cv_rect(x + j, 51, len - j < 4 ? len - j : 4, 2,
-                        lit ? C_WHITE : hsv(LANE_HUE[i] + hue.shift + j * 12, hue.sat, 255));
+                        lit ? C_FG : mark_col(LANE_HUE[i] + hue.shift + j * 12, hue.sat, 255));
         }
     }
     cv_blit(0, 180);
@@ -1864,15 +1952,19 @@ static void draw_logo(uint32_t layers, uint32_t ms)   /* ms: since the logo bega
         int32_t flow = (int32_t)(((float)(n % FACE_TURN) + e) * (float)HUE_FULL / (float)FACE_TURN);
         int32_t dim = layers & LOGO_CHARS ? 13 : 17, b, l;
         for (b = 0; b < 16; b++)
-            for (l = 0; l < 16; l++)
-                lut[b << 4 | l] = !l ? RGB(0, 0, 0)
-                                : b == 15 ? hsv(HUE_GOLD, 200, l * 17)   /* (the eyes: never dimmed) */
-                                : b == 14 ? hsv(0, 0, l * dim)
-                                : hsv(HUE_MAGENTA + b * HUE_FULL / FACE_TURN - flow, 225, l * dim);
+            for (l = 0; l < 16; l++) {
+                uint16_t c = b == 15 ? hsv(HUE_GOLD, 200, l * 17)   /* (the eyes: never dimmed) */
+                           : b == 14 ? hsv(0, 0, l * dim)
+                           : hsv(HUE_MAGENTA + b * HUE_FULL / FACE_TURN - flow, 225, l * dim);
+                if (light)                   /* light: the face's lightness turned over; the eyes as they are (gold, the
+                                              * pupils dark); the whiskers a softer grey (black: too heavy on paper) */
+                    c = b == 15 ? (l ? c : RGB(48, 28, 8)) : b == 14 ? lt(hsv(0, 0, l * dim * 2 / 3)) : lt(c);
+                lut[b << 4 | l] = !l && !(light && b == 15) ? C_BG : c;
+            }
     }
     for (pt = 0; pt < 2; pt++) {
         int32_t y0 = PART[pt], h = PART[pt + 1] - y0;
-        cv_begin(240, (uint32_t)h, RGB(0, 0, 0));
+        cv_begin(240, (uint32_t)h, C_BG);
         if (layers & LOGO_FACE)
             for (y = 0; y < h; y++) {
                 const uint8_t *row = FACE + (uint32_t)(y0 + y) * FACE_W;
@@ -1903,17 +1995,17 @@ static void draw_logo(uint32_t layers, uint32_t ms)   /* ms: since the logo bega
                     continue;
                 if (c2 * LOGO_PX + dy != row) {   /* a row's hue */
                     row = c2 * LOGO_PX + dy;
-                    col = hsv(HUE_MAGENTA - (int32_t)row * (HUE_MAGENTA - HUE_ACID) / (2 * LOGO_PX), 230, 255);
+                    col = mark_col(HUE_MAGENTA - (int32_t)row * (HUE_MAGENTA - HUE_ACID) / (2 * LOGO_PX), 230, 255);
                 }
-                cv_mix(LOGO_X + (int32_t)dx, sy, RGB(0, 0, 0), v & 15u);
+                cv_mix(LOGO_X + (int32_t)dx, sy, C_BG, v & 15u);   /* (their ring: the ground's) */
                 cv_mix(LOGO_X + (int32_t)dx, sy, col, v >> 4);
             }
         }
         if (pt == 1 && (layers & LOGO_NAME)) {   /* the band: black, a rainbow's edge above and below, the name in it */
             int32_t by = LOGO_BAND - y0, tw = text_w(&FONT_M, "RHINOTIGER");
-            cv_rect(0, by, 240, 28, RGB(0, 0, 0));
+            cv_rect(0, by, 240, 28, C_BG);
             for (x = 0; x < 240; x += 4) {
-                uint16_t c = hsv(HUE_MAGENTA - x * 4, 230, 255);
+                uint16_t c = mark_col(HUE_MAGENTA - x * 4, 230, 255);
                 cv_rect(x, by, 4, 2, c);
                 cv_rect(x, by + 26, 4, 2, c);
             }
@@ -1927,6 +2019,10 @@ static void draw_logo(uint32_t layers, uint32_t ms)   /* ms: since the logo bega
 static uint8_t splashed;                 /* the device's splash showed the face already (through the boot's waits) */
 void app_splash(void)
 {
+    if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) <= 0 || (set.flags & ~(SET_MIDI | SET_CHILL)) != 0u)
+        settings_defaults();             /* (the mode saved, or the defaults': its scheme from the first; app_init reads
+                                          * them again) */
+    light = (uint8_t)mode_chill();
     draw_logo(LOGO_FACE, 0);
     splashed = 1;
 }
@@ -2007,7 +2103,7 @@ void app_frame(void)
         }
         ui.logo_until = 0;
         boot_hold = 0;                       /* the logo whole and gone: the play begins */
-        lcd_fill(0, 0, 240, 240, C_BLACK);
+        lcd_fill(0, 0, 240, 240, C_BG);
         ui.redraw = 1;
     }
     if (ui.redraw || now - ui.last_draw >= 33u) {   /* the lanes move: about 30 frames a second */
@@ -2147,6 +2243,29 @@ int app_expect(const char *what, int *got)
         int32_t pos, span;
         knob_value(PG_GROOVE, 0, t, &pos, &span);
         *got = what[6] == 'p' ? pos : span;
+    } else if (!strcmp(what, "scheme"))
+        *got = light;
+    else if (!strcmp(what, "contrast_text") || !strcmp(what, "contrast_gfx")) {   /* the least contrast to the ground
+        * (x10) of what this THEME draws: text (its steps GRAY, AMB, HI, the accent; txt_col's hues, a break's paler
+        * too) or marks (DIM; mark_col's hues from 150) */
+        const theme_t *th = &THEME[set.theme % NTHEME];
+        int tx = what[9] == 't', i, k, sat;
+        uint32_t m = tx ? contrast10(C_GRAY, C_BG) : contrast10(C_DIM, C_BG), c;
+        if (tx) {
+            m = (c = contrast10(C_AMB, C_BG)) < m ? c : m;
+            m = (c = contrast10(C_HI, C_BG)) < m ? c : m;
+            m = (c = contrast10(C_FG, C_BG)) < m ? c : m;
+        }
+        for (i = 0; i < 36; i++)
+            for (k = 0; k < 2; k++) {
+                int32_t h = i * HUE_FULL / 36;
+                sat = k ? th->brk : 225;
+                c = tx ? contrast10(txt_col(h, sat, 190, 190 * 120 / 255), C_BG) : contrast10(mark_col(h, sat, 150), C_BG);
+                m = c < m ? c : m;
+                c = tx ? contrast10(txt_col(h, sat, 255, 120), C_BG) : contrast10(mark_col(h, sat, 255), C_BG);
+                m = c < m ? c : m;
+            }
+        *got = (int)m;
     } else if (!strcmp(what, "fit"))           /* the buffers at the tempo now: 1 the echo's, 2 the effects' */
         *got = ps_fit();
     else if (!strcmp(what, "kick_jumps"))    /* the kick's length changed while it sounded (a click) */

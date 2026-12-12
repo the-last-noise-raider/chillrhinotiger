@@ -619,11 +619,11 @@ ALGORITHM picks the kind of echo.
 The settings for the screen and the buttons, and the page to save from (see 10. Saving).
 
 - LIGHTS (default LOW): the glow of the buttons: OFF, LOW or HIGH.
-- THEME (default NEON): the colours of the screen and how they move.
+- THEME (default NEON): the colours of the screen and how they move. In CHILL each theme has its light colours.
 - 2 CORES (or 1 CORE): how much of its time the audio is using, as `now/peak%`: the load now, and the longest block in the last 3 seconds. It is only a reading; the knob does nothing. It is named `2 CORES` while the FM-1's second core runs and `1 CORE` when it does not. If it ends in `%!`, for example `83/96%!`, the music came close to what the FM-1 can compute, and it has gone lighter (see below).
 - MODE (default PSY): PSY or CHILL, the eight psytrance worlds or the nine psy-chill ones (see 9.1). Turned, the music
   goes from the next bar to the world you last played in that mode (at first COLD SIGNAL or MOSS TEMPLE), TEMPO goes back
-  to 0 and the bass's shape to AUTO. SAVE keeps the mode.
+  to 0 and the bass's shape to AUTO. The screen turns at once: light in CHILL, dark in PSY. SAVE keeps the mode.
 
 The second core renders ATMOS a block ahead, with no delay, and EVENTS a block behind (the one-shot sounds the generator throws, and the keys' throws too), about 5.8 ms later than on one core. If the second core cannot run, it is given up and everything runs on the first.
 
@@ -821,6 +821,10 @@ and fine, and three for psy-chill (see 9.1).
 Turn MODE on GLOBAL to CHILL and the FM-1 plays psy-chill: nine worlds of their own, from 76 to 116 BPM, slower and
 rounder, the bass often in half time or dub. PRESETS then goes round these nine only, slowest to fastest; turn MODE back
 to PSY for the eight above. SAVE keeps the mode.
+
+In CHILL the screen is light: a warm white, dark text, and the parts' colours deepened so that every word reads (at least
+4.5:1 against the white, the marks at least 3:1). Each THEME has its light colours. The rare system screens (starting,
+updating, a crash) stay black.
 
 | World | Tempo | Root | Break | Character |
 | --- | --- | --- | --- | --- |

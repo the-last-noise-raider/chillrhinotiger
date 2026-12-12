@@ -1,0 +1,36 @@
+# The screen's scheme: dark in PSY, light in CHILL (MODE, GLOBAL's K4), at once; each THEME its light colours too, the
+# text on them legible (contrast to the ground x10: text 4.5:1, marks 3:1, the least over the themes' steps and hues)
+wait 2400
+expect mode 0
+expect scheme 0
+tap GLO
+wait 40
+expect page 16
+turn K4 1
+wait 100
+expect mode 1
+expect scheme 1
+expect contrast_text >44
+expect contrast_gfx >29
+turn K2 1
+wait 100
+expect contrast_text >44
+expect contrast_gfx >29
+turn K2 1
+wait 100
+expect contrast_text >44
+expect contrast_gfx >29
+turn K2 1
+wait 100
+expect contrast_text >44
+expect contrast_gfx >29
+turn K2 1
+wait 100
+expect contrast_text >44
+expect contrast_gfx >29
+turn K2 -4
+wait 100
+turn K4 -1
+wait 100
+expect mode 0
+expect scheme 0

@@ -1,0 +1,192 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# CHILL's light scheme, every screen, for a look (build/host/light-*.png): ./test.sh scheme-shots
+# (screens.txt's walk, in CHILL: saved, so the boot's logo is light too)
+wait 2400   # the logo (face, characters, all): silent, the play begins as it goes
+jack in
+tap GLO
+wait 40
+turn K4 1
+wait 100
+tap SAVE
+wait 300
+tap HOME
+wait 40
+# the boot, again: the logo whole, then gone
+reboot
+wait 1900
+shot light-logo.png
+expect scheme 1
+wait 800
+# the groove, a while in (the parts come in over the first bars)
+wait 38000
+shot light-playing.png
+expect page 0
+# the pages, in the panel's order
+tap HOME
+wait 40
+expect page 1
+wait 600
+shot light-groove.png
+tap HOME
+wait 40
+expect page 0
+wait 300
+shot light-main.png
+# ALGORITHM on MAIN: the kit, from the next bar (what it changed, named over the header)
+turn ALGO 1
+wait 1100
+shot light-kit.png
+wait 800
+tap SEQ
+wait 40
+expect page 2
+wait 600
+shot light-phase.png
+tap SEQ
+wait 40
+expect page 3
+wait 600
+shot light-buildpage.png
+tap SEQ
+wait 40
+expect page 4
+wait 600
+shot light-auto.png
+tap SEL
+wait 40
+expect page 5
+wait 600
+shot light-kick.png
+tap SEL
+wait 40
+expect page 6
+wait 600
+shot light-bass.png
+tap ENV
+wait 40
+expect page 7
+wait 600
+shot light-perc.png
+tap ENV
+wait 40
+expect page 8
+wait 600
+shot light-events.png
+tap ENV
+wait 40
+expect page 9
+wait 600
+shot light-atmos.png
+tap LFO
+wait 40
+expect page 10
+wait 600
+shot light-line.png
+tap LFO
+wait 40
+expect page 11
+wait 600
+shot light-line-seq.png
+tap LFO
+wait 40
+expect page 12
+wait 600
+shot light-line-2.png
+tap LFO
+wait 40
+expect page 13
+wait 600
+shot light-line-2-sound.png
+tap EDIT
+wait 40
+expect page 14
+turn K1 2
+wait 600
+shot light-mix.png
+tap FX
+wait 40
+expect page 15
+wait 600
+shot light-echo.png
+tap GLO
+wait 40
+expect page 16
+turn K1 1
+wait 600
+shot light-global.png
+# THEME, one by one, and back to NEON
+turn K2 1
+wait 400
+shot light-theme-acid.png
+turn K2 1
+wait 400
+shot light-theme-infra.png
+turn K2 1
+wait 400
+shot light-theme-ice.png
+turn K2 1
+wait 400
+shot light-theme-mono.png
+turn K2 -4
+wait 400
+shot light-theme-neon.png
+turn K1 -1
+# a key throws an event; a black key held, a rhythm for the white keys
+wait 1500
+tap HOME
+wait 40
+tapkey w7
+wait 120
+shot light-thrown.png
+wait 1500
+key b6 down 90
+key w5 down 90
+wait 700
+shot light-rhythm.png
+key w5 up
+key b6 up
+wait 400
+# REC: the keys' two bars (tapped: from the next bar)
+tap REC
+wait 1650
+tapkey w3
+wait 300
+shot light-rec.png
+wait 3300
+# a world, and back
+turn PRESET 1
+wait 150
+turn PRESET -1
+wait 3000
+# the sections: a break (SAVE), a build (ARP), the drop
+tap SEQ
+wait 40
+tap SAVE
+wait 150
+shot light-break-cued.png
+wait 3300
+shot light-break.png
+tap SEQ
+wait 40
+tap ARP
+wait 3600
+expect page 3
+shot light-build.png
+wait 7000
+# the performance on ECHO: sixteen effects, six parts
+tap FX
+wait 40
+key w2 down 90
+key w8 down 90
+key w9 down 90
+wait 300
+shot light-fx-held.png
+key w2 up
+key w8 up
+key w9 up
+tapkey b0
+tapkey b5
+wait 400
+shot light-fx-muted.png
+tapkey b10
+wait 100
