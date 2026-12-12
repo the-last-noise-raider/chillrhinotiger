@@ -2,7 +2,18 @@
 # Copyright (C) 2026 Franz Hörler
 # The kick's length changes with the shape (K-B-B-B's short, HALF's and DUB's up to the bass): set as it strikes,
 # never while it sounds (its envelope would jump: a click). MOSS TEMPLE, the shapes held in turn, two bars each.
-wait 2400   # the logo (face, characters, all): silent, the play begins as it goes
+# (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
+# play began, the logo's end)   (was: the logo (face, characters, all): silent, the play begins as it goes)
+tap GLO
+wait 30
+turn K4 -1
+wait 30
+tap SAVE
+wait 30
+tap HOME
+wait 1988
+press PLAY
+release PLAY
 tap GLO
 wait 30
 turn K4 1                   # CHILL: MOSS TEMPLE

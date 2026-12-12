@@ -27,6 +27,7 @@ const char *ps_world_name(int w);
 void ps_init(void);
 void ps_world(int w);                  /* from the next bar */
 void ps_play(int on);
+void ps_play_now(int on);              /* playing or resting at once: only while it does not render (the boot) */
 void ps_restart(void);                 /* from the top now (a MIDI start while playing) */
 void ps_ext_bpm(float bpm);            /* a MIDI clock's tempo over the world's (0: none) */
 int ps_playing(void);

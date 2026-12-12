@@ -1,7 +1,19 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
 # AUTO PLAY's last break (set 7, 30 minutes): the DUB its groove ends with goes on two bars into it, then nothing
-wait 3000   # the logo, then the play
+# (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
+# play began, the logo's end)   (was: the logo, then the play)
+tap GLO
+wait 30
+turn K4 -1
+wait 30
+tap SAVE
+wait 30
+tap HOME
+wait 1988
+press PLAY
+release PLAY
+wait 598
 tap PLAY
 wait 200
 tap SEQ

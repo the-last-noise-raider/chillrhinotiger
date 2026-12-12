@@ -16,7 +16,10 @@ reboot
 wait 1900
 shot light-logo.png
 expect scheme 1
-wait 800
+wait 498
+press PLAY
+release PLAY
+wait 300
 # the groove, a while in (the parts come in over the first bars)
 wait 38000
 shot light-playing.png

@@ -4,7 +4,18 @@
 # FILL, ANSWER 1/2, ANSWER 1, ANSWER 2, ANSWER 4, CANON), K2 its level, K3 its octave, K4 its density; ALGORITHM its type (A's
 # FM voice: SAME, A's type, or one of the line's).
 # COLD SIGNAL, 152: a bar is 1.58 s; the line comes in after the intro's 16 bars.
-wait 2400   # the logo
+# (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
+# play began, the logo's end)   (was: the logo)
+tap GLO
+wait 30
+turn K4 -1
+wait 30
+tap SAVE
+wait 30
+tap HOME
+wait 1988
+press PLAY
+release PLAY
 listen
 wait 600
 expect playing 1

@@ -2,7 +2,18 @@
 # Copyright (C) 2026 hacha
 # The BUILD page's K3 (LENGTH) at its lowest, 2 bars: a break cued with SAVE, ARP for its build, which lasts 2 bars (not
 # the 4 of sections.txt), then the drop. COLD SIGNAL, 152: a bar is about 1.58 s.
-wait 2400   # the logo (face, characters, all): silent, the play begins as it goes
+# (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
+# play began, the logo's end)   (was: the logo (face, characters, all): silent, the play begins as it goes)
+tap GLO
+wait 30
+turn K4 -1
+wait 30
+tap SAVE
+wait 30
+tap HOME
+wait 1988
+press PLAY
+release PLAY
 jack in
 wait 1500
 tap SEQ

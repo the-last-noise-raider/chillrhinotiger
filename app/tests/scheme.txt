@@ -1,6 +1,17 @@
 # The screen's scheme: dark in PSY, light in CHILL (MODE, GLOBAL's K4), at once; each THEME its light colours too, the
 # text on them legible (contrast to the ground x10: text 4.5:1, marks 3:1, the least over the themes' steps and hues)
-wait 2400
+# (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
+# play began, the logo's end)
+tap GLO
+wait 30
+turn K4 -1
+wait 30
+tap SAVE
+wait 30
+tap HOME
+wait 1988
+press PLAY
+release PLAY
 expect mode 0
 expect scheme 0
 tap GLO

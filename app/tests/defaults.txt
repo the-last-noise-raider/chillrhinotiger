@@ -2,7 +2,18 @@
 # Copyright (C) 2026 hacha
 # SAVE held 1.5 s on GLOBAL: every knob of every page back where it began (the world's own sound), not kept until SAVE
 # (SAVE lit); the world stays. Tapped there it saves, as before.
-wait 2400   # the logo (face, characters, all): silent, the play begins as it goes
+# (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
+# play began, the logo's end)   (was: the logo (face, characters, all): silent, the play begins as it goes)
+tap GLO
+wait 30
+turn K4 -1
+wait 30
+tap SAVE
+wait 30
+tap HOME
+wait 1988
+press PLAY
+release PLAY
 listen
 jack in
 wait 600

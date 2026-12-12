@@ -1,0 +1,48 @@
+# ChillRhinoTiger's boot: in CHILL (MOSS TEMPLE), the screen light, and paused; PLAY (in the logo too) or MIDI's start
+# plays. A saved mode is kept: a saved PSY boots PSY, dark, paused too
+wait 600
+expect held 1
+expect mode 1
+expect world 8
+expect scheme 1
+wait 1900
+expect held 0
+expect playing 0
+expect page 0
+tap PLAY
+wait 100
+expect playing 1
+tap PLAY
+wait 100
+expect playing 0
+# PLAY while the logo is up: it plays at once
+reboot
+wait 600
+tap PLAY
+wait 100
+expect playing 1
+wait 2000
+expect playing 1
+# MIDI's start after the logo; its stop
+reboot
+wait 2500
+expect playing 0
+midi FA
+wait 100
+expect playing 1
+midi FC
+wait 100
+expect playing 0
+# a saved PSY
+tap GLO
+wait 30
+turn K4 -1
+wait 100
+tap SAVE
+wait 300
+reboot
+wait 2500
+expect mode 0
+expect scheme 0
+expect world 2
+expect playing 0

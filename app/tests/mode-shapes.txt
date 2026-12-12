@@ -3,7 +3,18 @@
 # MODE turned: a phrase's shape from the other mode's worlds is gone as the new world begins. MOSS TEMPLE's first
 # phrase plays DUB; turned to PSY in its first bar, COLD SIGNAL's next bar plays the roll, not DUB. A GALLOP held in
 # COLD SIGNAL, MODE turned to CHILL (the shape back to AUTO): MOSS TEMPLE's first bar plays its own DUB, not a gallop.
-wait 2400   # the logo (face, characters, all): silent, the play begins as it goes
+# (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
+# play began, the logo's end)   (was: the logo (face, characters, all): silent, the play begins as it goes)
+tap GLO
+wait 30
+turn K4 -1
+wait 30
+tap SAVE
+wait 30
+tap HOME
+wait 1988
+press PLAY
+release PLAY
 tap GLO
 wait 30
 turn K4 1                   # CHILL: MOSS TEMPLE from the next bar

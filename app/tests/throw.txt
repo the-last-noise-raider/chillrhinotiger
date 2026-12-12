@@ -1,6 +1,17 @@
 # The keys throw events: each white key its own sound (thrown_type 6 + the white key's index); a black key held is a
 # rhythm the white keys held with it throw on. Recorded (build/host/throw-*.wav) to listen to.
-wait 2400   # the logo (face, characters, all): silent, the play begins as it goes
+# (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
+# play began, the logo's end)   (was: the logo (face, characters, all): silent, the play begins as it goes)
+tap GLO
+wait 30
+turn K4 -1
+wait 30
+tap SAVE
+wait 30
+tap HOME
+wait 1988
+press PLAY
+release PLAY
 jack in
 listen
 wav throw-cold-signal.wav

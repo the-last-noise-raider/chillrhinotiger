@@ -4,7 +4,18 @@
 # the riff only), K2 SWAP (how often a phrase turns to the other), K3 DENSITY and K4 MUTATE (the line's and the riff's,
 # less or more: 50 as theirs).
 # COLD SIGNAL, 152: a bar is 1.58 s, a phrase (8 bars) 12.6 s; the line comes in after the intro's 16 bars.
-wait 2400   # the logo
+# (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
+# play began, the logo's end)   (was: the logo)
+tap GLO
+wait 30
+turn K4 -1
+wait 30
+tap SAVE
+wait 30
+tap HOME
+wait 1988
+press PLAY
+release PLAY
 listen
 wait 600
 expect playing 1

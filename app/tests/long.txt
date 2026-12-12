@@ -3,7 +3,18 @@
 # LONG (the black key F#5, b10, at the right end): held, a white key pressed sounds once, on the next sixteenth, drawn out (five times as
 # long, 1.2 to 2.5 s) and to its end; held, not again; another white key cuts it. Recorded (build/host/long.wav) to
 # listen to: DIVE, SIREN, LASER and BELL drawn out, then the same short.
-wait 2400   # the logo
+# (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
+# play began, the logo's end)   (was: the logo)
+tap GLO
+wait 30
+turn K4 -1
+wait 30
+tap SAVE
+wait 30
+tap HOME
+wait 1988
+press PLAY
+release PLAY
 jack in
 wav long.wav
 wait 6000

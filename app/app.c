@@ -127,7 +127,8 @@ static float gain_now;                   /* glides to MASTER: no step at a block
 static volatile float au_fade = 1.0f;    /* AUTO PLAY's set ending (auto.h) */
 
 static volatile uint8_t boot_hold;       /* at boot, till the logo goes (or PLAY or MIDI's start, stop or continue):
-                                         * the engine held, silent, so the play begins whole as the logo leaves */
+                                         * the engine held, silent; it rests after (ChillRhinoTiger starts paused:
+                                         * PLAY or MIDI's start plays) */
 static volatile uint32_t cpu_peak;       /* the render's longest block these 3 seconds so far, % of its time */
 static uint32_t cpu_peak_shown, cpu_peak_at;   /* (the last 3 seconds', shown; when they began) */
 static volatile uint32_t shed_n;         /* how often it went lighter since the start */
@@ -171,9 +172,9 @@ static void settings_defaults(void)
 {
     int p;
     set.magic = SET_MAGIC;
-    set.world = 2;                       /* COLD SIGNAL */
+    set.world = PS_WORLD_CHILL0;         /* MOSS TEMPLE: ChillRhinoTiger starts in CHILL (RhinoTiger's: COLD SIGNAL, PSY) */
     set.lights = 1;
-    set.flags = 0;
+    set.flags = SET_CHILL;
     set.theme = 0;                       /* NEON */
     for (p = 0; p < P_NPARAMS; p++)
         set.par[p] = ps_param(p)->def;
@@ -242,8 +243,10 @@ void app_init(void)
     else if (ps_world_is_chill(set.world) != mode_chill())   /* (a world not the mode's: the mode's first) */
         set.world = last_world[mode_chill()];
     last_world[mode_chill()] = set.world;
-    settings_apply();
     boot_hold = 1;                           /* (the boot's waits and the logo in silence: app_frame lets it go) */
+    settings_apply();
+    ps_play_now(0);                          /* paused from the first (a MODE turned in the logo: at once): PLAY, or
+                                              * MIDI's start, plays */
 }
 
 /* ------------------------------------------------------------------ pages --- */
@@ -1129,6 +1132,7 @@ static void input(void)
     }
     if ((down & 1u << B_PLAY) && boot_hold) {   /* the logo still up: PLAY begins it now */
         boot_hold = 0;
+        ps_play(1);
         app_say("PLAYING", "");
     } else if (down & 1u << B_PLAY) {
         ps_play(!ps_playing());
@@ -2108,7 +2112,7 @@ void app_frame(void)
             return;
         }
         ui.logo_until = 0;
-        boot_hold = 0;                       /* the logo whole and gone: the play begins */
+        boot_hold = 0;                       /* the logo whole and gone: resting, PLAY to play */
         lcd_fill(0, 0, 240, 240, C_BG);
         ui.redraw = 1;
     }

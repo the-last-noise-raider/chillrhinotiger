@@ -50,12 +50,12 @@ download M-VAVE's own firmware (FM-1.fwsc), choose it there and press the button
 
 ## 2. Starting up
 
-Switch the FM-1 on and the logo shows. When it goes, the music starts by itself, with the settings you saved (see 10.
-Saving).
+Switch the FM-1 on and the logo shows. When it goes, the FM-1 waits, paused, with the settings you saved (see 10.
+Saving); at first in CHILL, in MOSS TEMPLE, with the light screen (see 9.1). Press PLAY to start (or send MIDI start).
 
-![The logo: a rhino-tiger face in rings of colour, 犀 above 虎 in rainbow colours, and a band across the middle with RHINOTIGER](img/screen-logo.png "The logo")
+![The logo: a rhino-tiger face in rings of colour, 犀 above 虎 in rainbow colours, and a band across the middle with CHILL RHINOTIGER](img/screen-logo.png "The logo")
 
-To start without waiting, press PLAY while the logo is up.
+PLAY while the logo is up starts the music at once.
 
 The music starts sparse, and the parts come in one by one until it is all there.
 
@@ -621,7 +621,7 @@ The settings for the screen and the buttons, and the page to save from (see 10. 
 - LIGHTS (default LOW): the glow of the buttons: OFF, LOW or HIGH.
 - THEME (default NEON): the colours of the screen and how they move. In CHILL each theme has its light colours.
 - 2 CORES (or 1 CORE): how much of its time the audio is using, as `now/peak%`: the load now, and the longest block in the last 3 seconds. It is only a reading; the knob does nothing. It is named `2 CORES` while the FM-1's second core runs and `1 CORE` when it does not. If it ends in `%!`, for example `83/96%!`, the music came close to what the FM-1 can compute, and it has gone lighter (see below).
-- MODE (default PSY): PSY or CHILL, the eight psytrance worlds or the nine psy-chill ones (see 9.1). Turned, the music
+- MODE (default CHILL): PSY or CHILL, the eight psytrance worlds or the nine psy-chill ones (see 9.1). Turned, the music
   goes from the next bar to the world you last played in that mode (at first COLD SIGNAL or MOSS TEMPLE), TEMPO goes back
   to 0 and the bass's shape to AUTO. The screen turns at once: light in CHILL, dark in PSY. SAVE keeps the mode.
 
@@ -890,7 +890,7 @@ recorder.
 
 ## 13. Troubleshooting
 
-If you hear nothing, check that PLAY is lit and that MASTER is up. The logo is silent while it shows. A part may be muted
+If you hear nothing, check that PLAY is lit (the FM-1 starts paused: press PLAY) and that MASTER is up. The logo is silent while it shows. A part may be muted
 (see 7. The performance). A break takes the kick, the bass and the percussion away for a while (see 8. Sections).
 
 If the colours seem lost, check THEME on GLOBAL: MONO has no colour.

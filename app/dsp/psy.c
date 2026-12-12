@@ -1167,6 +1167,7 @@ void ps_init(void)
 
 void ps_world(int w) { want_world = (int)((unsigned)w % PS_NWORLD); }
 void ps_play(int on) { want_play = on != 0; }
+void ps_play_now(int on) { want_play = playing = on != 0; }   /* (the engine not rendering: the boot) */
 void ps_restart(void) { restart_n++; }
 void ps_ext_bpm(float bpm) { ext_bpm = bpm; }
 int ps_playing(void) { return playing; }

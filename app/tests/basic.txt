@@ -4,7 +4,16 @@
 # It plays as the boot's logo goes (silent till then), on MAIN. Buttons: HOME (MAIN, GROOVE), SEQ (BREAK, BUILD, AUTO), SEL (KICK, BASS), ENV (PERC), LFO (LINE, LINE SEQ, LINE 2, LINE 2 SOUND),
 # EDIT (MIX), FX (ECHO), GLO (GLOBAL); ENV also reaches EVENTS and ATMOS; SELECT steps through the pages in that order.
 # the logo (the face, the characters on it, the band: 0.5 s, 0.5 s, 1.4 s), silent, the engine held
-wait 600
+# (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's play
+# began, the logo's end)
+tap GLO
+wait 30
+turn K4 -1
+wait 30
+tap SAVE
+wait 30
+tap HOME
+wait 190
 expect held 1
 expect page 0
 expect world 2
@@ -12,8 +21,11 @@ expect bpm 152
 shot logo.png
 expect logo_chill 1         # the band: CHILL RHINOTIGER, inside the screen's width
 expect logo_name_w <233
-# as it goes, the play begins
-wait 1810
+# as it goes (PLAY a moment before), the play begins
+wait 1798
+press PLAY
+release PLAY
+wait 8
 expect held 0
 expect playing 1
 wait 700

@@ -5,12 +5,25 @@
 #   app/build/host/chillrhinotiger_host app/tests/screens.txt app/docs/img
 wait 2400   # the logo (face, characters, all): silent, the play begins as it goes
 jack in
+# (ChillRhinoTiger boots in CHILL, paused: PSY saved, the reboot's PSY; PLAY as the logo goes, where RhinoTiger's play
+# began)
+tap GLO
+wait 30
+turn K4 -1
+wait 30
+tap SAVE
+wait 30
+tap HOME
+wait 30
 # the boot, again: the logo whole, then gone
 reboot
 wait 1900
 shot screen-logo.png
 expect held 1
-wait 800
+wait 498
+press PLAY
+release PLAY
+wait 300
 expect held 0
 # the groove, a while in (the parts come in over the first bars)
 wait 38000

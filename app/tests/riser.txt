@@ -5,7 +5,18 @@
 # gone on it; DOWN is drawn out (1.5 to 2.5 s) and sinks. Recorded (build/host/riser.wav) to listen to: SIREN, DIVE,
 # BELL risen; DIVE, SIREN, BELL sunk.
 # COLD SIGNAL, 152: a beat is 0.39 s, a bar 1.58 s; a riser 0.8 to 2.4 s.
-wait 2400   # the logo
+# (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
+# play began, the logo's end)   (was: the logo)
+tap GLO
+wait 30
+turn K4 -1
+wait 30
+tap SAVE
+wait 30
+tap HOME
+wait 1988
+press PLAY
+release PLAY
 jack in
 wav riser.wav
 wait 6000
