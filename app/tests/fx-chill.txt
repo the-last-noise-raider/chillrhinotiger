@@ -105,3 +105,19 @@ wait 800
 expect fx_slice 8
 key w3 up
 wait 300
+# a recording of 3/16 (CHILL again; at the end, so the timings above stay)
+tap GLO
+wait 40
+turn K4 1
+wait 4000
+expect fx_chill 1
+tap FX
+wait 40
+peakreset
+wav fx-chill-3-16.wav
+key w3 down 90
+wait 4000
+key w3 up
+wait 1000
+wavstop
+expect peak_db_max <0
