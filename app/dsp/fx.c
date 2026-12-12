@@ -165,7 +165,8 @@ static void fx_sixteenth(int beat)     /* a sixteenth begins (beat: a beat too):
 {
     fx.six_el = 0.0f;
     if (fx.buf_want >= 0) {            /* a key's */
-        if ((fx.buf_want != fx.cur.id || !fx.buf_on) && (beat || fx.buf_want > FX_R4T))
+        if ((fx.buf_want != fx.cur.id || !fx.buf_on) &&
+            (beat || (fx.buf_want > FX_R4T && !(chill_on && fx.buf_want == FX_STAIRS))))   /* (CHILL's SLOW: a beat's) */
             fx_start(fx.buf_want, 0.0f);
     } else if (fx.auto_buf) {          /* a build's ending's (TAPE, REVERSE): from where it begins, on */
         if (fx.cur.id != (int)fx.auto_buf || !fx.buf_on)
@@ -184,8 +185,8 @@ static float fx_slice_ticks(const bufv_t *v)   /* a repeat's slice (STAIRS's six
 {
     static const float SLICE[4] = {24.0f, 16.0f, 12.0f, 8.0f};
     int id = v->id;
-    return id == FX_R8T && chill_on ? 18.0f : id <= FX_R8T && id >= 0 ? SLICE[id] : id == FX_STAIRS ? 6.0f
-         : id == FX_AUTO ? v->slice : 0.0f;
+    return id == FX_R8T && chill_on ? 18.0f : id <= FX_R8T && id >= 0 ? SLICE[id]
+         : id == FX_STAIRS ? (chill_on ? (float)PS_TPB : 6.0f) : id == FX_AUTO ? v->slice : 0.0f;   /* (SLOW: its loop) */
 }
 
 /* a buffer's effect, a frame: its read into l and r; *hold set when it replays what the buffer took */
@@ -198,6 +199,16 @@ static void fx_buffer(bufv_t *v, float tick_len, float *l, float *r, int *hold)
         len = fm_minf(tick_len * fx_slice_ticks(v), (float)(CAP_N - 256u));
         u = v->el - len * fm_floorf(v->el / len);
         w = fm_minf(u, len - u);       /* the slice's edges, softened */
+        if (id == FX_STAIRS && chill_on) {   /* CHILL's SLOW: half a beat read at half the speed, a beat, round
+                                        * again; the first time through as it is written (the read behind it) */
+            p = base + 0.5f * u;
+            w = fm_clampf(w / 64.0f, 0.0f, 1.0f);
+            *hold = v->el + 1.0f >= 0.5f * len;   /* (half a beat taken: kept) */
+            v->el += 1.0f;
+            *l = cap_read(0, p) * w;
+            *r = cap_read(1, p) * w;
+            return;
+        }
         if (id == FX_STAIRS) {         /* each time round a minor third higher, up to two octaves */
             int k = (int)(v->el / len);
             float q = u * fm_exp2f((float)(k > 8 ? 8 : k) * 3.0f / 12.0f);

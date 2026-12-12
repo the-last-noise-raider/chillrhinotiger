@@ -885,6 +885,18 @@ const char *ps_fx_name(int id) { return (want_chill ? FX_NAME_CHILL : FX_NAME)[(
 int ps_fx_chill(void) { return chill_on; }   /* (the host's checks) CHILL's effects in the render */
 int ps_fx_pan(void) { return (int)(fx.pan_p * 100.0f); }   /* (so too) PAN: where it stands, -80 .. 80 */
 int ps_fx_phaser(void) { return fx.ph_g > 0.5f; }         /* (so too) PHASER heard */
+int ps_fx_cur(void) { return fx.buf_on ? fx.cur.id : -1; }   /* (so too) the buffer's effect playing (-1 none) */
+int ps_fx_rate(void)                   /* (so too) its read's speed, x100 (SLOW 50; TAPE slowing) */
+{
+    if (!fx.buf_on || fx.cur.id < 0)
+        return 0;
+    if (fx.cur.id == FX_STAIRS && chill_on)
+        return 50;
+    if (fx.cur.id == FX_TAPE)
+        return (int)(100.0f * fm_maxf(0.0f, 1.0f - fx.cur.el / (s.tick_len * (float)(2u * PS_TPB))));
+    return 100;
+}
+int ps_beat_tick(void) { return (int)(ps_ui.tick % PS_TPB); }   /* (so too) the tick in the beat */
 int ps_fx_slice(void) { return fx.cur.id >= 0 ? (int)fx_slice_ticks(&fx.cur) : 0; }   /* (so too) the repeat's, ticks */
 void ps_mute(int part) { cmd_post((uint32_t)CMD_MUTE << 16 | (uint32_t)(part & 7)); }
 void ps_out(int part, int on) { cmd_post((uint32_t)CMD_OUT << 16 | (uint32_t)(part & 7) | (uint32_t)(on != 0) << 5); }

@@ -42,6 +42,25 @@ wait 600
 wavstop
 expect phaser_on 0
 expect peak_db_max <0
+# SLOW (STAIRS's key): pressed in the middle of a beat, it waits for the next beat (a sixteenth's effect would have
+# begun by then), then half a beat at half the speed, an octave down, a beat round and round
+wait 225
+expect beat_tick >8
+expect beat_tick <14
+peakreset
+wav fx-chill-slow.wav
+key w14 down 90
+wait 250
+expect fx_cur -1
+wait 200
+expect fx_cur 14
+expect fx_rate 50
+wait 4000
+key w14 up
+wait 500
+wavstop
+expect fx_cur -1
+expect peak_db_max <0
 # MODE turned with a key held: let go
 key w1 down 90
 wait 300

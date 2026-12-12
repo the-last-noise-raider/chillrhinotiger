@@ -225,7 +225,10 @@ void ps_fx(int id, int on);
 const char *ps_fx_name(int id);         /* (the mode's: CHILL its own five) */
 int ps_fx_chill(void);
 int ps_fx_pan(void);                    /* (the host's checks) PAN: where it stands, x100 (-80 left .. 80 right) */
-int ps_fx_phaser(void);                 /* (so too) PHASER heard */                  /* (the host's checks) CHILL's effects in the render */
+int ps_fx_phaser(void);                 /* (so too) PHASER heard */
+int ps_fx_cur(void);                    /* (so too) the buffer's effect playing (-1 none) */
+int ps_fx_rate(void);                   /* (so too) its read's speed, x100 */
+int ps_beat_tick(void);                 /* (so too) the tick in the beat (0 .. PS_TPB-1) */                  /* (the host's checks) CHILL's effects in the render */
 int ps_fx_slice(void);                  /* (so too) the repeat playing, its slice in ticks (0: none) */
 enum { PART_KICK, PART_BASS, PART_PERC, PART_LINE, PART_EVENTS, PART_ATMOS, NPART };
 void ps_mute(int part);                /* muted, or back */

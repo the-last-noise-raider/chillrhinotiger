@@ -2290,6 +2290,12 @@ int app_expect(const char *what, int *got)
         *got = ps_fx_pan();
     else if (!strcmp(what, "phaser_on"))
         *got = ps_fx_phaser();
+    else if (!strcmp(what, "fx_cur"))
+        *got = ps_fx_cur();
+    else if (!strcmp(what, "fx_rate"))
+        *got = ps_fx_rate();
+    else if (!strcmp(what, "beat_tick"))
+        *got = ps_beat_tick();
     else if (!strcmp(what, "fx_slice"))
         *got = ps_fx_slice();
     else if (!strcmp(what, "echo_d"))
