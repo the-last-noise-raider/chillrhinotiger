@@ -335,7 +335,7 @@ typedef struct {
     volatile int8_t section;           /* SEC_* */
     volatile int8_t cued;              /* a cue waiting for the next bar: 0 none, else PS_CUE_* */
     volatile uint8_t sec_bar;          /* bars into the section (the groove: into its phrase, 0..7) */
-    volatile uint8_t sec_len;          /* a build's bars (else 0) */
+    volatile uint8_t sec_len;          /* a build's bars, an intro's (else 0) */
     volatile int8_t build_kind;        /* the build's kind, the latest's (PS_BUILD_*, 0 none yet) */
     volatile int8_t build_end;         /* its ending, the latest's (PS_END_*, 0 none yet) */
     volatile uint8_t drops;            /* drops so far (wraps) */

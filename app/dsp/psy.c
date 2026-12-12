@@ -1892,7 +1892,7 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
     }
     ps_ui.section = (int8_t)s.sec;
     ps_ui.sec_bar = (uint8_t)(groove ? rb % 8u : s.sec_bar);
-    ps_ui.sec_len = (uint8_t)(s.sec == SEC_BUILD ? s.sec_len : 0u);
+    ps_ui.sec_len = (uint8_t)(s.sec == SEC_BUILD || s.intro ? s.sec_len : 0u);   /* (a break's: open, 0) */
     ps_ui.drops = s.drops;
     ps_ui.cued = (int8_t)(drop_n != s.drop_seen     ? PS_CUE_DROP
                           : build_n != s.build_seen ? PS_CUE_BUILD

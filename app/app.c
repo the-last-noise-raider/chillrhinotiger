@@ -385,6 +385,8 @@ static struct {
     uint8_t lfo_wait;                    /* LFO down on a LINE page, neither yet */
     uint32_t save_at;                    /* SAVE pressed on GLOBAL at (tapped: saved; held: the knobs' defaults) */
     uint8_t save_wait;                   /* SAVE down on GLOBAL, neither yet */
+    uint32_t brk_at;                     /* SAVE's break cued at (again within 400 ms: the intro) */
+    uint8_t brk_armed;
     uint8_t kits_seen;                   /* the engine's kits as last said */
     float meter_s[NPART];                /* the mix's meters as drawn (falling back) */
     uint8_t msg_kit;                     /* the message a kit's: its words its parts' types, in their hues (the parts) */
@@ -527,7 +529,7 @@ static const char *knob_name(int page, int k)
         return k == 0 ? "LIGHTS" : k == 1 ? "THEME" : k == 2 ? (plat_cpu2_on() ? "2 CORES" : "1 CORE") : "MODE";   /* (one
                                                          * core: the second given up, or never started) */
     if (page == PG_BUILD)
-        return k == 0 ? "TYPE" : k == 1 ? "ENDING" : k == 2 ? "LENGTH" : "";
+        return k == 0 ? "TYPE" : k == 1 ? "ENDING" : k == 2 ? "LENGTH" : "VOICE";
     if (page == PG_AUTO)
         return k == 0 ? "AUTO PLAY" : k == 1 ? "MINUTES" : k == 2 ? "SEED" : "PERFORM";
     if (page == PG_MIX)
@@ -601,6 +603,13 @@ static void knob_value(int page, int k, char *t, int32_t *pos, int32_t *span)   
             *pos = mode_chill();
             *span = 1;
         }
+        return;
+    }
+    if (page == PG_BUILD && k == 3) {    /* an intro's voice: AUTO, or a clip of the bank by its name (none: NO VOICES) */
+        int n = vox_n(), v = ps_voice_pick_now();
+        str_put(t, 12, !n ? "NO VOICES" : v ? vox_name(v - 1) : "AUTO");
+        *pos = v;
+        *span = n > 0 ? n : 1;
         return;
     }
     if (page == PG_BUILD && k < 2) {     /* the builds' type, their ending (AUTO, or one held) */
@@ -853,6 +862,12 @@ static void mode_frame(void)             /* each frame: a MODE turned, once a wo
     }
 }
 
+static int save_lit_now(void)            /* SAVE's light: on GLOBAL, unsaved; elsewhere a break (an intro too) cued or on */
+{
+    return ui.page == PG_GLOBAL ? set_dirty
+         : ps_ui.section == SEC_BREAK || ps_ui.cued == PS_CUE_BREAK || ps_ui.cued == PS_CUE_INTRO;
+}
+
 static void knob_turn(int k, int32_t d)
 {
     int page = ui.page;
@@ -871,6 +886,15 @@ static void knob_turn(int k, int32_t d)
             theme_apply();
         } else
             mode_set(d > 0);
+    } else if (page == PG_BUILD && k == 3) {   /* VOICE: AUTO at the left, then the bank's clips (not kept; no bank: it
+                                          * stays, saying so) */
+        int32_t c = clamp(ps_voice_pick_now() + d, 0, vox_n());
+        if (vox_n() && c == ps_voice_pick_now())
+            return;
+        ps_voice_pick((int)c);
+        knob_value(page, k, t, &pos, &span);
+        app_say(knob_name(page, k), t);
+        return;
     } else if (page == PG_BUILD && k < 2) {   /* the builds' type (K1), their ending (K2): AUTO at the left */
         int32_t c;
         if (k == 0) {
@@ -1340,13 +1364,22 @@ static void input(void)
     if ((down & 1u << B_SAVE) && ui.page == PG_GLOBAL) {   /* GLOBAL: tapped, saved; held, the defaults */
         ui.save_at = plat_ms();
         ui.save_wait = 1;
-    } else if ((down & 1u << B_SAVE) && ps_playing()) {   /* SAVE elsewhere: down, a break */
+    } else if ((down & 1u << B_SAVE) && ps_playing()) {   /* SAVE elsewhere: down, a break; again within 400 ms, the
+                                          * intro (the break cued becomes it, or the one begun, in its first bar) */
         int sec = ps_section();
-        if (sec == SEC_MAIN) {
+        if (ui.brk_armed && plat_ms() - ui.brk_at < 400u) {
+            ui.brk_armed = 0;
+            ps_cue(PS_CUE_INTRO);
+            app_say("INTRO", sec == SEC_MAIN ? "NEXT BAR" : "NOW");
+        } else if (sec == SEC_MAIN) {
             ps_cue(PS_CUE_BREAK);
+            ui.brk_at = plat_ms();
+            ui.brk_armed = 1;
             app_say("BREAK", "NEXT BAR");
-        } else
+        } else {
+            ui.brk_armed = 0;
             app_say(sec == SEC_BREAK ? "IN A BREAK" : "BUILDING", "ARP: UP");
+        }
     }
     if (ui.save_wait && (btn & 1u << B_SAVE) && plat_ms() - ui.save_at >= 1500u) {
         ui.save_wait = 0;
@@ -1467,7 +1500,7 @@ static void input(void)
     ui.btn = btn;
     {   /* lit: the page's button, PLAY playing, SAVE unsaved; dim: the buttons that have a page or a use */
         uint32_t tick = ps_ui.tick, sec = (uint32_t)ps_ui.section;
-        int cued = ps_ui.cued, save_lit = ui.page == PG_GLOBAL ? set_dirty : sec == SEC_BREAK || cued == PS_CUE_BREAK,
+        int cued = ps_ui.cued, save_lit = save_lit_now(),
             arp_lit = cued == PS_CUE_BUILD || cued == PS_CUE_DROP ? 1
                       : sec == SEC_BUILD ? tick % PS_TPB < PS_TPB / 2u : 0;   /* a build: on the beats */
         uint32_t lit = btn | 1u << PAGE_BTN[ui.page] | (save_lit ? 1u << B_SAVE : 0u) | (arp_lit ? 1u << B_ARP : 0u) |
@@ -1982,19 +2015,20 @@ static void draw_lanes(uint32_t now)
             }
         }
     }
-    {   /* the phrase's eight bars; in a break, its bars (eight shown, then counting on); in a build, its bars */
-        int sec = ps_ui.section, sb = ps_ui.sec_bar, nb = sec == SEC_BUILD && ps_ui.sec_len ? ps_ui.sec_len : 8,
-            inph = sec == SEC_BREAK ? sb % 8 : sb;
+    {   /* the phrase's eight bars; in a break, its bars (eight shown, then counting on); in an intro and a build, theirs */
+        int sec = ps_ui.section, sb = ps_ui.sec_bar, nb = sec != SEC_MAIN && ps_ui.sec_len ? ps_ui.sec_len : 8,
+            inph = sec == SEC_BREAK && !ps_ui.sec_len ? sb % 8 : sb;
         static const char *const SEC_NAME[3] = {"PHRASE", "BREAK", "BUILD"};
-        cv_text(8, 112, &FONT_XS, SEC_NAME[clamp(sec, 0, 2)], sec == SEC_MAIN ? C_GRAY : C_FG);
+        cv_text(8, 112, &FONT_XS, sec == SEC_BREAK && ps_intro() ? "INTRO" : SEC_NAME[clamp(sec, 0, 2)],
+                sec == SEC_MAIN ? C_GRAY : C_FG);
         for (i = 0; i < nb; i++) {           /* a bar a hue round the circle; the one playing lit, the rest faint */
             int now_bar = i == inph && ps_playing();
             cv_rect(62 + i * (168 / nb), now_bar ? 114 : 116, 168 / nb - 4, now_bar ? 6 : 3,
                     mark_col(HUE_MAGENTA + hue.shift - i * HUE_FULL / nb, hue.sat, now_bar ? 255 : 70));
         }
         if (ps_ui.cued)                      /* a cue waiting for the next bar */
-            cv_text(8, 126, &FONT_XS, ps_ui.cued == PS_CUE_DROP ? "DROP >" : ps_ui.cued == PS_CUE_BUILD ? "BUILD >" : "BREAK >",
-                    C_FG);
+            cv_text(8, 126, &FONT_XS, ps_ui.cued == PS_CUE_DROP ? "DROP >" : ps_ui.cued == PS_CUE_BUILD ? "BUILD >"
+                                    : ps_ui.cued == PS_CUE_INTRO ? "INTRO >" : "BREAK >", C_FG);
         if (shed_now)                        /* lighter: the render near its time, some of the rest not heard (on one
                                               * core LINE 2 too) */
             cv_text(ps_ui.cued ? 62 : 8, 126, &FONT_XS, "LIGHTER", C_HI);
@@ -2689,6 +2723,8 @@ int app_expect(const char *what, int *got)
         *got = (int)(ps_ui.hits[HIT_BASS] - host_hit_mark[1]);
     else if (!strcmp(what, "perc_hits"))     /* the percussion's hits since "hits mark" */
         *got = (int)(ps_ui.hits[HIT_PERC] - host_hit_mark[2]);
+    else if (!strcmp(what, "save_lit"))      /* SAVE's light (as the lights take it) */
+        *got = save_lit_now();
     else if (!strcmp(what, "voice_on"))      /* a clip playing (its hall's tail not counted) */
         *got = ps_host_voice(0);
     else if (!strcmp(what, "voice_clip"))    /* which (1..; 0: none yet) */

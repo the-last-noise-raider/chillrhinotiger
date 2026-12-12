@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# An intro by hand: SAVE twice within 400 ms while playing (the first a break, as ever; the second makes it the
+# intro), in one bar or across its line (the second in the break's first bar: the intro from there); twice 600 ms
+# apart only a break. BUILD's K4 VOICE: AUTO, then the bank's clips by name (TONE A ..); without a bank NO VOICES,
+# not moving. MAIN names the section INTRO, the cue INTRO > (main-intro.png); SAVE lit while it is cued, as for a
+# break. (100 BPM: bar k from 2.4 (k + 1) s.)
+wait 2400
+tap PLAY
+listen
+wait 1000
+# 3.4 s, bar 0: twice 200 ms apart
+tap SAVE
+wait 200
+tap SAVE
+said INTRO
+expect intro 0
+expect save_lit 1
+wait 1300
+expect bar 1
+expect section 1
+expect intro 1
+wait 1200
+shot main-intro.png
+# back to the groove (bar 2, 7.2 s); twice 600 ms apart in it: a break only
+cue drop
+wait 1400
+expect bar 2
+expect section 0
+tap SAVE
+wait 600
+tap SAVE
+wait 1600
+expect bar 3
+expect section 1
+expect intro 0
+# the groove from bar 4 (12 s); across bar 5's line (14.4 s): the first 150 ms before it, the second 100 ms into it
+# (a tap: 80 ms)
+cue drop
+wait 4150
+expect bar 4
+expect section 0
+tap SAVE
+wait 170
+expect bar 5
+expect section 1
+expect intro 0
+tap SAVE
+wait 50
+expect intro 1
+said INTRO
+# BUILD's K4 VOICE: no bank, then the test bank's (loaded resting)
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+expect page 3
+turn K4 1
+said NO VOICES
+tap PLAY
+wait 100
+voices load app/tests/data/voices-test.bin
+expect vox_n 3
+turn K4 1
+said TONE A
+shot build-voice.png
+turn K4 1
+said TONE B
+turn K4 5
+said TONE C
+turn K4 -9
+said AUTO

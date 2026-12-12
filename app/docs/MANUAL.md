@@ -72,7 +72,7 @@ PLAY rests it. Press it again and it begins anew, sparse as before.
 3. **The beat lamp.** It blinks on the beat, and is white on the first beat of a bar.
 4. **The battery.** At the far right end. It stands upright and fills from the bottom: three cells when full, then two, then one cell in red, and last an empty red case, which means it is time to charge. While the FM-1 is powered over USB, the tip of the battery lights up and it shows three cells. The emulator on the website has no battery, so none is shown there, and the tempo and the lamp sit at the right end.
 5. **The lanes.** Five rows, KICK, BASS, PERC, EVENTS and LINE. Each shows the bar that is playing, one cell for every sixteenth: a taller block is a harder hit, a dot is a rest, and a white cell marks the sixteenth sounding now. The line draws its notes by height. The lane of the part whose page you are on is brightest; a muted part is dark.
-6. **The phrase.** Eight small bars, one for each bar of the phrase; the one playing is lit. In a break or a build it counts that section's bars instead (see 8. Sections), and when a section is cued, `BREAK >`, `BUILD >` or `DROP >` waits there until the next bar. While the music is lighter (see 5.17), `LIGHTER` shows at the bottom left under the lanes, to the right of that cue if there is one.
+6. **The phrase.** Eight small bars, one for each bar of the phrase; the one playing is lit. In a break, an intro or a build it counts that section's bars instead (see 8. Sections), and when a section is cued, `BREAK >`, `INTRO >`, `BUILD >` or `DROP >` waits there until the next bar. While the music is lighter (see 5.17), `LIGHTER` shows at the bottom left under the lanes, to the right of that cue if there is one.
 7. **The sound thrown.** The name of the one-shot sound you threw from the keys (see 6. The keys).
 8. **The left of the rule.** The name of what ALGORITHM has picked (see 4. Controls). Also what needs saying: `REC: NEXT BAR` while REC waits and `REC: BAR 1/4` while it takes (see 6. The keys), the minutes gone while AUTO PLAY is on (see 5.5), and `SAVE: KEEP IT` on GLOBAL when something is not saved.
 9. **The page.** The name of the page you are on, and a row of 17 small bars, one for each page, with the shown one lit.
@@ -128,7 +128,7 @@ Only LFO does one more thing. On LINE, LINE SEQ, LINE 2 and LINE 2 SOUND, hold i
 | 4 | ALGORITHM | Picks a type, for the page you are on (see below). |
 | 5 | OCT− · OCT+ | Move the octave of the keys' sounds, one octave at a time, from one down to two up (see 6. The keys). |
 | 7 | K1 to K4 | The four knobs of the page that is shown. Knobs with a wide range (0 to 100, and FEEDBACK) move one at a step when turned slowly, two at a step when turned faster, and four when faster still. |
-| 9 | SAVE | Calls a break (see 8. Sections). On GLOBAL only, it is the save button: tap to keep everything, hold for 1.5 seconds for the defaults (see 10. Saving). |
+| 9 | SAVE | Calls a break (see 8. Sections); tapped twice quickly, an intro (see 8.1). On GLOBAL only, it is the save button: tap to keep everything, hold for 1.5 seconds for the defaults (see 10. Saving). |
 | 10 | ARP | Calls a build, then the drop (see 8. Sections). |
 | 11 | PLAY | Plays, or rests. After a rest it begins again from the top. |
 | 12 | REC | Tap it and, from the next bar, what the keys throw is taken into a loop of up to four bars. Tap while it takes to end it there. Hold it and the loop is gone (see 6. The keys). |
@@ -228,9 +228,9 @@ Sections).
 
 ### 5.4 BUILD
 
-![The BUILD page: Type AUTO, Ending AUTO, Length 4](img/screen-buildpage.png "BUILD")
+![The BUILD page: Type AUTO, Ending AUTO, Length 4, Voice NO VOICES](img/screen-buildpage.png "BUILD")
 
-What kind of build comes, and how it ends. Every build has its riser.
+What kind of build comes, and how it ends; and the intros' voice. Every build has its riser.
 
 - TYPE (default AUTO): the kind of build. AUTO chooses one of the others each time, leaning on the world's habits and never the same
   one twice running.
@@ -238,6 +238,8 @@ What kind of build comes, and how it ends. Every build has its riser.
   each time, never the same one twice running.
 - LENGTH (default 4): how long a build usually lasts: 2, 4 or 8 bars. Now and then a build is one step longer, and more rarely one
   step shorter, both more often with DRIFT higher.
+- VOICE (AUTO): the clip an intro speaks: AUTO, or one of the voice bank's clips by its name. Not saved. Without a voice
+  bank it says `NO VOICES` and stays (see 8.1).
 
 While a build plays, the left of the rule says `NOW` and the type and ending it is playing, so you can tell what AUTO
 chose.
@@ -810,6 +812,7 @@ During AUTO PLAY the set calls them (see 5.5).
 
 - SAVE: a break, from the groove. In a break or a build it only says where you are. SAVE is lit while one is cued and
   while a break lasts. A break you call stays until you call the build.
+- SAVE twice within 0.4 seconds: an intro instead, a break gone deeper (see 8.1).
 - ARP tapped: a build, from the groove or a break. In a build, the drop, at the next bar. ARP is lit while the cue
   waits, and flashes on the beats through a build.
 - ARP held for half a second: the drop, at the next bar, from wherever you are.
@@ -819,6 +822,59 @@ During AUTO PLAY the set calls them (see 5.5).
 ![In the break: the lanes nearly bare, BREAK under them](img/screen-break.png "In the break")
 
 ![In a build, on the BUILD page: BUILD under the lanes, NOW FILTER PICKUP at the left of the rule: the type and the ending AUTO chose](img/screen-build.png "In a build")
+
+### 8.1 Intros and voices
+
+An intro is a break gone further down: the kick, the bass and the percussion are out as in any break, the events and
+the line nearly gone, and the atmosphere comes up by half again (over a bar, and back down over a bar after it). It
+lasts eight bars, then its build and the drop come on their own; ARP calls them sooner, as in a break.
+
+**Calling one.** While the music plays, tap SAVE twice within 0.4 seconds. The first tap calls a break, as ever; the
+second makes it an intro: `INTRO NEXT BAR`, and `INTRO >` under the phrase. If the bar line falls between your two taps,
+the break that has just begun becomes the intro (`INTRO NOW`). Under the lanes it says INTRO and counts its eight bars.
+SAVE is lit while it is cued and while it lasts.
+
+![An intro: the lanes nearly bare, INTRO under them and its eight bars](img/screen-intro.png "An intro")
+
+**The voice.** With a voice bank on the FM-1 (below), an intro speaks. From its second bar a clip plays, and a second
+one after it if two bars or more are left. Each clip gets one of six treatments, never the same one twice running:
+
+| Treatment | How it sounds |
+| --- | --- |
+| DEEP | A tone lower, a long hall; its last words thrown into the echo. |
+| RADIO | Through a narrow band at first, opening up as it goes, with a phaser; thrown into the echo. |
+| GHOST | Its first words backwards first, swelling in, then as spoken; a long hall, swaying left and right. |
+| OCTAVE | An octave below it as well, a hall, a phaser. |
+| STUTTER | Its first syllable three times; thrown into the echo, swaying. |
+| MELT | Lower still, the longest hall, a slow phaser. |
+
+The voice is evened out and sits about as loud as the intro's music. It follows ATMOS's LEVEL on MIX (see 5.15): turn
+that down and the voice goes down with the atmosphere. STOP, MODE, a new world and the defaults end it within 20 ms.
+
+**Which voice.** VOICE on BUILD (K4) picks it: AUTO, or one clip by its name, which then speaks in every intro. VOICE
+is not saved: after a restart it is AUTO again.
+
+**A voice bank.** The firmware has no voices of its own: you put your own recordings on it, and only ones you may use.
+You need Python 3 and the FM-1 on USB.
+
+1. Cut each clip as a 16-bit WAV file (any rate, mono or stereo: it is made mono at 12 kHz, its loudest point just
+   under full scale). A few seconds each; all of them together up to about 45 seconds, at most 32 clips.
+2. List them in a JSON file next to them:
+   ```json
+   [{"wav": "grids.wav", "name": "GRIDS", "group": 0, "tail_s": 1.8},
+    {"wav": "organ.wav", "name": "ORGAN", "group": 1, "tail_s": 2.5, "gain": 110}]
+   ```
+   `name`: up to 8 letters, shown on VOICE. `group` (0 to 7): the worlds it goes with. `tail_s`: where its last words
+   begin, in seconds (they are played alone when a clip comes back). `gain` (0 to 255, 128 if left out): louder or
+   softer.
+3. Build the bank: `python3 tools/voices.py build voices.json bank.bin`. It says how much of the room the bank takes;
+   `python3 tools/voices.py info bank.bin` lists what is in it.
+4. Stop the music, then send it: `python3 tools/voices.py push bank.bin`. The screen shows `VOICES` and how far it has
+   come, then how many clips it holds, for example `3 CLIPS`. While the music plays it refuses (`STOP FIRST`), and a
+   bank too big for the room is refused too (`TOO BIG`); in both cases the bank on it stays.
+
+If the transfer breaks off, the FM-1 has no voices (`NO VOICES`) until you send a bank again: the old one was erased
+first. A bank stays on the FM-1 when it is switched off.
 
 ---
 

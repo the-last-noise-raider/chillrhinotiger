@@ -207,3 +207,13 @@ shot screen-fx-muted.png
 tapkey b10
 wait 100
 expect muted 0
+# an intro (SAVE twice within 400 ms): INTRO under the lanes, its eight bars
+tap HOME
+wait 40
+expect page 0
+tap SAVE
+wait 150
+tap SAVE
+wait 3000
+expect intro 1
+shot screen-intro.png
