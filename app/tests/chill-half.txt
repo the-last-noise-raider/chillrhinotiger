@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# CHILL: HALF (ECHO's black key, b7) halves what plays. On a groove in half time or dub already, that groove goes over
+# two bars: HALF's the kick on each bar's 1 and the bass on 2, 3, 4; DUB's the kick on the 1 and the next bar's 2, the
+# bass on the 2, the 4 and the next bar's 3. On the roll it stays as it was (the kick on 1 and 3); in PSY too.
+# MOSS TEMPLE, 100: a bar 2.4 s, four bars 9.6 s. hits mark: kicks and basses counted from there
+wait 2400
+tap PLAY
+wait 30
+tap HOME
+wait 30
+expect page 1
+turn ALGO 4                 # HALF held
+wait 3000
+hits mark
+wait 9600
+expect kicks >6
+expect kicks <10
+expect basses >21
+expect basses <27
+tap FX
+wait 40
+key b7 down 90
+wait 2600
+hits mark
+wait 9600
+expect kicks >2
+expect kicks <6
+expect basses >9
+expect basses <15
+key b7 up
+tap HOME
+wait 30
+tap HOME
+wait 30
+expect page 1
+turn ALGO 1                 # DUB held
+wait 3000
+hits mark
+wait 9600
+expect kicks >6
+expect kicks <10
+expect basses >9
+expect basses <15
+tap FX
+wait 40
+key b7 down 90
+wait 2600
+hits mark
+wait 9600
+expect kicks >2
+expect kicks <6
+expect basses >3
+expect basses <9
+key b7 up
+tap HOME
+wait 30
+tap HOME
+wait 30
+turn ALGO -4                # K-B-B-B: HALF the key's as before, the kick on 1 and 3
+wait 3000
+tap FX
+wait 40
+key b7 down 90
+wait 2600
+hits mark
+wait 9600
+expect kicks >6
+expect kicks <10
+key b7 up

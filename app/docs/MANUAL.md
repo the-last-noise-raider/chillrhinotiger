@@ -775,7 +775,7 @@ names the rest.
 | 5 | ATMOS mute. |
 | 6 | LINE mute. |
 | 7 | FILL: the next beat is a fill, with the bass resting and a clap rolling up. |
-| 8 | HALF: while held, half time. The kick lands on 1 and 3, and the bass rolls in eighths. |
+| 8 | HALF: while held, half time. The kick lands on 1 and 3, and the bass rolls in eighths. In CHILL, on a groove in HALF or DUB already, that groove goes over two bars instead, at half the pace. |
 | 9 | GAP: the last beat to come in a bar is silent, all of it. Use it before a drop. |
 | 10 | KICK+BASS OUT: while held, the kick and the bass are out, as in a break. |
 | 11 | ALL: every muted part is back. |
@@ -859,7 +859,9 @@ updating, a crash) stay black.
 In CHILL, AUTO on GROOVE's ALGORITHM brings HALF and DUB as well as the roll (see 5.2), and a change of the kit's groove
 (MAIN's ALGORITHM, MORPH) moves between those three. The builds lean to FILTER, SINK, HALF, STAIRS and GATE. TEMPO goes
 down to 75 BPM here as everywhere. Its hands use CHILL's effects on the grid (see 7.): where in PSY they would hold 1/8T,
-STAIRS or WASH, here they hold 3/16, SLOW or PAN. With a white key held, the third black key throws on 5/16 (five
+STAIRS or WASH, here they hold 3/16, SLOW or PAN. HALF (the black key on ECHO, AUTO PLAY's hand, the build) halves what
+plays: on a groove in HALF or DUB already it stretches that groove over two bars (HALF's kick on each bar's 1 and the
+bass on 2, 3 and 4; DUB's kick on the 1 and the next bar's 2), the hats going on as they were. With a white key held, the third black key throws on 5/16 (five
 sixteenths apart) instead of 1/8T; the first one has 3/16 already.
 
 On the ECHO page five keys play CHILL's own effects (see 7.), and the echo is kept at half the rate, so it goes longer:

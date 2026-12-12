@@ -664,6 +664,7 @@ static void knob_value(int page, int k, char *t, int32_t *pos, int32_t *span)   
 
 #ifdef PLAT_HOST
 static uint8_t host_knobs_live;          /* "knobs live": the knobs' speed as the device's (else fixed) */
+static uint32_t host_hit_mark[2];        /* "hits mark": the kicks' and the basses' count then */
 int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d)
 {
     (void)b, (void)c, (void)d;
@@ -694,6 +695,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             end += 3u;
         }
         plat_store_save(OBJ_SETTINGS, &o, (end + 3u) & ~3u);
+        return 1;
+    }
+    if (!strcmp(cmd, "hits") && !strcmp(a, "mark")) {   /* the kicks and the basses counted from here (kicks, basses) */
+        host_hit_mark[0] = ps_ui.hits[HIT_KICK];
+        host_hit_mark[1] = ps_ui.hits[HIT_BASS];
         return 1;
     }
     if (strcmp(cmd, "knobs"))
@@ -2518,6 +2524,10 @@ int app_expect(const char *what, int *got)
         *got = set.lights;
     else if (!strcmp(what, "bpm"))
         *got = ps_bpm();
+    else if (!strcmp(what, "kicks"))         /* kicks struck since "hits mark" */
+        *got = (int)(ps_ui.hits[HIT_KICK] - host_hit_mark[0]);
+    else if (!strcmp(what, "basses"))        /* bass notes struck since "hits mark" */
+        *got = (int)(ps_ui.hits[HIT_BASS] - host_hit_mark[1]);
     else if (!strcmp(what, "tempo_own"))     /* the tempo the world's own: TEMPO at 0, no set's or clock's */
         *got = set.par[P_TEMPO] == 0 && ps_get(P_TEMPO) == 0 && ps_bpm() == ps_world_bpm(ps_world_now());
     else if (!strcmp(what, "bpm_now"))       /* the tempo as it is now (a MODE turn's glide: on its way) */

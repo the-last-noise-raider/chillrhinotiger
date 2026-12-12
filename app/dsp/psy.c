@@ -1020,6 +1020,8 @@ static int build_fake(void);
 static int build_grooves(void);
 static uint32_t poly_grid(uint32_t pb, uint32_t *st);
 static int half_build(void);
+static int half_slow(uint32_t rb);
+static int slow_at(uint32_t rb, uint32_t i, int bass);
 static uint32_t first_pat(const world_t *w)   /* a drop's first phrase: the roll; a chill world's own most of all */
 {
     uint32_t d = (uint32_t)w->gallop + w->off + w->half + w->dub;
@@ -1102,7 +1104,8 @@ int ps_lane(int lane, uint8_t out[24])
         }
         if (groove || gro)
             for (i = 0; i < 16u; i++)
-                if ((fx.half || fx.auto_half || half_build() || bass_pat(rb) == 4u ? i % 8u == 0u
+                if ((half_slow(rb) ? slow_at(rb, i, 0)
+                     : fx.half || fx.auto_half || half_build() || bass_pat(rb) == 4u ? i % 8u == 0u
                      : bass_pat(rb) == 5u ? i == 0u || i == 10u : kick_at(rb, i / 4u, (i % 4u) * 6u)) && !build_breath(i / 4u))
                     out[i] = 3;   /* (HALF: on 1 and 3; DUB: on 1 and 3's "and") */
         if (fake)
@@ -1116,6 +1119,11 @@ int ps_lane(int lane, uint8_t out[24])
         }
         if (!groove && !gro && !fake)
             break;
+        if (half_slow(rb)) {           /* CHILL's slow HALF: the groove's notes over two bars */
+            for (i = 0; i < 16u; i++)
+                out[i] = slow_at(rb, i, 1) && !build_breath(i / 4u) ? 2 : 0;
+            break;
+        }
         if (fx.half || fx.auto_half || half_build() || bass_pat(rb) == 4u) {   /* HALF: an eighth's roll after the kick on 1 and 3 */
             for (i = 0; i < 16u; i++)
                 out[i] = i % 8u && !(i & 1u) && !build_breath(i / 4u) ? 2 : 0;
@@ -1163,7 +1171,8 @@ int ps_lane(int lane, uint8_t out[24])
                     out[i] = HAT[j];
                 if (j == 2u && bar >= 8u && s.out != 2u && par[P_HATS] > 0)
                     out[i] = 3;
-                if ((bass_pat(rb) == 4u ? i == 8u : i == 4u || i == 12u) && bar >= 16u && s.out != 3u)
+                if ((half_slow(rb) ? (bass_pat(rb) == 4u ? (rb & 1u) && i == 0u : i == 8u)
+                     : bass_pat(rb) == 4u ? i == 8u : i == 4u || i == 12u) && bar >= 16u && s.out != 3u)
                     out[i] = 3;   /* (the clap; HALF's shape: on 3 only) */
             }
             if (groove && fill_now(rb, 3))
@@ -1381,6 +1390,22 @@ static int build_grooves(void)         /* the groove goes on through it (FILTER:
                                   s.bk == PS_BUILD_STAIRS || s.bk == PS_BUILD_GATE);
 }
 static int half_build(void) { return s.sec == SEC_BUILD && s.bk == PS_BUILD_HALF; }
+/* CHILL: HALF (the key, AUTO PLAY's hand, the build) on a groove in half time or dub already halves that groove: it
+ * goes over two bars (the bars in pairs from the phrase's top), at half the pace. (Else HALF there changed nothing, or
+ * only DUB's shape: half_slow, slow_at, step, perc_step, ps_lane) */
+static int half_slow(uint32_t rb)
+{
+    return chill_on && (fx.half || fx.auto_half || half_build()) && bass_pat(rb) >= 4u;
+}
+static int slow_at(uint32_t rb, uint32_t i, int bass)   /* half_slow: sixteenth i of bar rb a kick's (bass: a note's) */
+{
+    uint32_t r = (rb & 1u) * 16u + i, v = r >> 1;   /* (the groove's sixteenth, every other one of the pair's) */
+    if (r & 1u)
+        return 0;
+    if (bass_pat(rb) == 4u)            /* HALF's: the kick on 1 and 3, the bass on the eighths between */
+        return bass ? v % 8u && !(v & 1u) : v % 8u == 0u;
+    return bass ? v == 2u || v == 6u || v == 12u : v == 0u || v == 10u;   /* DUB's */
+}
 static int acid_build(void) { return s.sec == SEC_BUILD && s.bk == PS_BUILD_ACID; }
 /* FILTER's parts come in by turns, not all at once: the kick from its start, the perc from its second quarter, the
  * bass (thinned by then) from its half */
@@ -1413,8 +1438,9 @@ static uint32_t poly_grid(uint32_t pb, uint32_t *st)
 static void kick_len(const world_t *w)
 {
     s.k_len = w->kick_len * s.tick_len * 6.0f / PS_SR;   /* the world's (not a knob's: up to the bass is all it has) */
-    if (s.k_long)                      /* HALF's, DUB's: the bass's first note 12 ticks after it */
-        s.k_len = fm_minf(w->kick_len * s.tick_len * 12.0f / PS_SR, 0.98f * s.tick_len * 12.0f / PS_SR);
+    if (s.k_long)                      /* HALF's, DUB's: the bass's first note 12 ticks after it (CHILL's slow HALF: 24) */
+        s.k_len = fm_minf(w->kick_len * s.tick_len * 12.0f * (float)s.k_long / PS_SR,
+                          0.98f * s.tick_len * 12.0f * (float)s.k_long / PS_SR);
     else if (s.k_len > 0.98f * s.tick_len * 4.0f / PS_SR)
         s.k_len = 0.98f * s.tick_len * 4.0f / PS_SR;
 }
@@ -1545,7 +1571,9 @@ static void perc_step(const world_t *w, uint32_t t, uint32_t beat, uint32_t bar,
         s.o_v = hats > 1.0f ? 1.0f : hats;
         ps_ui.hits[HIT_PERC]++;
     }
-    if (six == 0u && (half_build() || bass_pat(rb) == 4u ? beat == 2u : beat == 1u || beat == 3u) && bar >= 16u && s.out != 3u) {
+    if (six == 0u && (half_slow(rb) ? (bass_pat(rb) == 4u ? (rb & 1u) && beat == 0u : beat == 2u)   /* (slow: the
+                                        * groove's clap over two bars) */
+                      : half_build() || bass_pat(rb) == 4u ? beat == 2u : beat == 1u || beat == 3u) && bar >= 16u && s.out != 3u) {
         s.c_t = 0.0f;
         s.c_v = (float)par[P_CLAP] / 50.0f;
         ps_ui.hits[HIT_PERC]++;
@@ -1850,6 +1878,23 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
             if ((s.sec_bar * 16u + beat * 4u + t / 6u) % 3u == 2u)
                 s.b_inc *= 2.0f;
         }
+        return;
+    }
+    if (half_slow(rb)) {               /* CHILL's HALF on HALF's or DUB's groove: that groove over two bars, at every
+                                        * other tick of these; its notes twice as long, the kick ringing to the bass */
+        uint32_t p = (rb & 1u) * TPBAR + s.tick % TPBAR, i;
+        if (p % 12u)                   /* (its sixteenths: every 12th tick of the pair) */
+            return;
+        i = p / 6u % 16u;
+        if (slow_at(rb, i, 0)) {
+            if (!kick_rests) {
+                s.k_t = 0.0f;
+                s.k_ph = 0.0f;
+                kick_long(2);
+                ps_ui.hits[HIT_KICK]++;
+            }
+        } else if (slow_at(rb, i, 1) && !bass_rests && !(w->skip && rnd() % 100u < w->skip))
+            bass_note(w, bass_pat(rb) == 4u ? 24u : 48u, 0);
         return;
     }
     if (fx.half || fx.auto_half || half_build() || bass_pat(rb) == 4u) {   /* HALF (a black key held, a build, or the
