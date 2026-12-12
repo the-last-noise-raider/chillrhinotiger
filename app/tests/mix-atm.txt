@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# MIX's ATM strip while AUTO PLAY rides the atmosphere down: the strip's cap stays where the knob is (LEVEL 70, as its
+# number says) and a second, bright mark shows what is heard (down to 0). Turned, the hand's: AUTO lets go, both
+# together again. CHILL, set 2 (its ride of the atmos from bar 136, 32 bars, at 0 bars 144..160: about 5.8 to 6.4 min).
+# atm_cap: the ATM strip's cap (its LEVEL); atm_heard: its mark of what is heard (= atm_cap when not ridden)
+wait 2400
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+expect page 4
+turn K3 2
+wait 30
+turn K1 1
+wait 30
+tap PLAY
+wait 365000
+expect autoplay 1
+tap EDIT
+wait 30
+turn K1 4                   # TRACK: ATMOS
+wait 30
+expect atm_cap 70
+expect atm_heard 0
+shot mix-atm-ride.png
+turn K2 1
+wait 300
+expect atm_cap >70
+expect atm_heard >70

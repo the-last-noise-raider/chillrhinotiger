@@ -310,7 +310,9 @@ place of the lanes: the effect is lit, the
 part out is dark. The page you are on stays, with its knobs, and so does what the keys do; touch anything and the page's
 own picture is back. The keys AUTO PLAY plays
 light up as if they were pressed. On the ECHO page, tap a dark part's black key to bring the part back. The atmos is not cut
-but slowly faded down and up again, now and then, and its fader on MIX moves with it (see 5.15).
+but slowly faded down and up again, now and then (16 or 32 bars, the middle half all the way down). On MIX its strip
+shows it: the cap stays at its LEVEL, grey while the ride lasts, and a mark of its own moves with what is heard; turn
+its LEVEL and the ride ends, the atmosphere back at once (see 5.15).
 
 You can play along. What you turn of what the set moves (the four knobs of MAIN, TEMPO, ROOT, BREAKS, the LENGTH of
 builds) stays yours for 32 bars, then goes back to the set: the four knobs and TEMPO by degrees, BREAKS and LENGTH at
@@ -581,7 +583,8 @@ Hold LFO on this page and the phrase is drawn anew from the next bar (`NEW PHRAS
 ![The MIX page: six strips KICK, BASS, PERC, EVT, ATM and LINE with their meters, PERC framed, HISS at the left of the rule, and the knobs Track PERC, Level 80, Send 0, Mute OFF](img/screen-mix.png "MIX")
 
 The mixer. A strip for each of the six parts. A strip's meter lights as the part sounds. Beside it is its level, a thin slot
-with a cap, and under its name is a short bar for its send into the echo. The track the knobs act on is framed. A
+with a cap (while AUTO PLAY fades the atmosphere, its cap is grey and a second mark shows what is heard), and under its
+name is a short bar for its send into the echo. The track the knobs act on is framed. A
 muted part is dark. ALGORITHM picks that track's type, as on the part's own page, and its name shows at the left of the
 rule.
 

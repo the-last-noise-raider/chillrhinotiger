@@ -1804,6 +1804,12 @@ static void draw_grid(void)
 /* the mix: a strip a part, its meter lit in segments up its hue as it sounds (its peak, -36..0 dB), beside it its
  * level's slot and cap, under its name its send (a short bar; the kick and the bass none). The track K1 chose framed
  * and brighter, a muted part dark */
+static void mix_level(int i, int32_t *cap, int32_t *heard)   /* strip i's cap (its LEVEL, as the knob says) and its
+                                          * level as heard (the atmos's: as AUTO PLAY rides it), 0..100 */
+{
+    *cap = clamp(set.par[TRACK_LEVEL[i]], 0, 100);
+    *heard = TRACK_PART[i] == PART_ATMOS ? *cap * ps_stat(14) / 100 : *cap;
+}
 static void draw_mix(uint32_t now)
 {
     int32_t i, j;
@@ -1830,9 +1836,15 @@ static void draw_mix(uint32_t now)
                     j < lit_n ? part_col(hue + j * 10, j >= 21 ? 255 : v * 9 / 10)
                               : mu ? C_BG : part_col(hue + j * 10, f ? 40 : 26));
         cv_rect(x + 18, y0, 2, h, mu ? C_LINE : part_col(hue, f ? 90 : 55));   /* the level's slot, its cap */
-        cap = clamp(set.par[TRACK_LEVEL[i]], 0, 100);
-        if (TRACK_PART[i] == PART_ATMOS)
-            cap = cap * ps_stat(14) / 100;   /* (as AUTO PLAY rides it) */
+        {
+            int32_t heard;
+            mix_level(i, &cap, &heard);
+            if (heard < cap) {               /* AUTO PLAY riding the atmos: the cap (the knob's) grey, what is heard a
+                                              * mark of its own, moving */
+                cv_rect(x + 14, y0 + h - 2 - cap * (h - 4) / 100, 10, 3, C_GRAY);
+                cap = heard;
+            }
+        }
         cap = y0 + h - 2 - cap * (h - 4) / 100;
         cv_rect(x + 14, cap, 10, 3, f && lit ? C_FG : mu ? C_GRAY : part_txt(hue, v));
         {
@@ -2524,6 +2536,11 @@ int app_expect(const char *what, int *got)
         *got = set.lights;
     else if (!strcmp(what, "bpm"))
         *got = ps_bpm();
+    else if (!strcmp(what, "atm_cap") || !strcmp(what, "atm_heard")) {   /* MIX's ATM strip: its cap, its heard mark */
+        int32_t c, h;
+        mix_level(4, &c, &h);
+        *got = what[4] == 'c' ? (int)c : (int)h;
+    }
     else if (!strcmp(what, "kicks"))         /* kicks struck since "hits mark" */
         *got = (int)(ps_ui.hits[HIT_KICK] - host_hit_mark[0]);
     else if (!strcmp(what, "basses"))        /* bass notes struck since "hits mark" */
