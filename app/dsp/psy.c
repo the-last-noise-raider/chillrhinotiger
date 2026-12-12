@@ -590,6 +590,7 @@ static float smear(int ch, float x)
 static int build_breath(uint32_t beat);
 #include "events.c"
 #include "fx.c"
+#include "vox.c"                       /* the voice bank: the intros' clips */
 #include "line.c"
 
 int ps_fit(void)                       /* (the host's checks) the buffers at the tempo now: the echo's longest (a dotted

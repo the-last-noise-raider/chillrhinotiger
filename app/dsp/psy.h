@@ -37,6 +37,29 @@ int ps_playing(void);
 int ps_bar(void);                      /* bars since PLAY (the screen, the host's checks) */
 void ps_render(float *l, float *r, uint32_t n);   /* stereo, about -1..1 */
 
+/* the voice bank (vox.c): the intros' spoken clips in the data area, the player's own (tools/voices.py) */
+#define VOX_BASE 0x97000u              /* the data area's start ... */
+#define VOX_END 0xDC000u               /* ... up to the store object (app.h APP_STORE_MAP) */
+#define VOX_HEAD 1024u                 /* the header's bytes */
+#define VOX_MAX 32                     /* clips at most */
+typedef struct {                       /* a clip's decoder */
+    const uint8_t *blk;                /* its blocks, in place */
+    uint32_t pos, end;                 /* the next sample; its samples */
+    int32_t pred, idx;                 /* the ADPCM state */
+    float g;                           /* its gain, to -1..1 */
+} vox_dec_t;
+int vox_check(void);                   /* checked whole: its clips (0: none); main loop */
+int vox_n(void);
+const char *vox_name(int i);
+int vox_group(int i);
+uint32_t vox_len(int i);               /* samples (12 kHz) */
+uint32_t vox_tail(int i);              /* where its last words begin, a sample */
+void vox_seek(vox_dec_t *d, int clip, uint32_t sample);
+int vox_next(vox_dec_t *d, float *out);   /* 0: the end */
+uint32_t vox_crc32(uint32_t crc, const uint8_t *p, uint32_t n);
+int vox_store(uint32_t len, uint32_t crc, int (*fetch)(uint32_t off, uint8_t *dst, uint32_t n));   /* 0 or a code
+                                        * (fm1_backup.py's: 2 fetch, 7 erase, 8 write, 10 playing, 11 size, 22 check) */
+
 /* the parameters (the pages show them four at a time; app.c lays them out). New ones go at the end: a test's
  * "param N" keeps its meaning */
 enum { P_ENERGY, P_DETAIL, P_DARK, P_DRIFT,                  /* MAIN: the macros */

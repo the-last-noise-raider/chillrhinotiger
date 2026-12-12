@@ -285,6 +285,7 @@ void app_init(void)
         set.world = last_world[mode_chill()];
     last_world[mode_chill()] = set.world;
     boot_hold = 1;                           /* (the boot's waits and the logo in silence: app_frame lets it go) */
+    vox_check();                             /* (the voice bank, if one is there: checked whole) */
     settings_apply();
     ps_play_now(0);                          /* paused from the first (a MODE turned in the logo: at once): PLAY, or
                                               * MIDI's start, plays */
@@ -662,8 +663,21 @@ static void knob_value(int page, int k, char *t, int32_t *pos, int32_t *span)   
 }
 
 #ifdef PLAT_HOST
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 static uint8_t host_knobs_live;          /* "knobs live": the knobs' speed as the device's (else fixed) */
 static uint32_t host_hit_mark[2];        /* "hits mark": the kicks' and the basses' count then */
+static uint8_t *host_vox_file;           /* "voices load": the bank file, as USB would bring it */
+static uint32_t host_vox_len;
+static int host_vox_rc;                  /* (what vox_store answered: vox_rc) */
+static int host_vox_fetch(uint32_t off, uint8_t *dst, uint32_t n)   /* (vox_store's: from the file) */
+{
+    if (!host_vox_file || off + n > host_vox_len)
+        return -1;
+    memcpy(dst, host_vox_file + off, n);
+    return 0;
+}
 int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d)
 {
     (void)b, (void)c, (void)d;
@@ -698,6 +712,39 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "echopeak") && !strcmp(a, "reset")) {   /* the held echo's highest from here (echo_peak) */
         ps_host_echo_peak(1);
+        return 1;
+    }
+    if (!strcmp(cmd, "voices")) {         /* the voice bank: load FILE (as USB would write it), erase, corrupt (a bit
+                                          * of its payload cleared), say N (its Nth name on the screen: said) */
+        if (!strcmp(a, "load")) {
+            FILE *f = fopen(b, "rb");
+            long n = 0;
+            free(host_vox_file);
+            host_vox_file = 0;
+            if (f && !fseek(f, 0, SEEK_END) && (n = ftell(f)) > 0 && !fseek(f, 0, SEEK_SET) &&
+                (host_vox_file = malloc((size_t)n)) != 0 && fread(host_vox_file, 1, (size_t)n, f) == (size_t)n) {
+                host_vox_len = (uint32_t)n;
+                host_vox_rc = vox_store(host_vox_len, vox_crc32(0u, host_vox_file, host_vox_len), host_vox_fetch);
+            } else
+                host_vox_rc = -1;
+            if (f)
+                fclose(f);
+        } else if (!strcmp(a, "erase")) {
+            plat_data_erase(VOX_BASE);
+            vox_check();
+        } else if (!strcmp(a, "corrupt")) {
+            const uint8_t *p = plat_data(VOX_BASE + VOX_HEAD);
+            uint32_t i = 100u;
+            uint8_t v;
+            while (p && !p[i])
+                i++;
+            v = p ? (uint8_t)(p[i] & (p[i] - 1u)) : 0u;   /* (its lowest bit cleared: as the flash can) */
+            plat_data_write(VOX_BASE + VOX_HEAD + i, &v, 1u);
+            vox_check();
+        } else if (!strcmp(a, "say"))
+            app_say(vox_name(atoi(b) - 1), "");
+        else
+            return 0;
         return 1;
     }
     if (!strcmp(cmd, "hits") && !strcmp(a, "mark")) {   /* the kicks and the basses counted from here (kicks, basses) */
@@ -2542,7 +2589,19 @@ int app_expect(const char *what, int *got)
         mix_level(4, &c, &h);
         *got = what[4] == 'c' ? (int)c : (int)h;
     }
-    else if (!strcmp(what, "kicks"))         /* kicks struck since "hits mark" */
+    else if (!strcmp(what, "vox_n"))         /* the voice bank's clips (0: none) */
+        *got = vox_n();
+    else if (!strcmp(what, "vox_rc"))        /* what writing the bank answered ("voices load") */
+        *got = host_vox_rc;
+    else if (!strcmp(what, "vox_rms1")) {    /* the first clip decoded whole: its RMS, x100 */
+        vox_dec_t dd;
+        float v, sum = 0.0f;
+        uint32_t k = 0;
+        vox_seek(&dd, 0, 0u);
+        while (vox_next(&dd, &v))
+            sum += v * v, k++;
+        *got = k ? (int)(fm_sqrtf(sum / (float)k) * 100.0f + 0.5f) : 0;
+    } else if (!strcmp(what, "kicks"))         /* kicks struck since "hits mark" */
         *got = (int)(ps_ui.hits[HIT_KICK] - host_hit_mark[0]);
     else if (!strcmp(what, "basses"))        /* bass notes struck since "hits mark" */
         *got = (int)(ps_ui.hits[HIT_BASS] - host_hit_mark[1]);
