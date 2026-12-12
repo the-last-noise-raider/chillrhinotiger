@@ -290,7 +290,8 @@ int ps_host_fb(void);                   /* (so too) the echo's feedback as the l
 int ps_host_crush(int which);           /* (so too) FEEDBACK over 100's crusher: its bits (0), samples held (1); 0: off */
 int ps_host_echo_peak(int reset);       /* (so too) the held loop's highest since the last reset, x100 */
 int ps_host_at_tick(void);              /* (so too) the tick ps_set_at_bar's values came in on (-1: none yet) */
-int ps_host_mtg(int which);             /* (so too) MODE turns' tempo glides begun (0), the last one's tempo halfway (1) */
+int ps_host_mtg(int which);             /* (so too) MODE turns' tempo glides begun (0), the last one's tempo halfway (1), its
+                                        * bars before the new world (2), the tempo's largest step since last asked, x10 (3) */
 #endif
 int ps_fx_slice(void);                  /* (so too) the repeat playing, its slice in ticks (0: none) */
 enum { PART_KICK, PART_BASS, PART_PERC, PART_LINE, PART_EVENTS, PART_ATMOS, NPART };

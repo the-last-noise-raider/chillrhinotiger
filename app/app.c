@@ -723,6 +723,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         plat_store_save(OBJ_SETTINGS, &o, (end + 3u) & ~3u);
         return 1;
     }
+    if (!strcmp(cmd, "mode_world")) {    /* (a script's: the world a MODE turn into its mode goes to, whatever the boot's) */
+        int w = atoi(a) % PS_NWORLD;
+        last_world[ps_world_is_chill(w)] = (uint8_t)w;
+        return 1;
+    }
     if (!strcmp(cmd, "echopeak") && !strcmp(a, "reset")) {   /* the held echo's highest from here (echo_peak) */
         ps_host_echo_peak(1);
         return 1;
@@ -2808,8 +2813,14 @@ int app_expect(const char *what, int *got)
         *got = ps_tempo_glide();
     else if (!strcmp(what, "tempo_glides"))  /* (host) MODE turns' tempo glides begun */
         *got = ps_host_mtg(0);
-    else if (!strcmp(what, "tempo_mid"))     /* (host) the last glide's tempo halfway through its bar */
+    else if (!strcmp(what, "tempo_mid"))     /* (host) the last glide's tempo halfway through */
         *got = ps_host_mtg(1);
+    else if (!strcmp(what, "tempo_bars"))    /* (host) the bars the last glide went before the new world began */
+        *got = ps_host_mtg(2);
+    else if (!strcmp(what, "tempo_jump"))    /* (host) the tempo's largest step while playing since last asked, x10 */
+        *got = ps_host_mtg(3);
+    else if (!strcmp(what, "world_playing")) /* the world heard (a MODE turn's: the old one till its glide is over) */
+        *got = ps_world_playing();
     else if (!strcmp(what, "events"))        /* events begun */
         *got = ps_stat(0);
     else if (!strcmp(what, "thrown"))        /* thrown by the keys and remembered (up to 8) */

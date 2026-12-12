@@ -312,6 +312,8 @@ static struct { float from; uint32_t t0; uint8_t on; } mtg;   /* a MODE turn's t
 #ifdef PLAT_HOST
 static int host_mtg_n;                 /* (the host's checks) MODE turns' glides begun */
 static float host_mtg_mid;             /* (so too) the last one's tempo halfway through its bar (0: not there yet) */
+static int host_mtg_bars;              /* (so too) the bars it went before the new world began */
+static float host_bpm_was, host_bpm_jump;   /* (so too) the tempo's largest step from a block to the next, playing */
 #endif
 static uint8_t chill_fade;               /* CHILL turned: this block the echo's return fades out, the next it changes */
 static volatile uint32_t restart_n;    /* restarts asked for, counted */
@@ -935,7 +937,17 @@ int ps_beat_tick(void) { return (int)(ps_ui.tick % PS_TPB); }   /* (so too) the 
 #ifdef PLAT_HOST
 static uint32_t host_at_tick = 0xFFFFFFFFu;   /* (the host's checks) the tick ps_set_at_bar's values came in on */
 int ps_host_at_tick(void) { return (int)host_at_tick; }
-int ps_host_mtg(int which) { return which ? (int)(host_mtg_mid + 0.5f) : host_mtg_n; }
+int ps_host_mtg(int which)
+{
+    int j;
+    if (which < 2)
+        return which ? (int)(host_mtg_mid + 0.5f) : host_mtg_n;
+    if (which == 2)
+        return host_mtg_bars;
+    j = (int)(10.0f * host_bpm_jump + 0.5f);   /* (read: that measure from now) */
+    host_bpm_jump = 0.0f;
+    return j;
+}
 static float host_step;                /* (the host's checks) the largest step of the output since its reset */
 static float host_fb;                  /* (so too) the echo's feedback as the last block had it (DUB, FREEZE) */
 static int host_cr_bits, host_cr_hold; /* (so too) the crusher as the last block had it: bits, samples held (0: off) */
@@ -1396,6 +1408,11 @@ static void mods(const world_t *w)     /* the macros and the moved tempo and roo
 #endif
         }
         m.bpm = fm_maxf(ext_bpm > 0.0f ? ext_bpm : b, PS_BPM_MIN);
+#ifdef PLAT_HOST
+        if (playing && s.tick > 0u && fm_maxf(m.bpm - host_bpm_was, host_bpm_was - m.bpm) > host_bpm_jump)
+            host_bpm_jump = fm_maxf(m.bpm - host_bpm_was, host_bpm_was - m.bpm);
+        host_bpm_was = m.bpm;
+#endif
     }
 }
 
@@ -2912,6 +2929,10 @@ void ps_render(float *outl, float *outr, uint32_t n)
                         if (shape_want == PS_SHAPE_AUTO)
                             s.pat = (uint8_t)first_pat(&W[want_world]);
                     }
+#ifdef PLAT_HOST
+                    if (mtg.on)
+                        host_mtg_bars = (int)((s.tick - mtg.t0) / TPBAR);
+#endif
                     world = want_world;
                     w = &W[world];
                     tempo(w);
