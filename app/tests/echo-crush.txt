@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# FEEDBACK goes to 120 in both modes. Up to 100 as it was; over 100 the echo's loop is held under about -6 dB (it does
+# not grow louder and louder) and crushed, more the higher: at 120 about 4 bits and an eighth of the rate, each echo
+# again, so the late ones the grainiest. crush_bits, crush_hold: the crusher as the last block had it (0: off);
+# echo_peak: the loop's highest since "echopeak reset", x100. Recorded: echo-crush.wav
+wait 2400
+tap PLAY
+wait 30
+jack in
+tap FX
+wait 40
+expect page 15
+expect crush_bits 0
+turn K1 90
+wait 300
+expect param25 120
+expect echo_fb 120
+expect crush_bits 4
+expect crush_hold 8
+echopeak reset
+peakreset
+wav echo-crush.wav
+wait 30000
+wavstop
+expect peak_db_max <0
+expect echo_peak <60
+expect echo_peak >5
+# down to 104: just over 100, a little
+turn K1 -16
+wait 300
+expect param25 104
+expect crush_bits 10
+expect crush_hold 1
+# 100: no crush
+turn K1 -4
+wait 300
+expect param25 100
+expect crush_bits 0
+# PSY: to 120 too
+tap GLO
+wait 40
+turn K4 -1
+wait 3000
+expect mode 0
+tap FX
+wait 40
+turn K1 30
+wait 300
+expect param25 120
+expect crush_bits 4

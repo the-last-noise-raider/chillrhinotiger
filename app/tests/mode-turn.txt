@@ -28,7 +28,7 @@ tap FX
 wait 40
 tapkey b10
 turn K4 30
-turn K1 60
+turn K1 48
 wait 1000
 expect param25 90
 key w9 down 90

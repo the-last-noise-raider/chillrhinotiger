@@ -601,12 +601,14 @@ rule.
 The echo that the parts' sends go into, and the performance on the keys. On this page the keys are not
 for events: see 7. The performance.
 
-- FEEDBACK (default 42): how long the echoes go on, up to 90 (in CHILL up to 95).
+- FEEDBACK (default 42): how long the echoes go on, up to 120. Over 95 the echo is held: it rounds off under about
+  -6 dB instead of growing louder. Over 100 it is crushed as well, more the higher (at 120 about 4 bits and an eighth
+  of the rate), and every repeat again, so the late ones grow grainier: a chiptune's echo, or a dub siren's at the top.
 - TONE (default 50): how dark or bright the repeats are.
 - TIME (default 3/16): the length of one repeat, as a musical value: 3/16, 1/8, 1/4T or 3/32, and in CHILL also 1/4
   and 3/8. In CHILL the echo is kept at half the rate, so it holds twice as long: nothing above about 10 kHz, a little
   warmer, like a tape echo. There DUB stretches 3/16 and 1/4 half again even at 75 BPM, 3/8 only from about 112 BPM.
-  Back in PSY, TIME and FEEDBACK come down to its 1/4T and 90.
+  Back in PSY, TIME comes down to its 1/4T.
 - LEVEL (default 50): how much of the echo comes back.
 
 ALGORITHM picks the kind of echo.
@@ -868,7 +870,7 @@ bass on 2, 3 and 4; DUB's kick on the 1 and the next bar's 2), the hats going on
 sixteenths apart) instead of 1/8T; the first one has 3/16 already.
 
 On the ECHO page five keys play CHILL's own effects (see 7.), and the echo is kept at half the rate, so it goes longer:
-TIME also 1/4 and 3/8, FEEDBACK up to 95 (see 5.16). The DUB effect stretches 3/16 and 1/4 half again even at 75 BPM; at
+TIME also 1/4 and 3/8 (see 5.16). The DUB effect stretches 3/16 and 1/4 half again even at 75 BPM; at
 3/8 only from about 112 BPM, below that hardly at all.
 
 ---

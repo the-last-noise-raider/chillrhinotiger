@@ -22,8 +22,10 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
   it stretches it over two bars.
 - **SAVE held glides back.** On GLOBAL, the knobs go back to their defaults over one or two bars while it plays,
   landing on a one, instead of all at once. It turns AUTO PLAY off too, so the worlds bring their own tempos again.
-- **A longer echo in CHILL.** TIME also 1/4 and 3/8, FEEDBACK up to 95; the echo is kept at half the rate there, so it
-  holds twice as long and sounds a little warmer.
+- **A longer echo in CHILL.** TIME also 1/4 and 3/8; the echo is kept at half the rate there, so it holds twice as long
+  and sounds a little warmer.
+- **FEEDBACK to 120, in both modes.** Over 95 the echo is held under about -6 dB instead of growing louder; over 100 it
+  is crushed too, every repeat again (at 120 about 4 bits, an eighth of the rate): a chiptune's echo.
 - **Its own name.** The logo puts 癒 (to heal, at ease) over RhinoTiger's 犀虎, with CHILL and RHINOTIGER between
   them; the package is `chillrhinotiger.fwsc`, and it shows over USB-MIDI as ChillRhinoTiger FM-1.
 

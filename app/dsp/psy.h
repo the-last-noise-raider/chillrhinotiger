@@ -239,6 +239,8 @@ int ps_spring_env(void);                /* (so too) SPRING's level, x1000 */
 int ps_host_step(int reset);            /* (so too) the output's largest step from frame to frame since the reset, x10000 */
 int ps_host_vrate(void);                /* (so too) the buffer's effect playing: its rate as its last block ended, x100 */
 int ps_host_fb(void);                   /* (so too) the echo's feedback as the last block had it, x100 */
+int ps_host_crush(int which);           /* (so too) FEEDBACK over 100's crusher: its bits (0), samples held (1); 0: off */
+int ps_host_echo_peak(int reset);       /* (so too) the held loop's highest since the last reset, x100 */
 int ps_host_at_tick(void);              /* (so too) the tick ps_set_at_bar's values came in on (-1: none yet) */
 int ps_host_mtg(int which);             /* (so too) MODE turns' tempo glides begun (0), the last one's tempo halfway (1) */
 #endif

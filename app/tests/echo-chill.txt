@@ -1,6 +1,6 @@
-# CHILL's echo: TIME 1/4 and 3/8 too, FEEDBACK to 95 (stored at half the rate there: twice the time in its memory, DUB
-# its time half again as long down to 75 BPM); PSY's as it was (TIME to 1/4T, FEEDBACK to 90). ECHO: K1 FEEDBACK
-# (param25), K3 TIME (param27)
+# CHILL's echo: TIME 1/4 and 3/8 too, FEEDBACK here at 95 (stored at half the rate there: twice the time in its
+# memory, DUB its time half again as long down to 75 BPM); PSY's TIME as it was (to 1/4T). FEEDBACK goes to 120 in both
+# (over 100: echo-crush); this script keeps under it. ECHO: K1 FEEDBACK (param25), K3 TIME (param27)
 wait 2400
 tap PLAY
 wait 30
@@ -13,7 +13,7 @@ turn K3 9
 wait 100
 expect param27 5            # 3/8
 expect echo_fit >0
-turn K1 60
+turn K1 53
 wait 100
 expect param25 95
 # MOSS TEMPLE at the floor, 75 BPM: 3/16 (26460 frames), DUB held: half again as long (39690)
@@ -53,19 +53,19 @@ wait 300
 expect echo_fb 95
 key w9 up
 wait 300
-# PSY: TIME at most 1/4T, FEEDBACK 90, from the turn on
+# PSY: TIME at most 1/4T, from the turn on; FEEDBACK kept (to 120 in both), brought to 90 here
 tap GLO
 wait 40
 turn K4 -1
 wait 4000
 expect mode 0
 expect param27 3
-expect param25 90
+expect param25 95
 tap FX
 wait 40
 turn K3 9
 wait 100
 expect param27 3
-turn K1 9
+turn K1 -5
 wait 100
 expect param25 90

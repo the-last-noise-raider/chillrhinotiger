@@ -240,7 +240,8 @@ static const ps_param_t PAR[P_NPARAMS] = {
     {"LEVEL", 0, 100, 80}, {"BITE", 0, 100, 50}, {"LENGTH", 0, 100, 50}, {"DRIVE", 0, 100, 50},
     {"LEVEL", 0, 100, 80}, {"HATS", 0, 100, 50}, {"TONE", 0, 100, 50}, {"CLAP", 0, 100, 50},
     {"LEVEL", 0, 100, 80}, {"DENSITY", 0, 100, 50}, {"RUNS", 0, 100, 50}, {"ECHO", 0, 100, 50},
-    {"LEVEL", 0, 100, 50}, {"FEEDBACK", 0, 95, 42}, {"TONE", 0, 100, 50}, {"TIME", 0, 5, 0},   /* (PSY: FEEDBACK to 90, TIME to 1/4T: app.c par_hi) */
+    {"LEVEL", 0, 100, 50}, {"FEEDBACK", 0, 120, 42}, {"TONE", 0, 100, 50}, {"TIME", 0, 5, 0},   /* (FEEDBACK over 100: held and crushed, the
+                                        * render's echo; PSY: TIME to 1/4T: app.c par_hi) */
     {"LEVEL", 0, 100, 70}, {"COLOUR", 0, 100, 50}, {"AIR", 0, 100, 50}, {"WASH", 0, 100, 50},
     {"LEVEL", 0, 100, 70}, {"DENSITY", 0, 100, 50}, {"LENGTH", 0, 100, 50}, {"MUTATE", 0, 100, 50},
     {"BREAKS", 0, 100, 50}, {"LENGTH", 0, 4, 0}, {"LENGTH", 0, 2, 1}, {"GAP", 0, 3, 1},
@@ -368,6 +369,8 @@ static struct {
     uint8_t kf, kf_bars;               /* the phrase's kick twist at its end (KF_*), BARE's bars (1 or 2) */
     /* the echo: ping-pong */
     float e_lp[2];
+    float cr_dc[2], cr_h[2];           /* FEEDBACK over 95: the loop's lows (let out), over 100: the crusher's held sample */
+    uint32_t cr_n;                     /* (its samples to the next one taken) */
     float e_route, e_smear, e_tape;    /* the echo's kind, by degrees: STRAIGHT's share, SMEAR's, TAPE's */
     float e_wow, e_flut;               /* TAPE's waver (turns) */
     float lim;                         /* the master limiter's gain */
@@ -924,7 +927,17 @@ int ps_host_at_tick(void) { return (int)host_at_tick; }
 int ps_host_mtg(int which) { return which ? (int)(host_mtg_mid + 0.5f) : host_mtg_n; }
 static float host_step;                /* (the host's checks) the largest step of the output since its reset */
 static float host_fb;                  /* (so too) the echo's feedback as the last block had it (DUB, FREEZE) */
+static int host_cr_bits, host_cr_hold; /* (so too) the crusher as the last block had it: bits, samples held (0: off) */
+static float host_echo_peak;           /* (so too) the held loop's highest since its reset */
 int ps_host_fb(void) { return (int)(host_fb * 100.0f + 0.5f); }
+int ps_host_crush(int which) { return which ? host_cr_hold : host_cr_bits; }
+int ps_host_echo_peak(int reset)
+{
+    int v = (int)(host_echo_peak * 100.0f + 0.5f);
+    if (reset)
+        host_echo_peak = 0.0f;
+    return v;
+}
 static int host_vrate;                 /* (so too) the buffer's effect playing: its rate as the last block it played ended */
 int ps_host_vrate(void) { return host_vrate; }
 int ps_host_step(int reset)            /* x10000 */
@@ -2684,6 +2697,9 @@ void ps_render(float *outl, float *outr, uint32_t n)
     float fb = (float)par[P_ECHO_FB] / 100.0f, tone = 0.12f + 0.46f * (float)par[P_ECHO_TONE] / 100.0f;
     uint32_t i;
     float e_fade = 1.0f, e_step;       /* the echo's return as CHILL is turned: down to 0 over the block (else 1) */
+    int frz, cr_lim;                   /* FREEZE on; FEEDBACK over 95: the loop held (the render's echo, below) */
+    float cr_lv;                       /* (over 100: the crusher's levels a unit) */
+    uint32_t cr_hold;                  /* (its samples held; 0: none) */
     static float fx_send;              /* what the effects sent to the echo (the next frame takes it) */
     float hp_to, hp_g;                 /* FILTER's cutoff, the block's target (0: none); its share now */
     int lp_on;                         /* SINK's low-pass, the block's */
@@ -2741,13 +2757,25 @@ void ps_render(float *outl, float *outr, uint32_t n)
     }
     if (dub_on()) {                    /* DUB: the echo longer and darker (its time stretching: below); FREEZE: it
                                         * takes in the music for one echo's time, then keeps it (below) */
-        fb = fm_maxf(fb, 0.9f);        /* (at least: CHILL's FEEDBACK goes to 95) */
+        fb = fm_maxf(fb, 0.9f);        /* (at least: FEEDBACK goes higher, to 120) */
         tone = fx_on(FX_DUB) ? 0.16f : fm_maxf(tone, 0.4f);   /* (an ending's throw: not so dark) */
     }
     if (fx_on(FX_FREEZE)) {
         fb = 1.0f;
         tone = 1.0f;
         send_g = 0.0f;
+    }
+    frz = fx_on(FX_FREEZE);
+    {   /* FEEDBACK over 100: the crusher, 0 (just over) to 1 (120): 12 bits down to 4 (its levels halving as it goes:
+         * the first steps fine), held 1 to 8 samples */
+        float c = fb > 1.0f && !frz ? fm_minf((fb - 1.0f) * 5.0f, 1.0f) : 0.0f;
+        cr_lim = fb > 0.95f && !frz;
+        cr_lv = fm_exp2f(11.0f - 8.0f * c);
+        cr_hold = c > 0.0f ? 1u + (uint32_t)(7.0f * c * c + 0.5f) : 0u;
+#ifdef PLAT_HOST
+        host_cr_bits = c > 0.0f ? (int)(12.0f - 8.0f * c + 0.5f) : 0;
+        host_cr_hold = (int)cr_hold;
+#endif
     }
 #ifdef PLAT_HOST
     host_fb = fb;
@@ -2947,7 +2975,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 xl = ((float)echo_buf[0][a0] + ((float)echo_buf[0][a1] - (float)echo_buf[0][a0]) * f) * (1.0f / 32768.0f);
                 xr = ((float)echo_buf[1][a0] + ((float)echo_buf[1][a1] - (float)echo_buf[1][a0]) * f) * (1.0f / 32768.0f);
             }
-            if (fb < 1.0f)
+            if (!frz)
                 send = hp2(&echo_hp, send + fx_send, HP150);   /* nothing under 150 Hz into the echo */
             else
                 send = 0.0f;
@@ -2966,6 +2994,27 @@ void ps_render(float *outl, float *outr, uint32_t n)
                     float g = 1.0f + 0.5f * s.e_tape;
                     wl = soft(wl * g) / g;
                     wr = soft(wr * g) / g;
+                }
+                if (cr_lim) {          /* FEEDBACK over 95 (over the old range): the loop held, rounding off under
+                                        * about -6 dB, its lows under ~30 Hz let out (it may grow: no drift); over 100
+                                        * crushed: its levels and its rate fewer, each echo again */
+                    s.cr_dc[0] += (wl - s.cr_dc[0]) * (6.2831853f * 30.0f / PS_SR);
+                    s.cr_dc[1] += (wr - s.cr_dc[1]) * (6.2831853f * 30.0f / PS_SR);
+                    wl = 0.5f * soft(2.0f * (wl - s.cr_dc[0]));
+                    wr = 0.5f * soft(2.0f * (wr - s.cr_dc[1]));
+                    if (cr_hold) {
+                        if (s.cr_n == 0u) {
+                            s.cr_h[0] = fm_floorf(wl * cr_lv + 0.5f) / cr_lv;
+                            s.cr_h[1] = fm_floorf(wr * cr_lv + 0.5f) / cr_lv;
+                            s.cr_n = cr_hold;
+                        }
+                        s.cr_n--;
+                        wl = s.cr_h[0];
+                        wr = s.cr_h[1];
+                    }
+#ifdef PLAT_HOST
+                    host_echo_peak = fm_maxf(host_echo_peak, fm_maxf(fm_fabsf(wl), fm_fabsf(wr)));
+#endif
                 }
                 if (fx_on(FX_FREEZE)) {   /* FREEZE: for one echo's time what is above the kick and the
                                                     * bass (the sample before's) taken in, both sides as they are,

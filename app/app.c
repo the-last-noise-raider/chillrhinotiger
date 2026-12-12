@@ -190,11 +190,10 @@ static void settings_defaults(void)
     set.auto_perf = 50;
 }
 
-static int32_t par_hi(int p)             /* a parameter's highest in the mode now: PSY's echo RhinoTiger's (FEEDBACK 90,
-                                          * TIME to 1/4T), CHILL's longer (95; 1/4, 3/8: its echo at half the rate) */
+static int32_t par_hi(int p)             /* a parameter's highest in the mode now: PSY's echo TIME RhinoTiger's (to
+                                          * 1/4T), CHILL's longer (1/4, 3/8: its echo at half the rate); FEEDBACK to 120 in
+                                          * both (over 100 held and crushed) */
 {
-    if (!mode_chill() && p == P_ECHO_FB)
-        return 90;
     if (!mode_chill() && p == P_ECHO_TIME)
         return 3;
     return ps_param(p)->hi;
@@ -697,6 +696,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         plat_store_save(OBJ_SETTINGS, &o, (end + 3u) & ~3u);
         return 1;
     }
+    if (!strcmp(cmd, "echopeak") && !strcmp(a, "reset")) {   /* the held echo's highest from here (echo_peak) */
+        ps_host_echo_peak(1);
+        return 1;
+    }
     if (!strcmp(cmd, "hits") && !strcmp(a, "mark")) {   /* the kicks and the basses counted from here (kicks, basses) */
         host_hit_mark[0] = ps_ui.hits[HIT_KICK];
         host_hit_mark[1] = ps_ui.hits[HIT_BASS];
@@ -709,15 +712,15 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
 }
 #endif
 
-/* a detent's step on a wide knob (0..100, FEEDBACK's 0..95): one, faster as it turns faster (two a detent under 80 ms
+/* a detent's step on a wide knob (0..100, FEEDBACK's 0..120): one, faster as it turns faster (two a detent under 80 ms
  * apart, four under 35) */
 static int knob_step(uint32_t since, int32_t d, int range)
 {
     uint32_t per = (since > 250u ? 250u : since) / (uint32_t)(d < 0 ? -d : d);
     int step = per < 35u ? 4 : per < 80u ? 2 : 1;
 #ifdef PLAT_HOST
-    if (!host_knobs_live)                /* (the scripts' default: as they were, two a detent on 0..100) */
-        step = range >= 100 ? 2 : 1;
+    if (!host_knobs_live)                /* (the scripts' default: as they were, two a detent on 0..100; FEEDBACK one) */
+        step = range == 100 ? 2 : 1;
     else if (plat_host_exact)            /* (live, a script's spin: one a detent) */
         step = 1;
 #endif
@@ -849,7 +852,7 @@ static void knob_turn(int k, int32_t d)
     } else {
         int p = page_par(page, k);
         const ps_param_t *pi = ps_param(p < 0 ? 0 : p);
-        int step = 1;                    /* one a detent; the wide ones (0..100, FEEDBACK's 0..95) faster as they turn
+        int step = 1;                    /* one a detent; the wide ones (0..100, FEEDBACK's 0..120) faster as they turn
                                           * faster: two a detent under 80 ms apart, four under 35 */
         int32_t v;
         if (pi->hi - pi->lo >= 50)
@@ -2433,6 +2436,10 @@ int app_expect(const char *what, int *got)
         *got = kg.on;
     else if (!strcmp(what, "glide_hit"))    /* (its stepped knobs came in on its last tick: a bar's first) */
         *got = ps_host_at_tick() == (int)kg.t1 && kg.t1 % (PS_TPB * 4u) == 0u;
+    else if (!strcmp(what, "crush_bits") || !strcmp(what, "crush_hold"))   /* FEEDBACK over 100's crusher (0: off) */
+        *got = ps_host_crush(what[6] == 'h');
+    else if (!strcmp(what, "echo_peak"))     /* the held loop's highest since "echopeak reset", x100 */
+        *got = ps_host_echo_peak(0);
     else if (!strcmp(what, "echo_fb"))      /* (the echo's feedback as the last block had it, x100) */
         *got = ps_host_fb();
     else if (!strcmp(what, "panic")) {      /* (a script's: app_panic, as base calls it before its own screens; 1) */
