@@ -420,7 +420,7 @@ static struct {
     float a_low, a_band;               /* the air's band-pass */
 } s;
 static volatile uint32_t intro_n;      /* (the intro's cues, so too) */
-static volatile int intro_len = 8;     /* the next intro's bars (ps_intro_len) */
+static volatile int intro_len = 16;    /* the next intro's bars (ps_intro_len) */
 static volatile int play_intro;        /* PLAY's beginning in an intro of these bars (AUTO's set; a bank on it) */
 static volatile uint32_t intros_n;     /* intros begun since the start (ps_intros) */
 static volatile uint32_t cue_n, drop_n, build_n;   /* the UI's cues (a break, the drop, a build), counted: the render
@@ -1666,7 +1666,7 @@ static void enter_intro(uint32_t len)  /* an intro: a break, deeper, len bars (t
         enter(SEC_BREAK, len);
     s.sec_len = len;
     s.intro = 1;
-    intro_len = 8;                     /* (AUTO's length: for this one only) */
+    intro_len = 16;                    /* (AUTO's length: for this one only) */
     intros_n++;
 }
 

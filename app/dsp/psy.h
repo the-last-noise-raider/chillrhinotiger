@@ -156,7 +156,7 @@ const char *ps_phase_name(int p, int v);   /* P_BREAKS .. P_GAP's values as the 
  * the build, then the drop), PS_CUE_DROP (the drop now). On their own, now and then (Drift and BREAKS), a break comes
  * as a 32-bar block begins, GAP bars after the last drop at least; it lasts BREAK bars (or the world's), its build
  * BUILD. PS_CUE_INTRO (ChillRhinoTiger): an intro, a break gone deeper (the events and the line further down, the
- * atmos up), eight bars (AUTO: ps_intro_len), then its build; a break cued for the same bar becomes it, and so does a
+ * atmos up), sixteen bars (AUTO: ps_intro_len), then its build; a break cued for the same bar becomes it, and so does a
  * break in its first bar. The intro's clips: vox.c. */
 enum { SEC_MAIN, SEC_BREAK, SEC_BUILD };
 enum { PS_CUE_BREAK = 1, PS_CUE_DROP, PS_CUE_BUILD, PS_CUE_INTRO };
@@ -204,7 +204,7 @@ const char *ps_echo_kind_name(int k);
 int ps_build_kind_now(void);           /* the one chosen (AUTO or another) */
 const char *ps_build_name(int k);
 void ps_cue(int how);
-void ps_intro_len(int bars);           /* the next intro's bars (AUTO: 8 or 16; by hand 8): once, then 8 again */
+void ps_intro_len(int bars);           /* the next intro's bars (AUTO: 8 or 16; by hand 16): once, then 16 again */
 int ps_intro(void);                    /* 1: in an intro */
 int ps_intro_gain(void);               /* the atmos's lift as an intro has it now, x100 (100 none, 150 whole) */
 void ps_play_intro(int bars);          /* the next PLAY begins in an intro of these bars (0: not; a bank on it: AUTO's
