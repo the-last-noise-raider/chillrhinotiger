@@ -598,9 +598,12 @@ rule.
 The echo that the parts' sends go into, and the performance on the keys. On this page the keys are not
 for events: see 7. The performance.
 
-- FEEDBACK (default 42): how long the echoes go on.
+- FEEDBACK (default 42): how long the echoes go on, up to 90 (in CHILL up to 95).
 - TONE (default 50): how dark or bright the repeats are.
-- TIME (default 3/16): the length of one repeat, as a musical value: 3/16, 1/8, 1/4T or 3/32.
+- TIME (default 3/16): the length of one repeat, as a musical value: 3/16, 1/8, 1/4T or 3/32, and in CHILL also 1/4
+  and 3/8. In CHILL the echo is kept at half the rate, so it holds twice as long: nothing above about 10 kHz, a little
+  warmer, like a tape echo. There DUB stretches 3/16 to 1/4 half again even at 75 BPM; at 3/8 the slowest worlds leave
+  it little room. Back in PSY, TIME and FEEDBACK come down to its 1/4T and 90.
 - LEVEL (default 50): how much of the echo comes back.
 
 ALGORITHM picks the kind of echo.

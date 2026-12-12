@@ -20,14 +20,17 @@
 #define PS_NWORLD_PSY 8
 #define PS_WORLD_CHILL0 8              /* MOSS TEMPLE, the first chill world */
 int ps_world_is_chill(int w);
-int ps_fit(void);                      /* (the host's checks) at the tempo now: 1 the echo's longest fits its
+int ps_fit(void);
+int ps_echo_d(void);                    /* (the host's checks) the echo's delay now, frames */
+int ps_echo_fit(void);                  /* (the host's checks) TIME now: 1 fits with DUB's half again, 2 without, 0 not */                      /* (the host's checks) at the tempo now: 1 the echo's longest fits its
                                         * buffer, 2 a beat fits the effects' buffer */
 int ps_world_playing(void);             /* the world the engine plays now (a change waits for the bar) */
 const char *ps_world_name(int w);
 void ps_init(void);
 void ps_world(int w);                  /* from the next bar */
 void ps_play(int on);
-void ps_play_now(int on);              /* playing or resting at once: only while it does not render (the boot) */
+void ps_play_now(int on);
+void ps_chill(int on);                 /* CHILL (MODE): its effects, its echo (at half the rate: 1/4, 3/8) */              /* playing or resting at once: only while it does not render (the boot) */
 void ps_restart(void);                 /* from the top now (a MIDI start while playing) */
 void ps_ext_bpm(float bpm);            /* a MIDI clock's tempo over the world's (0: none) */
 int ps_playing(void);

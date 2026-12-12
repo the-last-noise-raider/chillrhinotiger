@@ -183,11 +183,32 @@ static void settings_defaults(void)
     set.auto_perf = 50;
 }
 
+static int32_t par_hi(int p)             /* a parameter's highest in the mode now: PSY's echo RhinoTiger's (FEEDBACK 90,
+                                          * TIME to 1/4T), CHILL's longer (95; 1/4, 3/8: its echo at half the rate) */
+{
+    if (!mode_chill() && p == P_ECHO_FB)
+        return 90;
+    if (!mode_chill() && p == P_ECHO_TIME)
+        return 3;
+    return ps_param(p)->hi;
+}
+static void par_fit(void)                /* the parameters inside the mode's (into PSY; a load) */
+{
+    int p;
+    for (p = 0; p < P_NPARAMS; p++)
+        if (set.par[p] > par_hi(p)) {
+            set.par[p] = (int16_t)par_hi(p);
+            ps_set(p, set.par[p]);
+        }
+}
+
 static void settings_apply(void)
 {
     int p;
     for (p = 0; p < P_NPARAMS; p++)
         ps_set(p, set.par[p]);
+    ps_chill(mode_chill());
+    par_fit();
     ps_world(set.world);
     theme_apply();
 }
@@ -614,7 +635,8 @@ static void knob_value(int page, int k, char *t, int32_t *pos, int32_t *span)   
         {
             int32_t lo = p == P_TEMPO ? tempo_lo() : d->lo;
             *pos = ps_get(p) > lo ? ps_get(p) - lo : 0;
-            *span = d->hi - lo;
+            *span = par_hi(p) - lo;
+            *pos = *pos > *span ? *span : *pos;
         }
     }
 }
@@ -693,6 +715,8 @@ static void mode_set(int chill)
     }
     set.flags = (uint8_t)(chill ? set.flags | SET_CHILL : set.flags & ~SET_CHILL);
     theme_apply();                       /* (the scheme at once: CHILL's light) */
+    ps_chill(chill);                     /* (its effects and its echo at once) */
+    par_fit();
     w = last_world[chill != 0];
     set.world = (uint8_t)w;
     ps_bass_shape(PS_SHAPE_AUTO);
@@ -810,7 +834,7 @@ static void knob_turn(int k, int32_t d)
                 lo = tempo_lo();
                 cur = cur < lo ? lo : cur;
             }
-            v = clamp(cur + step * d, lo, pi->hi);
+            v = clamp(cur + step * d, lo, par_hi(p));
         }
         if (v == set.par[p])
             return;
@@ -2253,7 +2277,11 @@ int app_expect(const char *what, int *got)
         int32_t pos, span;
         knob_value(PG_GROOVE, 0, t, &pos, &span);
         *got = what[6] == 'p' ? pos : span;
-    } else if (!strcmp(what, "logo_chill"))   /* the band says CHILL */
+    } else if (!strcmp(what, "echo_d"))
+        *got = ps_echo_d();
+    else if (!strcmp(what, "echo_fit"))
+        *got = ps_echo_fit();
+    else if (!strcmp(what, "logo_chill"))   /* the band says CHILL */
         *got = !strncmp(LOGO_TEXT, "CHILL", 5);
     else if (!strcmp(what, "logo_name_w"))
         *got = (int)text_w(logo_font(), LOGO_TEXT);

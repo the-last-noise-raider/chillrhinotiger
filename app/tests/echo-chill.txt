@@ -1,0 +1,65 @@
+# CHILL's echo: TIME 1/4 and 3/8 too, FEEDBACK to 95 (stored at half the rate there: twice the time in its memory, DUB
+# its time half again as long down to 75 BPM); PSY's as it was (TIME to 1/4T, FEEDBACK to 90). ECHO: K1 FEEDBACK
+# (param25), K3 TIME (param27)
+wait 2400
+tap PLAY
+wait 30
+expect mode 1
+jack in
+tap FX
+wait 40
+expect page 15
+turn K3 9
+wait 100
+expect param27 5            # 3/8
+expect echo_fit >0
+turn K1 60
+wait 100
+expect param25 95
+# MOSS TEMPLE at the floor, 75 BPM: 3/16 (26460 frames), DUB held: half again as long (39690)
+tap HOME
+wait 40
+tap HOME
+wait 40
+expect page 1
+turn K1 -30
+wait 300
+expect bpm 75
+tap FX
+wait 40
+turn K3 -9
+wait 300
+expect param27 0
+expect echo_d >26000
+key w9 down 90
+wait 4000
+expect echo_d >38000
+key w9 up
+wait 3000
+# 3/8 at 75 BPM: it fits; heard
+turn K3 9
+wait 300
+expect param27 5
+expect echo_fit >0
+expect echo_d >52000
+peakreset
+wav echo-chill-3-8.wav
+wait 10000
+wavstop
+expect peak_db_max <0
+# PSY: TIME at most 1/4T, FEEDBACK 90, from the turn on
+tap GLO
+wait 40
+turn K4 -1
+wait 4000
+expect mode 0
+expect param27 3
+expect param25 90
+tap FX
+wait 40
+turn K3 9
+wait 100
+expect param27 3
+turn K1 9
+wait 100
+expect param25 90

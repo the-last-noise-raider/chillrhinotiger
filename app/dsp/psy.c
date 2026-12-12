@@ -240,7 +240,7 @@ static const ps_param_t PAR[P_NPARAMS] = {
     {"LEVEL", 0, 100, 80}, {"BITE", 0, 100, 50}, {"LENGTH", 0, 100, 50}, {"DRIVE", 0, 100, 50},
     {"LEVEL", 0, 100, 80}, {"HATS", 0, 100, 50}, {"TONE", 0, 100, 50}, {"CLAP", 0, 100, 50},
     {"LEVEL", 0, 100, 80}, {"DENSITY", 0, 100, 50}, {"RUNS", 0, 100, 50}, {"ECHO", 0, 100, 50},
-    {"LEVEL", 0, 100, 50}, {"FEEDBACK", 0, 90, 42}, {"TONE", 0, 100, 50}, {"TIME", 0, 3, 0},
+    {"LEVEL", 0, 100, 50}, {"FEEDBACK", 0, 95, 42}, {"TONE", 0, 100, 50}, {"TIME", 0, 5, 0},   /* (PSY: FEEDBACK to 90, TIME to 1/4T: app.c par_hi) */
     {"LEVEL", 0, 100, 70}, {"COLOUR", 0, 100, 50}, {"AIR", 0, 100, 50}, {"WASH", 0, 100, 50},
     {"LEVEL", 0, 100, 70}, {"DENSITY", 0, 100, 50}, {"LENGTH", 0, 100, 50}, {"MUTATE", 0, 100, 50},
     {"BREAKS", 0, 100, 50}, {"LENGTH", 0, 4, 0}, {"LENGTH", 0, 2, 1}, {"GAP", 0, 3, 1},
@@ -279,13 +279,16 @@ void ps_set(int p, int v)
     const ps_param_t *d = ps_param(p);
     par[(unsigned)p % P_NPARAMS] = (int16_t)(v < d->lo ? d->lo : v > d->hi ? d->hi : v);
 }
-static const uint8_t ECHO_TICKS[4] = {18, 12, 16, 9};   /* a dotted eighth, an eighth, a triplet quarter, a dotted sixteenth */
-static const char *const ECHO_TIME_NAME[4] = {"3/16", "1/8", "1/4T", "3/32"};
-const char *ps_echo_time_name(int v) { return ECHO_TIME_NAME[(unsigned)v % 4u]; }
+static const uint8_t ECHO_TICKS[6] = {18, 12, 16, 9, 24, 36};   /* a dotted eighth, an eighth, a triplet quarter, a dotted
+                                                                * sixteenth; CHILL's too: a quarter, a dotted quarter */
+static const char *const ECHO_TIME_NAME[6] = {"3/16", "1/8", "1/4T", "3/32", "1/4", "3/8"};
+const char *ps_echo_time_name(int v) { return ECHO_TIME_NAME[(unsigned)v % 6u]; }
 
 ps_ui_t ps_ui;
 
 static volatile int want_world, want_play;
+static volatile int want_chill;          /* CHILL (ps_chill): its effects (fx.c) and its echo at half the rate */
+static int chill_on;                     /* (the render's: as it took it, the echo cleared then) */
 static volatile uint32_t restart_n;    /* restarts asked for, counted */
 static uint32_t restart_seen;
 static volatile float ext_bpm;         /* a MIDI clock's tempo (0: the world's) */
@@ -350,6 +353,8 @@ static struct {
 #define NG 7
     float g[NG];                       /* the levels, gliding: kick, bass, perc, events, line, the events' send, the echo */
     float echo_d;                      /* the echo's delay in frames, gliding (a tempo moved, a time changed) */
+    float eh_lp[2][2], eh_prev[2];     /* CHILL's echo at half the rate: what goes in low-passed (two poles, ~9 kHz), the
+                                        * frame before (a pair's mean written) */
     float dub_ph;                      /* DUB's waver (turns) */
     float frz_t;                       /* FREEZE: samples since it was pressed (0: not held) */
     uint8_t gap;                       /* GAP: this beat silent (the bar's last) */
@@ -434,7 +439,10 @@ static struct {
 } cf;
 
 #define ECHO_N 26624u                  /* (a dotted eighth at 75 bpm, PS_BPM_MIN, the slowest it goes: 26460; DUB
-                                        * stretches it as far as this holds, half again from 112) */
+                                        * stretches it as far as this holds, half again from 112). CHILL: at half the
+                                        * rate, twice as long (a dotted quarter at 75: 52920; DUB half again on 3/16 and
+                                        * 1/4 down to 75) */
+#define ECHO_CAP(ch) ((ch) ? 2.0f * (float)(ECHO_N - 2u) - 4.0f : (float)(ECHO_N - 2u))   /* the longest delay, frames */
 static PLAT_POOL int16_t echo_buf[2][ECHO_N];
 static uint32_t echo_w;
 
@@ -561,9 +569,17 @@ static int build_breath(uint32_t beat);
 #include "line.c"
 
 int ps_fit(void)                       /* (the host's checks) the buffers at the tempo now: the echo's longest (a dotted
-                                        * eighth, 18 ticks), a beat of the effects' (the slices take one at most) */
+                                        * eighth, 18 ticks; CHILL's a dotted quarter, 36), a beat of the effects' (the
+                                        * slices take one at most) */
 {
-    return (s.tick_len * 18.0f <= (float)(ECHO_N - 2u)) | (s.tick_len * (float)TPB <= (float)(CAP_N - 256u)) << 1;
+    return (s.tick_len * (chill_on ? 36.0f : 18.0f) <= ECHO_CAP(chill_on)) |
+           (s.tick_len * (float)TPB <= (float)(CAP_N - 256u)) << 1;
+}
+int ps_echo_d(void) { return (int)s.echo_d; }   /* (the host's checks) the echo's delay now, frames */
+int ps_echo_fit(void)                  /* (the host's checks) TIME now: 1 fits with DUB's half again, 2 without, 0 not */
+{
+    float t = s.tick_len * (float)ECHO_TICKS[(unsigned)par[P_ECHO_TIME] < 6u ? par[P_ECHO_TIME] : 0], c = ECHO_CAP(chill_on);
+    return t * 1.5f <= c ? 1 : t <= c ? 2 : 0;
 }
 #include "hands.c"
 
@@ -1168,6 +1184,7 @@ void ps_init(void)
 void ps_world(int w) { want_world = (int)((unsigned)w % PS_NWORLD); }
 void ps_play(int on) { want_play = on != 0; }
 void ps_play_now(int on) { want_play = playing = on != 0; }   /* (the engine not rendering: the boot) */
+void ps_chill(int on) { want_chill = on != 0; }
 void ps_restart(void) { restart_n++; }
 void ps_ext_bpm(float bpm) { ext_bpm = bpm; }
 int ps_playing(void) { return playing; }
@@ -2396,6 +2413,9 @@ static void flush_states(void)         /* as a block begins: what decays towards
     s.lp = fm_flush(s.lp);
     s.z_g = fm_flush(s.z_g), s.z_low = fm_flush(s.z_low), s.z_band = fm_flush(s.z_band);   /* (the atmos's: its job) */
     s.e_lp[0] = fm_flush(s.e_lp[0]), s.e_lp[1] = fm_flush(s.e_lp[1]);
+    s.eh_lp[0][0] = fm_flush(s.eh_lp[0][0]), s.eh_lp[0][1] = fm_flush(s.eh_lp[0][1]);
+    s.eh_lp[1][0] = fm_flush(s.eh_lp[1][0]), s.eh_lp[1][1] = fm_flush(s.eh_lp[1][1]);
+    s.eh_prev[0] = fm_flush(s.eh_prev[0]), s.eh_prev[1] = fm_flush(s.eh_prev[1]);
     s.c_low = fm_flush(s.c_low), s.c_band = fm_flush(s.c_band), s.p_lp[0] = fm_flush(s.p_lp[0]), s.p_lp[1] = fm_flush(s.p_lp[1]);
     LNA.lp = fm_flush(LNA.lp), LNB.lp = fm_flush(LNB.lp), LNA.dlp = fm_flush(LNA.dlp), LNB.dlp = fm_flush(LNB.dlp);
     LNA.slp = fm_flush(LNA.slp), LNB.slp = fm_flush(LNB.slp);
@@ -2552,6 +2572,15 @@ void ps_render(float *outl, float *outr, uint32_t n)
         cmd_do(c);
     }
     ag_drain();
+    if (want_chill != chill_on) {      /* CHILL in or out: the echo at the other rate, cleared (its tail gone) */
+        uint32_t k, *z = (uint32_t *)(void *)echo_buf;
+        chill_on = want_chill;
+        for (k = 0; k < ECHO_N; k++)   /* (two int16 a word: the two channels' ECHO_N each) */
+            z[k] = 0u;
+        s.e_lp[0] = s.e_lp[1] = s.eh_prev[0] = s.eh_prev[1] = 0.0f;
+        s.eh_lp[0][0] = s.eh_lp[0][1] = s.eh_lp[1][0] = s.eh_lp[1][1] = 0.0f;
+        s.echo_d = 0.0f;               /* (taken anew, at once, below) */
+    }
     tempo(w);
     if (!playing) {                    /* resting: no STUTTER's repeat going on */
         fx.auto_slice = fx.auto_buf = fx.auto_dub = fx.auto_gate = 0;
@@ -2663,7 +2692,8 @@ void ps_render(float *outl, float *outr, uint32_t n)
         {
             float s_kick = kick(dt), s_bass = bass(w, dt), c, l = 0.0f, r = 0.0f, el = 0.0f, er = 0.0f, send, xl, xr;
             float al = 0.0f, ar = 0.0f, ll = 0.0f, lr = 0.0f, n = noise(), *pg = s.part_g, ml, mr;
-            float dt_e = fm_minf(s.tick_len * (float)ECHO_TICKS[par[P_ECHO_TIME] & 3], (float)(ECHO_N - 2u)), ef;
+            float ecap = ECHO_CAP(chill_on);
+            float dt_e = fm_minf(s.tick_len * (float)ECHO_TICKS[(unsigned)par[P_ECHO_TIME] < 6u ? par[P_ECHO_TIME] : 0], ecap), ef;
             uint32_t d;
             int k;
             for (k = 0; k < NPART; k++)        /* the parts' gains glide to their mutes (~3 ms) */
@@ -2732,22 +2762,27 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 if ((s.e_flut += 6.3f / PS_SR) >= 1.0f)
                     s.e_flut -= 1.0f;
                 dt_e = fm_minf(dt_e * (1.0f + s.e_tape * (0.005f * fm_sin_turns(s.e_wow) + 0.0015f * fm_sin_turns(s.e_flut))),
-                               (float)(ECHO_N - 2u));
+                               ecap);
             }
             if (dub_on()) {            /* DUB: half again as long over ~2 s, wavering ~0.9 % at 0.7 Hz */
                 if ((s.dub_ph += 0.7f / PS_SR) >= 1.0f)
                     s.dub_ph -= 1.0f;
-                dt_e = fm_minf(dt_e * 1.5f * (1.0f + 0.009f * fm_sin_turns(s.dub_ph)), (float)(ECHO_N - 2u));
+                dt_e = fm_minf(dt_e * 1.5f * (1.0f + 0.009f * fm_sin_turns(s.dub_ph)), ecap);
                 s.echo_d += (dt_e - s.echo_d) * 0.00002f;
             } else
                 s.echo_d += (dt_e - s.echo_d) * 0.0002f;   /* ~0.1 s: a new time a short tape-like slide, no jump (DUB
                                                             * let go: springing back) */
             d = (uint32_t)s.echo_d;
             ef = s.echo_d - (float)d;
-            {   /* between two samples */
+            if (!chill_on) {   /* between two samples */
                 uint32_t a0 = (echo_w - d) % ECHO_N, a1 = (echo_w - d - 1u) % ECHO_N;
                 xl = ((float)echo_buf[0][a0] + ((float)echo_buf[0][a1] - (float)echo_buf[0][a0]) * ef) * (1.0f / 32768.0f);
                 xr = ((float)echo_buf[1][a0] + ((float)echo_buf[1][a1] - (float)echo_buf[1][a0]) * ef) * (1.0f / 32768.0f);
+            } else {   /* CHILL: a sample a pair of frames (the pair's mean: centred half a frame in), between two */
+                float r = ((float)(echo_w & 1u) - 0.5f - s.echo_d) * 0.5f, fl = fm_floorf(r), f = r - fl;
+                uint32_t a0 = ((echo_w >> 1) + (uint32_t)(int32_t)fl) % ECHO_N, a1 = (a0 + 1u) % ECHO_N;
+                xl = ((float)echo_buf[0][a0] + ((float)echo_buf[0][a1] - (float)echo_buf[0][a0]) * f) * (1.0f / 32768.0f);
+                xr = ((float)echo_buf[1][a0] + ((float)echo_buf[1][a1] - (float)echo_buf[1][a0]) * f) * (1.0f / 32768.0f);
             }
             if (fb < 1.0f)
                 send = hp2(&echo_hp, send + fx_send, HP150);   /* nothing under 150 Hz into the echo */
@@ -2784,8 +2819,23 @@ void ps_render(float *outl, float *outr, uint32_t n)
                     s.frz_t += 1.0f;
                 } else
                     s.frz_t = 0.0f;
-                echo_buf[0][echo_w % ECHO_N] = (int16_t)(soft(wl) * 32767.0f);   /* (a throw rounded, not cut) */
-                echo_buf[1][echo_w % ECHO_N] = (int16_t)(soft(wr) * 32767.0f);
+                if (!chill_on) {
+                    echo_buf[0][echo_w % ECHO_N] = (int16_t)(soft(wl) * 32767.0f);   /* (a throw rounded, not cut) */
+                    echo_buf[1][echo_w % ECHO_N] = (int16_t)(soft(wr) * 32767.0f);
+                } else {       /* CHILL: low-passed (~9 kHz, two poles: nothing folding back), a pair's mean each second
+                                * frame */
+                    float *a = s.eh_lp[0], *b = s.eh_lp[1];
+                    a[0] += (wl - a[0]) * 0.72f;
+                    a[1] += (a[0] - a[1]) * 0.72f;
+                    b[0] += (wr - b[0]) * 0.72f;
+                    b[1] += (b[0] - b[1]) * 0.72f;
+                    if (echo_w & 1u) {
+                        echo_buf[0][(echo_w >> 1) % ECHO_N] = (int16_t)(soft(0.5f * (s.eh_prev[0] + a[1])) * 32767.0f);
+                        echo_buf[1][(echo_w >> 1) % ECHO_N] = (int16_t)(soft(0.5f * (s.eh_prev[1] + b[1])) * 32767.0f);
+                    }
+                    s.eh_prev[0] = a[1];
+                    s.eh_prev[1] = b[1];
+                }
             }
             echo_w++;
             ml = perc_g * l + ev_g * el + ll + al;     /* above the kick and the bass: WASH and DUB take it */
