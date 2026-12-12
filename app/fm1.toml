@@ -12,6 +12,9 @@ usb_audio_out = false
 midi_stamp = true              # MIDI in stamped as it lands: an optional clock followed evenly
 cpu2 = true                    # the second core: the atmos and the events render there (dsp/psy.c core2_job)
 cpu2_fallback = true           # a unit whose second core fails: one core from then on, not a restart
+ram_layout = "packed"          # one SRAM budget (base/device/app_packed.ld): the RAM code, .data/.bss and the pool share
+                               # 464 KiB, 8 KiB kept spare. The fixed regions left 27 KiB of the RAM code's unused while
+                               # .bss (216 B free) and the pool (4.6 KiB) ran full with the intro voices' hall
 # the site
 tagline = "Generative psy-chill, dark psytrance and hi-tech for the FM-1: a chill version of RhinoTiger"
 repo = "https://github.com/the-last-noise-raider/chillrhinotiger"
