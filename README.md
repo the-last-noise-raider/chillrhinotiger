@@ -29,6 +29,8 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
 - **Intros with a voice.** SAVE tapped twice quickly calls an intro: a break gone much deeper, eight bars, in which a
   spoken clip plays under one of six psy treatments (a long hall, a throw into the echo, backwards, an octave below,
   a stutter, a slow melt). The clips are your own, sent over USB with `tools/voices.py`; BUILD's K4 picks one, or AUTO.
+  AUTO PLAY begins its sets in one; then one comes between two chapters 20 minutes or more after the last, and after
+  30 minutes at the next break that is not a short one.
 - **Its own name.** The logo puts 癒 (to heal, at ease) over RhinoTiger's 犀虎, with CHILL and RHINOTIGER between
   them; the package is `chillrhinotiger.fwsc`, and it shows over USB-MIDI as ChillRhinoTiger FM-1.
 

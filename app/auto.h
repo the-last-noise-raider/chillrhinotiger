@@ -25,6 +25,12 @@
  *
  * Its hands (the effects, the parts out, the keys): hands.h, as much as PERFORM (K4).
  *
+ * With a voice bank on it (vox.c), intros (a break gone deeper, a voice in it): a set from its beginning begins in
+ * one, 16 bars; then a break between two chapters (B's, or a chapter's last full break, A's) has one instead, 8 or 16
+ * bars, if the last was 20 minutes ago or more, and after 30 minutes the next break that is not a short one (nor the
+ * set's last) has one. The
+ * engine ends an intro itself, its build and its drop after it. Without a bank: none (the set as ever).
+ *
  * Its dice are its own (never the engine's): the same seed draws the same set; what the generator plays within it is
  * its own each time. */
 #define AU_HOLD 32                       /* bars a thing touched stays the hand's */
@@ -82,6 +88,9 @@ static struct {
     uint8_t drops;
     int hold[P_NPARAMS];                 /* till this bar the hand's */
     float val[4];                        /* the macros, gliding */
+    float intro_at, gap_min;             /* the last intro's minute (set's); the smallest gap between two (the host's) */
+    int intros_seen;                     /* ps_intros as counted */
+    uint8_t n_in, skip_seg;              /* intros in the set; the set's beginning in one: its drop no groove's end */
 } au;
 static uint32_t au_rested;               /* the set over: silent till this (ms), then whole again */
 
@@ -347,6 +356,14 @@ static void au_chapter(int i)            /* chapter i begins (on its drop; B: as
 }
 static int au_more(void) { return au.len == AU_LEN_ENDLESS || au.cur + 1u < au.nch; }
 
+static void au_intros_new(void)          /* a set: its intros' clock from its beginning, the clips heard none */
+{
+    au.intro_at = 0.0f;
+    au.gap_min = 999.0f;
+    au.intros_seen = ps_intros();
+    au.n_in = au.skip_seg = 0;
+    ps_voice_new_set();
+}
 static void au_top(void)                 /* from the set's own beginning (nothing plays yet) */
 {
     int k;
@@ -368,6 +385,8 @@ static void au_top(void)                 /* from the set's own beginning (nothin
     au.sec = SEC_MAIN;
     au.drops = ps_ui.drops;
     au.begun = 0;
+    au_intros_new();
+    ps_play_intro(!ps_playing() && vox_n() > 0 ? 16 : 0);   /* (resting: PLAY begins it in an intro) */
     ps_world(au.ch[0].world);
     ps_auto_root(au.ch[0].root);
     au_push();
@@ -406,6 +425,7 @@ static void au_start(void)
     au.sec_at = au.bar;
     au.drops = ps_ui.drops;
     au.begun = 1;
+    au_intros_new();                     /* (no intro of its own: the music goes on) */
     ps_auto_root(ps_root());
     au_push();
     au_segment();
@@ -417,6 +437,7 @@ static void au_stop(int keep)            /* off: keep, the music goes on, the kn
     if (!au.on)
         return;
     au.on = 0;
+    ps_play_intro(0);
     hd_clear(255u);
     ps_stage(-1, 0);
     if (keep) {
@@ -546,6 +567,18 @@ static void au_bar(int sec)              /* a bar has begun */
     const au_ch_t *c = &au.ch[au.cur];
     int k, rb = au.bar - au.drop_bar, at;
     float u;
+    if (ps_intros() != au.intros_seen) { /* an intro has begun (the set's or a hand's): the clock from here */
+        float now = au.total + au.min;
+        au.intros_seen = ps_intros();
+        if (au.n_in++ && now - au.intro_at < au.gap_min)
+            au.gap_min = now - au.intro_at;
+        au.intro_at = now;
+        if (au.intro && sec == SEC_BREAK) {   /* the set's beginning in one: everything back with its drop, which
+                                               * ends no groove (the first one planned comes after it) */
+            au.intro = 0;
+            au.skip_seg = 1;
+        }
+    }
     if (sec != au.sec) {                 /* a section begins */
         if (sec == SEC_BREAK) {
             au.ours = (uint8_t)(au.ours == 2u);   /* (2: cued by the set a bar ago) */
@@ -576,7 +609,10 @@ static void au_bar(int sec)              /* a bar has begun */
             hd_chapter();
             c = &au.ch[au.cur];
         }
-        au_segment();
+        if (au.skip_seg)
+            au.skip_seg = 0;
+        else
+            au_segment();
     }
     /* the tempo along the chapter, a tenth a bar at most; the macros a step a bar */
     u = c->end > au.start ? fm_clampf((au.min - au.start) / (c->end - au.start), 0.0f, 1.0f) : 1.0f;
@@ -626,7 +662,14 @@ static void au_bar(int sec)              /* a bar has begun */
             if (au.kind == K_BUILD) {
                 ps_cue(PS_CUE_BUILD);
             } else {
-                ps_cue(PS_CUE_BREAK);
+                float since = au.total + au.min - au.intro_at;
+                int between = au.kind == K_B || (au.kind == K_MAIN && au.last);   /* (between two chapters) */
+                if (vox_n() > 0 && au.kind != K_SHORT && (au_more() || !au.last) &&
+                    (since >= 30.0f || (between && since >= 20.0f))) {   /* an intro instead */
+                    ps_intro_len(au_rnd(2u) ? 16 : 8);
+                    ps_cue(PS_CUE_INTRO);
+                } else
+                    ps_cue(PS_CUE_BREAK);
                 au.ours = 2;
                 if (au.kind == K_B && au.cur + 1u < au.nch)   /* (the next world and key as the break begins) */
                     ps_stage_bar(au.ch[au.cur + 1u].world, au_held(P_ROOT) ? ps_root() : au.ch[au.cur + 1u].root);
@@ -635,7 +678,8 @@ static void au_bar(int sec)              /* a bar has begun */
     } else if (sec == SEC_BREAK) {
         if (au.ours && au.last && !au_more()) {   /* the end */
             au.closing = 1;              /* (what its hands carried into it goes on; nothing new) */
-        } else if (!au.cued && at + 1 >= (au.ours ? au.brk : AU_HOLD)) {   /* (one called by hand: the hand's build, or in time) */
+        } else if (!au.cued && !ps_intro() && at + 1 >= (au.ours ? au.brk : AU_HOLD)) {   /* (one called by hand: the
+                                          * hand's build, or in time; an intro ends itself) */
             if (au.ours && au.kind == K_SHORT) {   /* a short break: the drop at once */
                 au.cued = 1;
                 ps_cue(PS_CUE_DROP);

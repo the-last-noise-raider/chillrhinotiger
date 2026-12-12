@@ -676,7 +676,11 @@ static void knob_value(int page, int k, char *t, int32_t *pos, int32_t *span)   
 #include <stdlib.h>
 #include <string.h>
 static uint8_t host_knobs_live;          /* "knobs live": the knobs' speed as the device's (else fixed) */
-static uint32_t host_hit_mark[4];        /* "hits mark": the kicks', the basses', the percussion's and the voice's count then */
+static uint32_t host_hit_mark[5];        /* "hits mark": the kicks', the basses', the percussion's, the voice's and the
+                                          * intros' count then */
+static uint32_t host_vc_used;            /* "vchoose": its own clips heard, treatments, and what it chose */
+static uint8_t host_vc_fx[VOX_MAX + 1];
+static int host_vc_clip = -1, host_vc_tail, host_vc_fx_same;
 static uint8_t *host_vox_file;           /* "voices load": the bank file, as USB would bring it */
 static uint32_t host_vox_len;
 static int host_vox_rc;                  /* (what vox_store answered: vox_rc) */
@@ -730,6 +734,23 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             ps_voice_play(atoi(b) - 1, a[0] == 't', atoi(c));
         else
             return 0;
+        return 1;
+    }
+    if (!strcmp(cmd, "vchoose")) {        /* vox_choose on its own: vchoose GROUP, or reset (its clips heard none) */
+        int k, fx = 0;
+        if (!strcmp(a, "reset")) {
+            host_vc_used = 0;
+            for (k = 0; k <= VOX_MAX; k++)
+                host_vc_fx[k] = 0;
+            return 1;
+        }
+        {
+            uint8_t before[VOX_MAX + 1];
+            for (k = 0; k <= VOX_MAX; k++)
+                before[k] = host_vc_fx[k];
+            host_vc_clip = vox_choose(atoi(a), &host_vc_used, host_vc_fx, &host_vc_tail, &fx);
+            host_vc_fx_same = host_vc_clip >= 0 && before[host_vc_clip] == fx;
+        }
         return 1;
     }
     if (!strcmp(cmd, "voicepeak") && !strcmp(a, "reset")) {   /* the voice's highest from here (voice_peak) */
@@ -790,6 +811,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         host_hit_mark[1] = ps_ui.hits[HIT_BASS];
         host_hit_mark[2] = ps_ui.hits[HIT_PERC];
         host_hit_mark[3] = (uint32_t)ps_host_voice(4);
+        host_hit_mark[4] = (uint32_t)ps_intros();
         return 1;
     }
     if (strcmp(cmd, "knobs"))
@@ -2723,6 +2745,22 @@ int app_expect(const char *what, int *got)
         *got = (int)(ps_ui.hits[HIT_BASS] - host_hit_mark[1]);
     else if (!strcmp(what, "perc_hits"))     /* the percussion's hits since "hits mark" */
         *got = (int)(ps_ui.hits[HIT_PERC] - host_hit_mark[2]);
+    else if (!strcmp(what, "vc_clip"))       /* vchoose's clip (1..; 0: none) */
+        *got = host_vc_clip + 1;
+    else if (!strcmp(what, "vc_tail"))       /* its last words alone */
+        *got = host_vc_tail;
+    else if (!strcmp(what, "vc_used"))       /* its clips heard, a bit each */
+        *got = (int)host_vc_used;
+    else if (!strcmp(what, "vc_fx_same"))    /* 1: its treatment the one that clip had before */
+        *got = host_vc_fx_same;
+    else if (!strcmp(what, "intros"))        /* intros begun since "hits mark" */
+        *got = (int)((uint32_t)ps_intros() - host_hit_mark[4]);
+    else if (!strcmp(what, "intro_gap_min")) /* AUTO's set: the smallest gap between two intros, minutes (999: one) */
+        *got = (int)au.gap_min;
+    else if (!strcmp(what, "voice_repeats")) /* AUTO's clips heard again in the set */
+        *got = ps_host_voice(8);
+    else if (!strcmp(what, "intro_ride_off"))   /* bars of an intro, from its second, the atmos's ride not at rest */
+        *got = ps_host_voice(9);
     else if (!strcmp(what, "save_lit"))      /* SAVE's light (as the lights take it) */
         *got = save_lit_now();
     else if (!strcmp(what, "voice_on"))      /* a clip playing (its hall's tail not counted) */

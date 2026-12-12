@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# Intros in AUTO PLAY, a voice bank on it (none: no intros). A set from its beginning begins in one (its first bar;
+# 16 bars, then its build and the drop); then one in a break between two chapters (B's, or A's full break) 20 minutes
+# or more after the last, and the next break that is not a short one 30 minutes or more after it; in each the atmos's
+# ride at rest from its second bar. VOICE AUTO's clip: one the set has not heard from the world's group, else from
+# another group, else a heard one's last words, with another treatment than it had (vchoose GROUP: vox_choose as an
+# intro calls it, on its own; vc_clip 1.., 0 none; vc_tail; vc_used, the set's clips heard, a bit each; vc_fx_same: its
+# treatment the one it had). intros: begun since "hits mark"; intro_gap_min: the set's smallest gap between two,
+# minutes; voice_repeats: AUTO's clips heard again in the set; intro_ride_off: bars of an intro, from its second, with
+# the ride not at rest. (TONE A, B: group 0; TONE C: group 3. The set: 7, 60 minutes, CHILL)
+wait 2400
+voices load app/tests/data/voices-test.bin
+expect vox_n 3
+# the choice
+vchoose reset
+vchoose 0
+expect vc_tail 0
+expect vc_clip >0
+expect vc_clip <3
+vchoose 0
+expect vc_tail 0
+expect vc_used 3
+vchoose 0
+expect vc_clip 3
+expect vc_tail 0
+expect vc_used 7
+vchoose 0
+expect vc_tail 1
+expect vc_clip <3
+expect vc_fx_same 0
+vchoose 0
+expect vc_tail 1
+expect vc_fx_same 0
+vchoose 3
+expect vc_clip 3
+expect vc_tail 1
+expect vc_fx_same 0
+vchoose reset
+vchoose 3
+expect vc_clip 3
+expect vc_tail 0
+vchoose 5
+expect vc_tail 0
+expect vc_clip <3
+# a set from its beginning: in an intro from its first bar
+hits mark
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+expect page 4
+expect auto_len 1
+turn K3 7
+wait 30
+turn K1 1
+wait 30
+tap PLAY
+wait 100
+expect autoplay 1
+expect bar 0
+expect section 1
+expect intro 1
+expect intros 1
+wait 90000
+expect intro 0
+expect intros 1
+expect voice_repeats 0
+# the set's hour
+wait 3900000
+expect playing 0
+expect intros >2
+expect intro_gap_min >19
+expect intro_ride_off 0
+# no bank: no intros
+voices erase
+expect vox_n 0
+vchoose reset
+vchoose 0
+expect vc_clip 0
+hits mark
+turn K1 1
+wait 30
+tap PLAY
+wait 100
+expect intro 0
+wait 1920000
+expect intros 0

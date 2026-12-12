@@ -316,6 +316,12 @@ but slowly faded down and up again, now and then (16 or 32 bars, the middle half
 shows it: the cap stays at its LEVEL, grey while the ride lasts, and a mark of its own moves with what is heard; turn
 its LEVEL and the ride ends, the atmosphere back at once (see 5.15).
 
+With a voice bank on the FM-1, AUTO PLAY plays intros (see 8.1). A set begun while the music rests begins in one, 16
+bars long, then its build and the drop. After that a break between two chapters becomes an intro of 8 or 16 bars if the
+last intro was 20 minutes ago or more; after 30 minutes the next break that is not a short one does, wherever it falls.
+The set's last break, the one that fades, is never one. While an intro plays, the atmos's ride rests. Without a voice
+bank there are no intros and the set plays as before.
+
 You can play along. What you turn of what the set moves (the four knobs of MAIN, TEMPO, ROOT, BREAKS, the LENGTH of
 builds) stays yours for 32 bars, then goes back to the set: the four knobs and TEMPO by degrees, BREAKS and LENGTH at
 once, ROOT at the next chapter (turned
@@ -852,7 +858,20 @@ The voice is evened out and sits about as loud as the intro's music. It follows 
 that down and the voice goes down with the atmosphere. STOP, MODE, a new world and the defaults end it within 20 ms.
 
 **Which voice.** VOICE on BUILD (K4) picks it: AUTO, or one clip by its name, which then speaks in every intro. VOICE
-is not saved: after a restart it is AUTO again.
+is not saved: after a restart it is AUTO again. AUTO picks a clip the set has not played yet from the world's group,
+then one from another group; once all have played, it takes the last words of one played before (from `tail_s`, see
+below), with another treatment than it had. PLAY after a rest, and every new set of AUTO PLAY, start the count again.
+The worlds' groups:
+
+| Group | Worlds |
+| --- | --- |
+| 0 | STILL WATER, FERN CAVE, NIGHT BLOOM (deep and dark) |
+| 1 | SLOW COMET, MOSS TEMPLE (space and width) |
+| 2 | CLAY DRUMS, DUST LANTERN (earthy) |
+| 3 | SLOW TIDE, AMBER ORBIT (moving) |
+| 4 | SWAMP RADIO, UNDER THE ROOTS, BLACK UNDERTOW (deep and heavy) |
+| 5 | COLD SIGNAL, COPPER NERVE, CHROME SWARM (cold and tight) |
+| 6 | RUBBER CIRCUS, GLASS INSECTS (bouncing and bright) |
 
 **A voice bank.** The firmware has no voices of its own: you put your own recordings on it, and only ones you may use.
 You need Python 3 and the FM-1 on USB.
@@ -864,7 +883,7 @@ You need Python 3 and the FM-1 on USB.
    [{"wav": "grids.wav", "name": "GRIDS", "group": 0, "tail_s": 1.8},
     {"wav": "organ.wav", "name": "ORGAN", "group": 1, "tail_s": 2.5, "gain": 110}]
    ```
-   `name`: up to 8 letters, shown on VOICE. `group` (0 to 7): the worlds it goes with. `tail_s`: where its last words
+   `name`: up to 8 letters, shown on VOICE. `group` (0 to 7): the worlds it goes with (the table above; 7 is no world's: its clips come when a world's own have all played). `tail_s`: where its last words
    begin, in seconds (they are played alone when a clip comes back). `gain` (0 to 255, 128 if left out): louder or
    softer.
 3. Build the bank: `python3 tools/voices.py build voices.json bank.bin`. It says how much of the room the bank takes;

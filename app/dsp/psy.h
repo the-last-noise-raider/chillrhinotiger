@@ -207,6 +207,14 @@ void ps_cue(int how);
 void ps_intro_len(int bars);           /* the next intro's bars (AUTO: 8 or 16; by hand 8): once, then 8 again */
 int ps_intro(void);                    /* 1: in an intro */
 int ps_intro_gain(void);               /* the atmos's lift as an intro has it now, x100 (100 none, 150 whole) */
+void ps_play_intro(int bars);          /* the next PLAY begins in an intro of these bars (0: not; a bank on it: AUTO's
+                                        * set from its beginning); forgotten at any beginning */
+int ps_intros(void);                   /* intros begun since the start */
+void ps_voice_new_set(void);           /* the clips heard forgotten (a set from its beginning; PLAY does it too) */
+int vox_choose(int group, uint32_t *used, uint8_t *last_fx, int *tail, int *fx);   /* VOICE AUTO's clip for an
+                                        * intro of a world of this group (-1: no bank). used: the clips heard, a bit
+                                        * each; last_fx[VOX_MAX + 1]: each clip's last treatment, then the last of all.
+                                        * *tail: its last words alone (heard before); *fx its treatment (1..6) */
 void ps_voice_play(int clip, int tail, int fx);   /* a clip now (tail: its last words alone; fx 1..6, else any but
                                         * the last); an intro plays its own from its second bar */
 void ps_voice_stop(void);              /* gone in 20 ms (the defaults) */
@@ -215,7 +223,9 @@ void ps_voice_pick(int v);             /* BUILD's VOICE: 0 AUTO, 1.. a clip */
 int ps_voice_pick_now(void);
 const char *ps_voice_fx_name(int fx);  /* DEEP, RADIO, GHOST, OCTAVE, STUTTER, MELT */
 int ps_host_voice(int which);          /* (the host's: 0 on, 1 clip (1..), 2 fx, 3 tail, 4 begun, 5 peak x100; 6 their
-                                        * reset; 7 the largest step from a frame to the next x1000) */
+                                        * reset; 7 the largest step from a frame to the next x1000; 8 AUTO's clips
+                                        * heard again in the set; 9 bars of an intro, from its second, the atmos's
+                                        * ride not at rest) */
 int ps_section(void);
 void ps_shed(int on);                  /* lighter (the render near its time): the atmos one note, the events half their
                                         * voices, no FLANGE */

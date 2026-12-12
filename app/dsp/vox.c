@@ -222,11 +222,60 @@ static struct {
     uint32_t rng;
     float peak, jump, last_l;          /* (the host's: its highest since a reset, its largest step, the last frame) */
     uint32_t starts;                   /* clips begun (the host's) */
+    uint32_t used, repeats, ride_off;  /* the set's clips heard (a bit each); AUTO's heard again; (the host's: bars of an
+                                        * intro, from its second, the atmos's ride not at rest) */
+    uint8_t clip_fx[VOX_MAX + 1];      /* each clip's last treatment, then the last of all (vox_choose) */
 } vp = {.clip = -1, .last_fx = 0, .rb_blk = -1, .rng = 0x5EEDu};
 static volatile int8_t vreq_clip = -1, vreq_fx, vreq_tail, vpick;   /* the UI's: a clip to play; BUILD's VOICE */
-static volatile uint8_t vreq_stop;
+static volatile uint8_t vreq_stop, vreq_newset;
 
 static uint32_t vp_rnd(void) { vp.rng ^= vp.rng << 13; vp.rng ^= vp.rng >> 17; vp.rng ^= vp.rng << 5; return vp.rng; }
+
+static int vx_fx(int not1, int not2)   /* a treatment (1..6), neither of these */
+{
+    int k, n = 0, ok[VT_N];
+    for (k = 1; k < VT_N; k++)
+        if (k != not1 && k != not2)
+            ok[n++] = k;
+    return ok[vp_rnd() % (uint32_t)n];
+}
+
+static int vx_fits(int i, int pass, int group, uint32_t used)   /* vox_choose's passes: not heard, the group's; not
+                                        * heard; (all heard) the group's; any */
+{
+    int mine = vox.c[i].group == group;
+    return pass == 0 ? !(used >> i & 1u) && mine : pass == 1 ? !(used >> i & 1u) : pass == 2 ? mine : 1;
+}
+
+int vox_choose(int group, uint32_t *used, uint8_t *last_fx, int *tail, int *fx)
+{
+    int pass, i, n, c = -1;
+    if (!vox.n)
+        return -1;
+    for (pass = 0; c < 0; pass++) {    /* (pass 3 takes any: one is found) */
+        for (i = 0, n = 0; i < vox.n; i++)
+            n += vx_fits(i, pass, group, *used);
+        if (n) {
+            uint32_t k = vp_rnd() % (uint32_t)n;
+            for (i = 0; c < 0; i++)
+                if (vx_fits(i, pass, group, *used) && !k--)
+                    c = i;
+            *tail = pass >= 2;         /* (heard: its last words alone, another treatment than it had) */
+        }
+    }
+    *fx = vx_fx(last_fx[VOX_MAX], *tail ? last_fx[c] : 0);
+    *used |= 1u << c;
+    last_fx[c] = last_fx[VOX_MAX] = (uint8_t)*fx;
+    return c;
+}
+
+static void vp_new_set(void)           /* (the render's) the clips heard: none */
+{
+    uint32_t k;
+    vp.used = vp.repeats = 0;
+    for (k = 0; k <= VOX_MAX; k++)
+        vp.clip_fx[k] = 0;
+}
 
 static float vp_back(uint32_t i)       /* the clip's decoded sample i, a block at a time (backwards) */
 {
@@ -248,11 +297,8 @@ static void vp_start(int clip, int tail, int fx)   /* (the render's) */
     uint32_t len;
     if (clip < 0 || clip >= vox.n)
         return;
-    if (fx < 1 || fx >= VT_N) {        /* (any but the last one's) */
-        fx = 1 + (int)(vp_rnd() % (VT_N - 2u));
-        if (fx >= vp.last_fx && vp.last_fx > 0)
-            fx++;
-    }
+    if (fx < 1 || fx >= VT_N)          /* (any but the last one's) */
+        fx = vx_fx(vp.last_fx, 0);
     t = &VT[fx];
     vp.clip = (int8_t)clip;
     vp.fx = (uint8_t)fx;
@@ -296,6 +342,10 @@ static void vp_poll(void)              /* a block: the UI's asks; ATMOS's LEVEL 
         vreq_stop = 0;
         vp.on = 0;
     }
+    if (vreq_newset) {
+        vreq_newset = 0;
+        vp_new_set();
+    }
     if (vreq_clip >= 0) {
         vp_start(vreq_clip, vreq_tail, vreq_fx);
         vreq_clip = -1;
@@ -304,17 +354,26 @@ static void vp_poll(void)              /* a block: the UI's asks; ATMOS's LEVEL 
 
 static void vp_bar(void)               /* a bar begins: an intro's clips */
 {
-    int c;
+    int c, tail = 0, vfx = 0;
     if (!s.intro) {                    /* (counted anew outside one: a break that becomes one in its first bar too) */
         vp.n_intro = 0;
         return;
     }
+#ifdef PLAT_HOST
+    if (s.sec_bar >= 1u && fx.auto_atm < 0.995f)
+        vp.ride_off++;
+#endif
     if (!vox.n || !playing)
         return;
     if ((s.sec_bar == 1u && vp.n_intro == 0u) ||
         (vp.n_intro == 1u && !vp.on && s.sec_bar >= 2u && s.sec_len >= s.sec_bar + 2u)) {
-        c = vpick > 0 ? vpick - 1 : (int)(vp.starts % (uint32_t)vox.n);   /* (AUTO: in turn, for now) */
-        vp_start(c < vox.n ? c : 0, 0, 0);
+        if (vpick > 0)                 /* VOICE: this one, a treatment not the last */
+            c = vpick - 1 < vox.n ? vpick - 1 : 0;
+        else {                         /* AUTO: the world's group's not heard first (vox_choose) */
+            c = vox_choose(W[world].vg, &vp.used, vp.clip_fx, &tail, &vfx);
+            vp.repeats += (uint32_t)tail;
+        }
+        vp_start(c, tail, vfx);
         vp.n_intro++;
     }
 }
@@ -477,6 +536,7 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
 
 void ps_voice_play(int clip, int tail, int fx) { vreq_tail = (int8_t)tail, vreq_fx = (int8_t)fx, vreq_clip = (int8_t)clip; }
 void ps_voice_stop(void) { vreq_stop = 1; }
+void ps_voice_new_set(void) { vreq_newset = 1; }
 int ps_voice_busy(void) { return vp.on; }
 void ps_voice_pick(int v) { vpick = (int8_t)(v < 0 ? 0 : v > vox.n ? vox.n : v); }
 int ps_voice_pick_now(void) { return vpick > vox.n ? vox.n : vpick; }
@@ -485,7 +545,8 @@ int ps_host_voice(int which)           /* (the host's: 0 on, 1 clip, 2 fx, 3 tai
                                         * 7 the largest step x1000) */
 {
     int v = which == 0 ? vp.on : which == 1 ? vp.clip + 1 : which == 2 ? vp.fx : which == 3 ? vp.tail
-          : which == 4 ? (int)vp.starts : which == 7 ? (int)(vp.jump * 1000.0f + 0.5f) : (int)(vp.peak * 100.0f + 0.5f);
+          : which == 4 ? (int)vp.starts : which == 7 ? (int)(vp.jump * 1000.0f + 0.5f) : which == 8 ? (int)vp.repeats
+          : which == 9 ? (int)vp.ride_off : (int)(vp.peak * 100.0f + 0.5f);
     if (which == 6)
         vp.peak = vp.jump = 0.0f;
     return v;
