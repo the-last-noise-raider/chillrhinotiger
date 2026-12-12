@@ -289,6 +289,7 @@ ps_ui_t ps_ui;
 static volatile int want_world, want_play;
 static volatile int want_chill;          /* CHILL (ps_chill): its effects (fx.c) and its echo at half the rate */
 static int chill_on;                     /* (the render's: as it took it, the echo cleared then) */
+static uint8_t chill_fade;               /* CHILL turned: this block the echo's return fades out, the next it changes */
 static volatile uint32_t restart_n;    /* restarts asked for, counted */
 static uint32_t restart_seen;
 static volatile float ext_bpm;         /* a MIDI clock's tempo (0: the world's) */
@@ -887,17 +888,30 @@ int ps_fx_pan(void) { return (int)(fx.pan_p * 100.0f); }   /* (so too) PAN: wher
 int ps_fx_phaser(void) { return fx.ph_g > 0.5f; }         /* (so too) PHASER heard */
 int ps_fx_gate(void) { return fx.gate_g > 0.5f; }         /* (so too) GATE heard */
 int ps_fx_cur(void) { return fx.buf_on ? fx.cur.id : -1; }   /* (so too) the buffer's effect playing (-1 none) */
-int ps_fx_rate(void)                   /* (so too) its read's speed, x100 (SLOW 50; TAPE slowing) */
+static int voice_rate(const bufv_t *v)   /* a buffer's effect: its read's speed, x100 (SLOW 50; TAPE slowing) */
 {
-    if (!fx.buf_on || fx.cur.id < 0)
-        return 0;
-    if (fx.cur.id == FX_STAIRS && chill_on)
+    if (v->id == FX_STAIRS && v->chill)
         return 50;
-    if (fx.cur.id == FX_TAPE)
-        return (int)(100.0f * fm_maxf(0.0f, 1.0f - fx.cur.el / (s.tick_len * (float)(2u * PS_TPB))));
+    if (v->id == FX_TAPE)
+        return (int)(100.0f * fm_maxf(0.0f, 1.0f - v->el / (s.tick_len * (float)(2u * PS_TPB))));
     return 100;
 }
+int ps_fx_rate(void) { return fx.buf_on && fx.cur.id >= 0 ? voice_rate(&fx.cur) : 0; }   /* (so too) the one held */
 int ps_beat_tick(void) { return (int)(ps_ui.tick % PS_TPB); }   /* (so too) the tick in the beat */
+#ifdef PLAT_HOST
+static float host_step;                /* (the host's checks) the largest step of the output since its reset */
+static float host_fb;                  /* (so too) the echo's feedback as the last block had it (DUB, FREEZE) */
+int ps_host_fb(void) { return (int)(host_fb * 100.0f + 0.5f); }
+static int host_vrate;                 /* (so too) the buffer's effect playing: its rate as the last block it played ended */
+int ps_host_vrate(void) { return host_vrate; }
+int ps_host_step(int reset)            /* x10000 */
+{
+    int v = (int)(host_step * 10000.0f);
+    if (reset)
+        host_step = 0.0f;
+    return v;
+}
+#endif
 int ps_spring_env(void) { return (int)(fx.sp_env * 1000.0f); }   /* (so too) SPRING's level, x1000 */
 int ps_fx_slice(void) { return fx.cur.id >= 0 ? (int)fx_slice_ticks(&fx.cur) : 0; }   /* (so too) the repeat's, ticks */
 void ps_mute(int part) { cmd_post((uint32_t)CMD_MUTE << 16 | (uint32_t)(part & 7)); }
@@ -2569,6 +2583,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
     float perc_send = 0.4f * (float)par[P_PERC_SEND] / 100.0f, line_send = (float)par[P_LINE_SEND] / 50.0f;
     float fb = (float)par[P_ECHO_FB] / 100.0f, tone = 0.12f + 0.46f * (float)par[P_ECHO_TONE] / 100.0f;
     uint32_t i;
+    float e_fade = 1.0f, e_step;       /* the echo's return as CHILL is turned: down to 0 over the block (else 1) */
     static float fx_send;              /* what the effects sent to the echo (the next frame takes it) */
     float hp_to, hp_g;                 /* FILTER's cutoff, the block's target (0: none); its share now */
     int lp_on;                         /* SINK's low-pass, the block's */
@@ -2605,15 +2620,19 @@ void ps_render(float *outl, float *outr, uint32_t n)
         cmd_do(c);
     }
     ag_drain();
-    if (want_chill != chill_on) {      /* CHILL in or out: the echo at the other rate, cleared (its tail gone) */
-        uint32_t k, *z = (uint32_t *)(void *)echo_buf;
+    if (chill_fade) {                  /* faded out: CHILL in or out, the echo at the other rate, cleared (its tail
+                                        * gone; turned back meanwhile, cleared all the same: its return came down) */
+        uint32_t k;
+        chill_fade = 0;
         chill_on = want_chill;
-        for (k = 0; k < ECHO_N; k++)   /* (two int16 a word: the two channels' ECHO_N each) */
-            z[k] = 0u;
+        for (k = 0; k < ECHO_N; k++)
+            echo_buf[0][k] = echo_buf[1][k] = 0;
         s.e_lp[0] = s.e_lp[1] = s.eh_prev[0] = s.eh_prev[1] = 0.0f;
         s.eh_lp[0][0] = s.eh_lp[0][1] = s.eh_lp[1][0] = s.eh_lp[1][1] = 0.0f;
         s.echo_d = 0.0f;               /* (taken anew, at once, below) */
-    }
+    } else if (want_chill != chill_on)   /* CHILL turned: this block the echo's return fades out first (no click) */
+        chill_fade = 1;
+    e_step = chill_fade ? 1.0f / (float)n : 0.0f;
     tempo(w);
     if (!playing) {                    /* resting: no STUTTER's repeat going on */
         fx.auto_slice = fx.auto_buf = fx.auto_dub = fx.auto_gate = 0;
@@ -2622,7 +2641,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
     }
     if (dub_on()) {                    /* DUB: the echo longer and darker (its time stretching: below); FREEZE: it
                                         * takes in the music for one echo's time, then keeps it (below) */
-        fb = 0.9f;
+        fb = fm_maxf(fb, 0.9f);        /* (at least: CHILL's FEEDBACK goes to 95) */
         tone = fx_on(FX_DUB) ? 0.16f : fm_maxf(tone, 0.4f);   /* (an ending's throw: not so dark) */
     }
     if (fx_on(FX_FREEZE)) {
@@ -2630,6 +2649,9 @@ void ps_render(float *outl, float *outr, uint32_t n)
         tone = 1.0f;
         send_g = 0.0f;
     }
+#ifdef PLAT_HOST
+    host_fb = fb;
+#endif
     flush_states();
     {   /* FILTER's high-pass, its cutoff now: 30 Hz rising to ~680 Hz through the build; its breath and after, down */
         uint32_t tk = s.tick ? s.tick - 1u : 0u;
@@ -2898,7 +2920,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
             s.up[0] = ml;              /* (FREEZE takes it in) */
             s.up[1] = mr;
             {   /* FREEZE: the return lifted (fx.c) */
-                float rg = fm_maxf(ret_g, fx.ret_lift);
+                float rg = fm_maxf(ret_g, fx.ret_lift) * (e_fade = fm_maxf(0.0f, e_fade - e_step));
                 outl[i] = c + ml + rg * xl;
                 outr[i] = c + mr + rg * xr;
             }
@@ -2917,8 +2939,20 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 outl[i] = soft(ol * s.lim);
                 outr[i] = soft(orr * s.lim);
             }
+#ifdef PLAT_HOST
+            {   /* (the host's checks: the largest step from one frame to the next, a click's size) */
+                static float prev[2];
+                host_step = fm_maxf(host_step, fm_maxf(fm_fabsf(outl[i] - prev[0]), fm_fabsf(outr[i] - prev[1])));
+                prev[0] = outl[i];
+                prev[1] = outr[i];
+            }
+#endif
         }
     }
+#ifdef PLAT_HOST
+    if (fx.cur.id >= 0)
+        host_vrate = voice_rate(&fx.cur);
+#endif
     {   /* the meters (the UI reads them): a peak held, falling back ~20 dB in 0.3 s */
         static float held[NPART];
         float fall = fm_expf(-(float)n / (0.13f * PS_SR));

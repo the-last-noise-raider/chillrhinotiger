@@ -57,6 +57,8 @@ typedef struct {                       /* a buffer's effect playing */
     float el;                          /* frames since it began */
     float tape_pos;                    /* TAPE: frames read since it began */
     float slice;                       /* FX_AUTO: its slice (ticks) */
+    uint8_t chill;                     /* begun in CHILL: its set's slice and read, kept to its end (a MODE turned
+                                        * while it fades: no other read, no click) */
 } bufv_t;
 
 static struct {
@@ -82,6 +84,7 @@ static struct {
     uint8_t sp_k, clang_want;          /* the all-passes' place (0..SP_K-1); a clang at the next sixteenth */
     float ph_g, ph_x[2][6], ph_y[2][6], ph_fb[2];   /* CHILL's PHASER: its depth (glides); its all-passes' last in and
                                         * out a side; the chain's last out (fed back) */
+    float ph_c[2];                     /* its all-passes' coefficient a side, worked out as a block begins (fx_block) */
     float wash_g, frz_g, dub_g;        /* WASH, FREEZE, DUB: how far the music above the kick and the bass has sunk (glide) */
     float ret_lift;                    /* FREEZE, DUB: the echo's return at least this (falls back over ~2 s) */
     uint32_t wash_n;                   /* WASH's hall: frames it still sounds (0: quiet, cleared, not worked) */
@@ -165,6 +168,7 @@ static void fx_start(int id, float slice)   /* a buffer's effect from here (anot
     fx.cur.el = 0.0f;
     fx.cur.tape_pos = 0.0f;
     fx.cur.slice = slice;
+    fx.cur.chill = (uint8_t)chill_on;
     fx.buf_on = 1;
     fx.cap_hold = 0;                   /* the new one's first time through is written as it plays */
 }
@@ -198,8 +202,8 @@ static float fx_slice_ticks(const bufv_t *v)   /* a repeat's slice (STAIRS's six
 {
     static const float SLICE[4] = {24.0f, 16.0f, 12.0f, 8.0f};
     int id = v->id;
-    return id == FX_R8T && chill_on ? 18.0f : id <= FX_R8T && id >= 0 ? SLICE[id]
-         : id == FX_STAIRS ? (chill_on ? (float)PS_TPB : 6.0f) : id == FX_AUTO ? v->slice : 0.0f;   /* (SLOW: its loop) */
+    return id == FX_R8T && v->chill ? 18.0f : id <= FX_R8T && id >= 0 ? SLICE[id]
+         : id == FX_STAIRS ? (v->chill ? (float)PS_TPB : 6.0f) : id == FX_AUTO ? v->slice : 0.0f;   /* (SLOW: its loop) */
 }
 
 /* a buffer's effect, a frame: its read into l and r; *hold set when it replays what the buffer took */
@@ -212,7 +216,7 @@ static void fx_buffer(bufv_t *v, float tick_len, float *l, float *r, int *hold)
         len = fm_minf(tick_len * fx_slice_ticks(v), (float)(CAP_N - 256u));
         u = v->el - len * fm_floorf(v->el / len);
         w = fm_minf(u, len - u);       /* the slice's edges, softened */
-        if (id == FX_STAIRS && chill_on) {   /* CHILL's SLOW: half a beat read at half the speed, a beat, round
+        if (id == FX_STAIRS && v->chill) {   /* CHILL's SLOW: half a beat read at half the speed, a beat, round
                                         * again; the first time through as it is written (the read behind it) */
             p = base + 0.5f * u;
             w = fm_clampf(w / 64.0f, 0.0f, 1.0f);
@@ -255,9 +259,17 @@ static void fx_buffer(bufv_t *v, float tick_len, float *l, float *r, int *hold)
     *r = cap_read(1, p) * w;
 }
 
+static float bar_turn(uint32_t bars);
 static void fx_block(float tick_len)   /* as a block begins: the filters' coefficients, the sweeps' rates */
 {
     float two = tick_len * (float)(8u * PS_TPB);   /* two bars, in frames */
+    int ch;
+    for (ch = 0; ch < 2; ch++) {       /* PHASER's break, 200 Hz to 2.5 kHz and back in two bars, the right a quarter
+                                        * round behind (a block's step: ~0.2 % of the sweep, unheard) */
+        float u = 0.5f + 0.5f * fm_sin_turns(bar_turn(2u) - 0.25f * (float)ch);
+        float w = 3.14159265f * 200.0f * fm_exp2f(3.6439f * u) / PS_SR;
+        fx.ph_c[ch] = (w - 1.0f) / (w + 1.0f);
+    }
     fx.lo_f = 2.0f * fm_sinf(3.14159265f * 250.0f * fm_exp2f(5.0f * (1.0f - fx.lo_g)) / PS_SR);   /* 8 kHz down */
     fx.hi_f = 2.0f * fm_sinf(3.14159265f * 1600.0f * fm_exp2f(-5.0f * (1.0f - fx.hi_g)) / PS_SR);  /* 50 Hz up */
     fx.bp_f = 2.0f * fm_sinf(3.14159265f * 1300.0f / PS_SR);
@@ -512,15 +524,12 @@ static float fx_render(float tick_len, float *l, float *r, float upper_l, float 
     }
     /* CHILL's PHASER: six all-passes a side, their break 200 Hz to 2.5 kHz and back in two bars (the right a quarter
      * round behind), fed back 0.6, half and half with the dry: notches sweeping what is above the kick and the bass */
-    fx.ph_g += ((fx_on(FX_FLANGE) && chill_on ? 1.0f : 0.0f) - fx.ph_g) * 0.002f;
+    fx.ph_g += ((fx_on(FX_FLANGE) && chill_on && !shed ? 1.0f : 0.0f) - fx.ph_g) * 0.002f;   /* (lighter: none) */
     if (fx.ph_g > 0.001f) {
         int ch, k;
-        float ph = bar_turn(2u);
         for (ch = 0; ch < 2; ch++) {
             float *d = ch ? &dr : &dl, kb = (1.0f - fx.wet) * (ch ? *r - upper_r : *l - upper_l), x = *d - kb;
-            float u = 0.5f + 0.5f * fm_sin_turns(ph - 0.25f * (float)ch);
-            float w = 3.14159265f * 200.0f * fm_exp2f(3.6439f * u) / PS_SR, c = (w - 1.0f) / (w + 1.0f);
-            float y = x + 0.6f * fx.ph_fb[ch];
+            float c = fx.ph_c[ch], y = x + 0.6f * fx.ph_fb[ch];
             for (k = 0; k < 6; k++) {  /* first order: y = c x + x1 - c y1 */
                 float o = c * y + fx.ph_x[ch][k] - c * fx.ph_y[ch][k];
                 fx.ph_x[ch][k] = y;

@@ -47,6 +47,12 @@ wav echo-chill-3-8.wav
 wait 10000
 wavstop
 expect peak_db_max <0
+# DUB held at FEEDBACK 95: not shortened (DUB's 0.9 a floor, not a ceiling)
+key w9 down 90
+wait 300
+expect echo_fb 95
+key w9 up
+wait 300
 # PSY: TIME at most 1/4T, FEEDBACK 90, from the turn on
 tap GLO
 wait 40

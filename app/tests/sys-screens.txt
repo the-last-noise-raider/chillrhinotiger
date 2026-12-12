@@ -1,0 +1,8 @@
+# base's own screens (an update, a restore) draw in the palette as it stands: before them (app_panic) the theme's
+# dark one again, so their grey and white on black read in CHILL too. panic: app_panic as base calls it (1)
+wait 2400
+expect mode 1
+expect scheme 1
+expect sys_dark 0
+expect panic 1
+expect sys_dark 1

@@ -20,17 +20,17 @@
 #define PS_NWORLD_PSY 8
 #define PS_WORLD_CHILL0 8              /* MOSS TEMPLE, the first chill world */
 int ps_world_is_chill(int w);
-int ps_fit(void);
-int ps_echo_d(void);                    /* (the host's checks) the echo's delay now, frames */
-int ps_echo_fit(void);                  /* (the host's checks) TIME now: 1 fits with DUB's half again, 2 without, 0 not */                      /* (the host's checks) at the tempo now: 1 the echo's longest fits its
+int ps_fit(void);                       /* (the host's checks) at the tempo now: 1 the echo's longest fits its
                                         * buffer, 2 a beat fits the effects' buffer */
+int ps_echo_d(void);                    /* (the host's checks) the echo's delay now, frames */
+int ps_echo_fit(void);                  /* (the host's checks) TIME now: 1 fits with DUB's half again, 2 without, 0 not */
 int ps_world_playing(void);             /* the world the engine plays now (a change waits for the bar) */
 const char *ps_world_name(int w);
 void ps_init(void);
 void ps_world(int w);                  /* from the next bar */
 void ps_play(int on);
-void ps_play_now(int on);
-void ps_chill(int on);                 /* CHILL (MODE): its effects, its echo (at half the rate: 1/4, 3/8) */              /* playing or resting at once: only while it does not render (the boot) */
+void ps_play_now(int on);              /* playing or resting at once: only while it does not render (the boot) */
+void ps_chill(int on);                 /* CHILL (MODE): its effects, its echo (at half the rate: 1/4, 3/8) */
 void ps_restart(void);                 /* from the top now (a MIDI start while playing) */
 void ps_ext_bpm(float bpm);            /* a MIDI clock's tempo over the world's (0: none) */
 int ps_playing(void);
@@ -223,14 +223,19 @@ void ps_octave(int o);                 /* the keys' events an octave or two up o
 #define PS_NFX 16
 void ps_fx(int id, int on);
 const char *ps_fx_name(int id);         /* (the mode's: CHILL its own five) */
-int ps_fx_chill(void);
+int ps_fx_chill(void);                  /* (the host's checks) CHILL's effects in the render */
 int ps_fx_pan(void);                    /* (the host's checks) PAN: where it stands, x100 (-80 left .. 80 right) */
 int ps_fx_phaser(void);                 /* (so too) PHASER heard */
 int ps_fx_gate(void);                   /* (so too) GATE heard */
 int ps_fx_cur(void);                    /* (so too) the buffer's effect playing (-1 none) */
 int ps_fx_rate(void);                   /* (so too) its read's speed, x100 */
 int ps_beat_tick(void);                 /* (so too) the tick in the beat (0 .. PS_TPB-1) */
-int ps_spring_env(void);                /* (so too) SPRING's level, x1000 */                  /* (the host's checks) CHILL's effects in the render */
+int ps_spring_env(void);                /* (so too) SPRING's level, x1000 */
+#ifdef PLAT_HOST
+int ps_host_step(int reset);            /* (so too) the output's largest step from frame to frame since the reset, x10000 */
+int ps_host_vrate(void);                /* (so too) the buffer's effect playing: its rate as its last block ended, x100 */
+int ps_host_fb(void);                   /* (so too) the echo's feedback as the last block had it, x100 */
+#endif
 int ps_fx_slice(void);                  /* (so too) the repeat playing, its slice in ticks (0: none) */
 enum { PART_KICK, PART_BASS, PART_PERC, PART_LINE, PART_EVENTS, PART_ATMOS, NPART };
 void ps_mute(int part);                /* muted, or back */

@@ -156,7 +156,14 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         cpu_peak = pc;
 }
 
-void app_panic(void) { ps_play(0); }
+static void theme_dark(void);
+void app_panic(void)                     /* (base: before its own screens, an update's, a restore's) silence; the theme's
+                                          * dark palette, which their grey and white on black are drawn in (CHILL's light
+                                          * one would leave them dim or unseen; app_ui_init brings it back) */
+{
+    ps_play(0);
+    theme_dark();
+}
 
 static volatile uint32_t shed_at;        /* the render last over its time (plat_ms; 0: not lately) */
 void app_overload(void)                  /* the render over 90 % of its time: lighter, for 8 seconds after the last */
@@ -682,7 +689,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
 }
 #endif
 
-/* a detent's step on a wide knob (0..100, FEEDBACK's 0..90): one, faster as it turns faster (two a detent under 80 ms
+/* a detent's step on a wide knob (0..100, FEEDBACK's 0..95): one, faster as it turns faster (two a detent under 80 ms
  * apart, four under 35) */
 static int knob_step(uint32_t since, int32_t d, int range)
 {
@@ -821,7 +828,7 @@ static void knob_turn(int k, int32_t d)
     } else {
         int p = page_par(page, k);
         const ps_param_t *pi = ps_param(p < 0 ? 0 : p);
-        int step = 1;                    /* one a detent; the wide ones (0..100, FEEDBACK's 0..90) faster as they turn
+        int step = 1;                    /* one a detent; the wide ones (0..100, FEEDBACK's 0..95) faster as they turn
                                           * faster: two a detent under 80 ms apart, four under 35 */
         int32_t v;
         if (pi->hi - pi->lo >= 50)
@@ -1399,6 +1406,8 @@ static void theme_apply(void)            /* THEME's steps, in the mode's scheme 
     else
         palette_set(p);
 }
+
+static void theme_dark(void) { palette_set(THEME[set.theme % NTHEME].pal); }   /* (base's screens: app_panic) */
 
 /* the light scheme's measures: sRGB to linear light by the 565's levels (WCAG's relative luminance), a contrast */
 static const float LIN5[32] = {
@@ -2072,6 +2081,7 @@ void app_splash(void)
 void app_ui_init(void)
 {
     uint32_t skip = 0;
+    theme_apply();                           /* (after base's own screens: app_panic left the dark palette) */
 #ifdef APP_SPLASH
     if (splashed) {                          /* the face stood through the boot (half a second or more): on with the next */
         splashed = 0;
@@ -2298,6 +2308,31 @@ int app_expect(const char *what, int *got)
         *got = ps_fx_rate();
     else if (!strcmp(what, "beat_tick"))
         *got = ps_beat_tick();
+    else if (!strcmp(what, "step_max"))     /* (the output's largest step from one frame to the next, x10000) */
+        *got = ps_host_step(0);
+    else if (!strcmp(what, "echo_fb"))      /* (the echo's feedback as the last block had it, x100) */
+        *got = ps_host_fb();
+    else if (!strcmp(what, "panic")) {      /* (a script's: app_panic, as base calls it before its own screens; 1) */
+        app_panic();
+        *got = 1;
+    } else if (!strcmp(what, "sys_dark")) {   /* (the palette now the theme's dark one: base's screens read) */
+        uint16_t now[5];
+        uint32_t k;
+        for (k = 0; k < 5u; k++)
+            now[k] = pal[k];
+        palette_set(THEME[set.theme % NTHEME].pal);
+        *got = 1;
+        for (k = 0; k < 5u; k++) {
+            *got &= now[k] == pal[k];
+            pal[k] = now[k];
+        }
+    } else if (!strcmp(what, "voice_rate"))   /* (the repeat playing, or the last: its rate as its last block ended) */
+        *got = ps_host_vrate();
+    else if (!strcmp(what, "mode_flip")) {   /* (a script's: MODE turned at once, as the knob does; 1) */
+        mode_set(!mode_chill());
+        *got = 1;
+    } else if (!strcmp(what, "step_reset"))   /* (a script's: that measure from now; 0) */
+        *got = ps_host_step(1) * 0;
     else if (!strcmp(what, "spring_env"))
         *got = ps_spring_env();
     else if (!strcmp(what, "overload")) {   /* (a script's: the render as if over its time, lighter for 8 s; 1) */

@@ -2,7 +2,8 @@
 
 A chill version of [RhinoTiger](https://github.com/hacha/rhinotiger), the generative psytrance firmware for the M-VAVE
 FM-1 by hacha, changed by the-last-noise-raider. It is unofficial: not made or endorsed by hacha. PSY plays
-RhinoTiger's eight worlds, its effects and its echo as they were; the changes are in CHILL, and in how it starts.
+RhinoTiger's eight worlds, its effects and its echo as they were; the changes are in CHILL, and in how it starts
+(and a MIDI clock is followed down to 75 BPM in both modes, RhinoTiger's down to 97).
 
 ## What is different from RhinoTiger
 

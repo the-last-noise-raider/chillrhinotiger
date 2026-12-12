@@ -128,3 +128,10 @@ expect gate_on 1
 key w15 up
 wait 600
 expect gate_on 0
+# lighter: no PHASER (as PSY's FLANGE)
+expect overload 1
+key w6 down 90
+wait 300
+expect phaser_on 0
+key w6 up
+wait 100

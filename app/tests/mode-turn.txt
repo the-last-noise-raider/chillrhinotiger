@@ -1,0 +1,53 @@
+# MODE turned while things sound: no click. A buffer's effect playing keeps its own set while it fades (CHILL's 3/16
+# stays 3/16, not PSY's 1/8T); the echo's tail fades over a block before the echo changes its rate. step_max: the
+# output's largest step from one frame to the next since step_reset, x10000
+wait 2400
+tap PLAY
+wait 30
+jack in
+tap FX
+wait 40
+expect page 15
+turn K4 -30
+wait 100
+expect param24 0
+# SLOW (CHILL) held, MODE to PSY: the repeat playing keeps its set as it fades (its last block: SLOW's half speed, 50,
+# never PSY's STAIRS at 100). mode_flip: MODE turned by the script at once (a knob's turn takes 80 ms, the fade ~17)
+key w14 down 90
+wait 1500
+expect voice_rate 50
+expect mode_flip 1
+wait 60
+expect mode 0
+expect fx_held 0
+expect voice_rate 50
+key w14 up
+wait 300
+# the echo ringing (its level up, FEEDBACK 90, DUB thrown into it), the parts muted; MODE to CHILL
+tap FX
+wait 40
+tapkey b10
+turn K4 30
+turn K1 60
+wait 1000
+expect param25 90
+key w9 down 90
+wait 3000
+key w9 up
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+wait 300
+expect step_reset 0
+wait 200
+expect step_max <100
+expect step_reset 0
+tap GLO
+wait 40
+turn K4 1
+wait 200
+expect mode 1
+expect step_max <100
