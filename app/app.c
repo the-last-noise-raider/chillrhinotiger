@@ -2401,6 +2401,8 @@ int app_expect(const char *what, int *got)
         *got = ps_beat_tick();
     else if (!strcmp(what, "step_max"))     /* (the output's largest step from one frame to the next, x10000) */
         *got = ps_host_step(0);
+    else if (!strcmp(what, "rhythm_516"))   /* (the rhythm held is named 5/16: CHILL's on 1/8T's key) */
+        *got = !strcmp(ps_rhythm_name(ps_rhythm()), "5/16");
     else if (!strcmp(what, "glide"))        /* (SAVE's glide going on) */
         *got = kg.on;
     else if (!strcmp(what, "glide_hit"))    /* (its stepped knobs came in on its last tick: a bar's first) */

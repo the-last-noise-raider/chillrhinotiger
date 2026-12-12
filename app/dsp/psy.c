@@ -1321,7 +1321,8 @@ const char *ps_rhythm_name(int k)
 {
     static const char *const N[11] = {"3/16", "1/8", "1/8T", "CLIMB", "FALL", "WANDER", "SCATTER", "LEAP", "RISER",
                                       "DOWN", "LONG"};
-    return k >= 0 && k < 27 && key_black(k) ? N[key_blacki(k)] : "";
+    return k >= 0 && k < 27 && key_black(k) ? (want_chill && key_blacki(k) == 2 ? "5/16" : N[key_blacki(k)]) : "";
+                                       /* (CHILL: 5/16 on 1/8T's key, events.c key_iv) */
 }
 
 static void mods(const world_t *w)     /* the macros and the moved tempo and root, as a block begins */

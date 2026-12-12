@@ -225,6 +225,12 @@ static const struct { uint8_t iv, grid; int8_t step; uint8_t pk; } KEY_RHYTHM[11
                                                               * the right end, the one most played) */
 };
 
+static uint32_t key_iv(int b)          /* a rhythm's interval, ticks: CHILL's 5/16 on 1/8T's key (3/16 is the first
+                                        * key's already; triplets sit badly in the chill grooves) */
+{
+    return b == 2 && chill_on ? 30u : KEY_RHYTHM[b].iv;
+}
+static uint32_t key_grid(int b) { return b == 2 && chill_on ? 6u : KEY_RHYTHM[b].grid; }   /* (its first: on it) */
 static int key_white(int k)            /* the white keys' index (k white) */
 {
     int i, n = 0;
@@ -689,7 +695,7 @@ static void ev_step(const world_t *w, uint32_t t, uint32_t bar, uint32_t pos16, 
             if (k >= 0)
                 key_throw(k, 0, 1 + KEY_RHYTHM[key_blacki(ev.rk)].pk - PK_LONG);
         }
-    } else if (ev.rk >= 0 && !(ev.rstart && t % KEY_RHYTHM[key_blacki(ev.rk)].grid != 0u) &&
+    } else if (ev.rk >= 0 && !(ev.rstart && t % key_grid(key_blacki(ev.rk)) != 0u) &&
         (ev.rstart || --ev.rwait == 0u)) {   /* a rhythm's beat (its first on its grid) */
         int b = key_blacki(ev.rk), stepped = KEY_RHYTHM[b].pk == PK_STEP ? (int)(ev.ri % 8u) * (int)KEY_RHYTHM[b].step
                                             : ev.rseq[ev.ri % (KEY_RHYTHM[b].pk == PK_LEAP ? 8u : 16u)];
@@ -698,7 +704,7 @@ static void ev_step(const world_t *w, uint32_t t, uint32_t bar, uint32_t pos16, 
         ev.pending = 0;                /* (the white keys wait for its beats) */
         if (k >= 0)                    /* (none held: its beats go by unheard) */
             key_throw(k, stepped, 0);
-        ev.rwait = KEY_RHYTHM[b].iv;
+        ev.rwait = key_iv(b);
         ev.ri++;
     }
     if (t % 6u)

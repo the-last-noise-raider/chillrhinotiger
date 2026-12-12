@@ -16,7 +16,8 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
 - **It starts in CHILL, paused.** After the logo it waits for PLAY (or MIDI start). A mode saved before is kept.
 - **A light screen in CHILL**, each colour chosen again to read well on it. PSY keeps RhinoTiger's dark one.
 - **Effects of its own in CHILL.** On the ECHO page five keys play other effects: 3/16 instead of 1/8T, PHASER instead
-  of FLANGE, PAN instead of WASH, SPRING instead of RISER, SLOW instead of STAIRS. AUTO PLAY uses them there.
+  of FLANGE, PAN instead of WASH, SPRING instead of RISER, SLOW instead of STAIRS. AUTO PLAY uses them there. With a
+  white key held, the third black key throws on 5/16 instead of 1/8T.
 - **SAVE held glides back.** On GLOBAL, the knobs go back to their defaults over one or two bars while it plays,
   landing on a one, instead of all at once.
 - **A longer echo in CHILL.** TIME also 1/4 and 3/8, FEEDBACK up to 95; the echo is kept at half the rate there, so it

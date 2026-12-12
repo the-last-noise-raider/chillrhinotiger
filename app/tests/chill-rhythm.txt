@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# CHILL: the third black key's rhythm is 5/16 (five sixteenths, 30 ticks: a throw again and again a quarter and a
+# sixteenth apart), not PSY's 1/8T (the first key has 3/16 already). MOSS TEMPLE, 100: a sixteenth 150 ms, 5/16 750 ms
+# (1/8T: 200 ms). rhythm_516: the rhythm held is named 5/16
+wait 2400
+press PLAY
+release PLAY
+jack in
+wait 1000
+expect mode 1
+expect throws 0
+key w5 down 90
+key b2 down 90
+wait 30
+expect rhythm 5
+expect rhythm_516 1
+wait 3000
+expect throws >2
+expect throws <7
+key b2 up
+key w5 up
+wait 300
+# PSY: 1/8T, as it was
+tap GLO
+wait 40
+turn K4 -1
+wait 3000
+expect mode 0
+key w5 down 90
+key b2 down 90
+wait 30
+expect rhythm_516 0
+key b2 up
+key w5 up

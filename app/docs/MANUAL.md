@@ -678,7 +678,7 @@ of the event's name.
 | --- | --- |
 | 1 | 3/16: dotted eighths |
 | 2 | 1/8: eighths |
-| 3 | 1/8T: eighth triplets |
+| 3 | 1/8T: eighth triplets (in CHILL 5/16: five sixteenths apart) |
 | 4 | CLIMB: sixteenths climbing a minor third each time, eight steps |
 | 5 | FALL: the same, falling |
 | 6 | WANDER: sixteenths, stepping up and down the scale |
@@ -857,7 +857,8 @@ updating, a crash) stay black.
 In CHILL, AUTO on GROOVE's ALGORITHM brings HALF and DUB as well as the roll (see 5.2), and a change of the kit's groove
 (MAIN's ALGORITHM, MORPH) moves between those three. The builds lean to FILTER, SINK, HALF, STAIRS and GATE. TEMPO goes
 down to 75 BPM here as everywhere. Its hands use CHILL's effects on the grid (see 7.): where in PSY they would hold 1/8T,
-STAIRS or WASH, here they hold 3/16, SLOW or PAN.
+STAIRS or WASH, here they hold 3/16, SLOW or PAN. With a white key held, the third black key throws on 5/16 (five
+sixteenths apart) instead of 1/8T; the first one has 3/16 already.
 
 On the ECHO page five keys play CHILL's own effects (see 7.), and the echo is kept at half the rate, so it goes longer:
 TIME also 1/4 and 3/8, FEEDBACK up to 95 (see 5.16). The DUB effect stretches 3/16 and 1/4 half again even at 75 BPM; at
