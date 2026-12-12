@@ -1,20 +1,18 @@
 {
   "schema": 1,
-  "id": "rhinotiger",
-  "name": "RhinoTiger",
-  "author": "hacha",
+  "id": "chillrhinotiger",
+  "name": "ChillRhinoTiger",
+  "author": "hacha (RhinoTiger), the-last-noise-raider (the chill version)",
   "license": "GPL-3.0-only",
-  "tagline": "Generative dark psytrance and hi-tech for the FM-1",
-  "description": "RhinoTiger is a generative psytrance firmware for the M-VAVE FM-1, from dark psy to hi-tech. A kick, a rolling FM bass, percussion, a repeating line and a held atmosphere play by themselves in eight worlds, with breaks, builds and drops. You steer it with four macro knobs and a mix with mutes; the keys throw one-shot sounds into the music, and on the echo page they play sixteen effects. AUTO PLAY plays a whole set, across the worlds.",
+  "tagline": "Generative psy-chill, dark psytrance and hi-tech for the FM-1: a chill version of RhinoTiger",
+  "description": "ChillRhinoTiger is a chill version of hacha's RhinoTiger, a generative psytrance firmware for the M-VAVE FM-1. It starts in CHILL: nine psy-chill worlds from 76 to 116 BPM, the bass in half time or dub, a light screen, effects for dub. PSY keeps RhinoTiger's eight worlds, from dark psy to hi-tech. A kick, an FM bass, percussion, a line and an atmosphere play by themselves; you steer them with four knobs, a mix and the keys. AUTO PLAY plays a whole set.",
   "tags": ["generative", "fm", "synth"],
-  "install": "https://hacha.github.io/rhinotiger/install/",
-  "site": "https://hacha.github.io/rhinotiger/",
-  "source": "https://github.com/hacha/rhinotiger",
+  "source": "https://github.com/the-last-noise-raider/rhinotiger",
   "screenshot": "app/docs/img/screen-logo.png",
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],
     "features": ["usb-audio-in", "second-core", "velocity", "pressure", "screen-reader"]
   },
-  "credits": "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Started from fm1-base's template by Charles Vestal."
+  "credits": "A modified version of RhinoTiger by hacha (https://github.com/hacha/rhinotiger), changed by the-last-noise-raider: the chill mode, a light screen in it. RhinoTiger is built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Started from fm1-base's template by Charles Vestal."
 }

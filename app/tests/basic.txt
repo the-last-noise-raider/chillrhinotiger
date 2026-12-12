@@ -10,6 +10,8 @@ expect page 0
 expect world 2
 expect bpm 152
 shot logo.png
+expect logo_chill 1         # the band: CHILL RHINOTIGER, inside the screen's width
+expect logo_name_w <233
 # as it goes, the play begins
 wait 1810
 expect held 0

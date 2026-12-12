@@ -2,6 +2,8 @@
 
 [English](MANUAL.md)
 
+> このファームウェアは ChillRhinoTiger（hacha の RhinoTiger を the-last-noise-raider が改変したチル版）です。チルモード・一時停止で起動し、チルモードでは画面が明るくなります。
+>
 > このマニュアルはチルモード（GLOBAL の K4「MODE」、9つのチル世界、HALF と DUB）を説明していません。英語版 [MANUAL.md](MANUAL.md) の 9.1 を参照してください。K4 はもう LIGHTER の回数を表示しません。
 
 RhinoTiger は、M-VAVE FM-1 のための、ダークサイからハイテックまでの自動生成サイケトランス・ファームウェアです。音楽はひとりで鳴ります。

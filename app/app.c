@@ -1926,6 +1926,7 @@ static void draw(void)
 #define LOGO_Y(ch) ((240 - 2 * LOGO_PX - 4) / 2 + (ch) * (LOGO_PX + 4))
 #define LOGO_BAND 106                    /* the band's top; 28 rows */
 enum { LOGO_FACE = 1, LOGO_CHARS = 2, LOGO_NAME = 4, LOGO_ALL = 7 };
+#define LOGO_TEXT "CHILL RHINOTIGER"     /* the band's: ChillRhinoTiger */
 #define LOGO_STEP 500u
 #define LOGO_HOLD 1400u
 static void cv_mix(int32_t x, int32_t y, uint16_t c, uint32_t a)   /* c over what is there, a of 15 */
@@ -1940,6 +1941,10 @@ static void cv_mix(int32_t x, int32_t y, uint16_t c, uint32_t a)   /* c over wha
     g = (((o >> 5) & 63u) * (15u - a) + ((uint32_t)(c >> 5) & 63u) * a) / 15u;
     b = ((o & 31u) * (15u - a) + ((uint32_t)c & 31u) * a) / 15u;
     cv_px[i] = swap16(r << 11 | g << 5 | b);
+}
+static const felucca_font_t *logo_font(void)   /* the band's name: the largest face it fits in (232 px) */
+{
+    return text_w(&FONT_M, LOGO_TEXT) <= 232 ? &FONT_M : &FONT_B;
 }
 static void draw_logo(uint32_t layers, uint32_t ms)   /* ms: since the logo began */
 {
@@ -2002,14 +2007,15 @@ static void draw_logo(uint32_t layers, uint32_t ms)   /* ms: since the logo bega
             }
         }
         if (pt == 1 && (layers & LOGO_NAME)) {   /* the band: black, a rainbow's edge above and below, the name in it */
-            int32_t by = LOGO_BAND - y0, tw = text_w(&FONT_M, "RHINOTIGER");
+            const felucca_font_t *nf = logo_font();
+            int32_t by = LOGO_BAND - y0, tw = text_w(nf, LOGO_TEXT);
             cv_rect(0, by, 240, 28, C_BG);
             for (x = 0; x < 240; x += 4) {
                 uint16_t c = mark_col(HUE_MAGENTA - x * 4, 230, 255);
                 cv_rect(x, by, 4, 2, c);
                 cv_rect(x, by + 26, 4, 2, c);
             }
-            text_rainbow((240 - tw) / 2, by + 3, &FONT_M, "RHINOTIGER", HUE_MAGENTA, -96, 200, 255);
+            text_rainbow((240 - tw) / 2, by + (28 - (int32_t)nf->h) / 2, nf, LOGO_TEXT, HUE_MAGENTA, -64, 200, 255);
         }
         cv_blit(0, (uint32_t)y0);
     }
@@ -2243,7 +2249,11 @@ int app_expect(const char *what, int *got)
         int32_t pos, span;
         knob_value(PG_GROOVE, 0, t, &pos, &span);
         *got = what[6] == 'p' ? pos : span;
-    } else if (!strcmp(what, "scheme"))
+    } else if (!strcmp(what, "logo_chill"))   /* the band says CHILL */
+        *got = !strncmp(LOGO_TEXT, "CHILL", 5);
+    else if (!strcmp(what, "logo_name_w"))
+        *got = (int)text_w(logo_font(), LOGO_TEXT);
+    else if (!strcmp(what, "scheme"))
         *got = light;
     else if (!strcmp(what, "contrast_text") || !strcmp(what, "contrast_gfx")) {   /* the least contrast to the ground
         * (x10) of what this THEME draws: text (its steps GRAY, AMB, HI, the accent; txt_col's hues, a break's paler

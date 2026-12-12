@@ -9,6 +9,6 @@ cd "$(dirname "$0")/.."
 ./build.sh --host >/dev/null
 OUT=app/build/host
 for s in stems fx; do
-    "$OUT/rhinotiger_host" "tools/sweep-$s.txt" "$OUT" >/dev/null
+    "$OUT/chillrhinotiger_host" "tools/sweep-$s.txt" "$OUT" >/dev/null
 done
 python3 tools/clicks.py $OUT/clk-*.wav

@@ -1,3 +1,13 @@
+# ChillRhinoTiger
+
+A chill version of [RhinoTiger](https://github.com/hacha/rhinotiger) by hacha, changed by the-last-noise-raider: it
+starts in CHILL (nine psy-chill worlds, 75 to 125 BPM, the bass in half time or dub), paused, with a light screen and
+effects of its own; PSY is RhinoTiger's. Not made or endorsed by hacha. Its package: `chillrhinotiger.fwsc` (from a
+terminal, `base/tools/fm1_install.py`); the site and the installer below are RhinoTiger's and install hacha's
+RhinoTiger. What follows is RhinoTiger's own README.
+
+---
+
 # RhinoTiger（犀虎）
 
 ![RhinoTiger](app/docs/img/screen-logo.png)

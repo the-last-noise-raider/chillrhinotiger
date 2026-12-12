@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include "plat.h"
 
-#define APP_NAME "RHINOTIGER"
+#define APP_NAME "CHILLRHINOTIGER"
 #define APP_SPLASH_RGB RGB(230, 150, 40)
 #define APP_PALETTE 1u                   /* gfx.c PALETTES: amber */
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */

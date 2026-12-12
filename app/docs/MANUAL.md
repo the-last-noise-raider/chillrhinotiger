@@ -1,6 +1,10 @@
-# RhinoTiger
+# ChillRhinoTiger
 
 [日本語](MANUAL.ja.md)
+
+ChillRhinoTiger is a chill version of RhinoTiger by hacha, changed by the-last-noise-raider: it starts in
+CHILL (see 9.1), paused, with a light screen. This manual is RhinoTiger's, with the changes in it; where it says
+RhinoTiger, it means this firmware too.
 
 RhinoTiger is a generative psytrance firmware for the M-VAVE FM-1, from dark psy to hi-tech. It plays by itself. You
 steer it: four macro knobs, a mix with mutes, and a keyboard that throws one-shot sounds into the music. A kick, a
@@ -32,13 +36,9 @@ Eight worlds, slow and wet to fast and fine, decide how it all behaves, and nine
 
 ## 1. Install
 
-To try it first, open the [emulator](../emu/). It runs the same code in your browser, with sound.
-
-To install it from the browser, use Chrome or Edge. Connect the FM-1 by USB, open the [installer](../install/) and press Install.
-The browser asks once to allow MIDI, so allow it. Don't unplug the cable while it writes.
-
-To install it from a terminal, download the package and, in the source, run
-`python3 base/tools/fm1_install.py rhinotiger-VERSION.fwsc`.
+ChillRhinoTiger has no installer page or emulator of its own (RhinoTiger's install hacha's RhinoTiger). Install it
+from a terminal: download the package and, in the source, run `python3 base/tools/fm1_install.py chillrhinotiger.fwsc`.
+It installs over RhinoTiger, and RhinoTiger's settings stay.
 
 RhinoTiger keeps only its own settings. It doesn't read what another firmware saved (projects, presets, samples),
 and that may not be there when you go back to it, so back it up first.
@@ -907,9 +907,13 @@ start after an install, it starts in a safe mode after two failed starts, and th
 
 ## 14. Licence
 
+ChillRhinoTiger is GPL-3.0-only: a modified version of RhinoTiger by hacha (https://github.com/hacha/rhinotiger),
+changed by the-last-noise-raider in December 2026 (the chill mode, its worlds and effects, the light screen, the start
+paused). Its source is at https://github.com/the-last-noise-raider/rhinotiger. It is not made or endorsed by hacha.
+
 RhinoTiger is GPL-3.0-only. It is built on fm1-base (MPL-2.0) and felucca-bsp, which come from Felucca by Leo
 Kuroshita, Hügelton Instruments, and it was started from fm1-base's template by Charles Vestal. The logo's
 characters were drawn from Noto Sans JP Black (SIL Open Font License 1.1). The source is at
 https://github.com/hacha/rhinotiger.
 
-M-VAVE and FM-1 are trademarks of their owners. RhinoTiger is not affiliated with M-VAVE.
+M-VAVE and FM-1 are trademarks of their owners. Neither RhinoTiger nor ChillRhinoTiger is affiliated with M-VAVE.
