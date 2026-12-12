@@ -626,7 +626,9 @@ The settings for the screen and the buttons, and the page to save from (see 10. 
 - 2 CORES (or 1 CORE): how much of its time the audio is using, as `now/peak%`: the load now, and the longest block in the last 3 seconds. It is only a reading; the knob does nothing. It is named `2 CORES` while the FM-1's second core runs and `1 CORE` when it does not. If it ends in `%!`, for example `83/96%!`, the music came close to what the FM-1 can compute, and it has gone lighter (see below).
 - MODE (default CHILL): PSY or CHILL, the eight psytrance worlds or the nine psy-chill ones (see 9.1). Turned, the music
   goes from the next bar to the world you last played in that mode (at first COLD SIGNAL or MOSS TEMPLE), TEMPO goes back
-  to 0 and the bass's shape to AUTO. The screen turns at once: light in CHILL, dark in PSY. SAVE keeps the mode.
+  to 0 and the bass's shape to AUTO. While it plays, the tempo goes over across that first bar, evenly, from the old
+  world's to the new one's (the header counts it along); stopped, or following a MIDI clock, it changes at once. The
+  screen turns at once: light in CHILL, dark in PSY. SAVE keeps the mode.
 
 The second core renders ATMOS a block ahead, with no delay, and EVENTS a block behind (the one-shot sounds the generator throws, and the keys' throws too), about 5.8 ms later than on one core. If the second core cannot run, it is given up and everything runs on the first.
 

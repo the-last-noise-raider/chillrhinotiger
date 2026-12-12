@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# A MODE turn while it plays: the tempo goes over to the new world's across the bar that world begins with (not at
+# once). PSY COLD SIGNAL 152 -> CHILL MOSS TEMPLE 100 and back. The turn lands anywhere in a bar (up to 1.58 s to
+# its end at 152), the gliding bar takes about 1.9 s: 1.75 s after the turn it is always gliding.
+# tempo_glide: the glide is on; bpm_now: the tempo as it is now (the header shows it); tempo_glides: glides begun;
+# tempo_mid: the last one's tempo halfway (126 = halfway between 100 and 152: it goes evenly).
+# Back to PSY at 100 a bar takes 2.4 s, so the turn may wait that long: there only the glide's count and middle
+tap GLO
+wait 30
+turn K4 -1
+wait 30
+tap SAVE
+wait 30
+tap HOME
+wait 1988
+press PLAY
+release PLAY
+jack in
+wait 3000
+expect mode 0
+expect bpm_now 152
+expect tempo_glide 0
+# into CHILL
+tap GLO
+wait 40
+turn K4 1
+wait 1750
+expect mode 1
+expect tempo_glide 1
+expect bpm_now >101
+expect bpm_now <151
+wait 3000
+expect tempo_glide 0
+expect bpm_now 100
+expect bpm 100
+expect tempo_glides 1
+expect tempo_mid >123
+expect tempo_mid <129
+# back to PSY
+turn K4 -1
+wait 5000
+expect mode 0
+expect tempo_glide 0
+expect bpm_now 152
+expect tempo_glides 2
+expect tempo_mid >123
+expect tempo_mid <129
+# resting: a MODE turn takes the new tempo at once
+press PLAY
+release PLAY
+wait 300
+turn K4 1
+wait 300
+expect tempo_glide 0
+expect bpm_now 100
+expect tempo_glides 2

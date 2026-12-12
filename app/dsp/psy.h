@@ -86,6 +86,8 @@ void ps_set_at_bar(int p, int v, uint32_t bar);   /* from that bar's first tick 
                                                    * same parameter meanwhile: that one instead) */
 int ps_get(int p);
 int ps_bpm(void);                      /* the tempo now (the world's, moved) */
+int ps_bpm_now(void);                  /* the tempo as it is this moment: a MODE turn's glide on its way (else ps_bpm) */
+int ps_tempo_glide(void);              /* 1 while a MODE turn's tempo glides over the new world's first bar */
 int ps_root(void);                     /* the root now, MIDI note of the bass */
 /* AUTO PLAY (app/auto.h): a tempo and a root of its own over the worlds' and the knobs' (0: theirs), and a world and a
  * root taken together as the next drop's bar begins, with two turns of the kit */
@@ -238,6 +240,7 @@ int ps_host_step(int reset);            /* (so too) the output's largest step fr
 int ps_host_vrate(void);                /* (so too) the buffer's effect playing: its rate as its last block ended, x100 */
 int ps_host_fb(void);                   /* (so too) the echo's feedback as the last block had it, x100 */
 int ps_host_at_tick(void);              /* (so too) the tick ps_set_at_bar's values came in on (-1: none yet) */
+int ps_host_mtg(int which);             /* (so too) MODE turns' tempo glides begun (0), the last one's tempo halfway (1) */
 #endif
 int ps_fx_slice(void);                  /* (so too) the repeat playing, its slice in ticks (0: none) */
 enum { PART_KICK, PART_BASS, PART_PERC, PART_LINE, PART_EVENTS, PART_ATMOS, NPART };

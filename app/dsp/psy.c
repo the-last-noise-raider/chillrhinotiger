@@ -303,6 +303,12 @@ ps_ui_t ps_ui;
 static volatile int want_world, want_play;
 static volatile int want_chill;          /* CHILL (ps_chill): its effects (fx.c) and its echo at half the rate */
 static int chill_on;                     /* (the render's: as it took it, the echo cleared then) */
+static struct { float from; uint32_t t0; uint8_t on; } mtg;   /* a MODE turn's tempo: from the old world's, over the
+                                        * new world's first bar (t0 its first tick), to the new one's (mods) */
+#ifdef PLAT_HOST
+static int host_mtg_n;                 /* (the host's checks) MODE turns' glides begun */
+static float host_mtg_mid;             /* (so too) the last one's tempo halfway through its bar (0: not there yet) */
+#endif
 static uint8_t chill_fade;               /* CHILL turned: this block the echo's return fades out, the next it changes */
 static volatile uint32_t restart_n;    /* restarts asked for, counted */
 static uint32_t restart_seen;
@@ -915,6 +921,7 @@ int ps_beat_tick(void) { return (int)(ps_ui.tick % PS_TPB); }   /* (so too) the 
 #ifdef PLAT_HOST
 static uint32_t host_at_tick = 0xFFFFFFFFu;   /* (the host's checks) the tick ps_set_at_bar's values came in on */
 int ps_host_at_tick(void) { return (int)host_at_tick; }
+int ps_host_mtg(int which) { return which ? (int)(host_mtg_mid + 0.5f) : host_mtg_n; }
 static float host_step;                /* (the host's checks) the largest step of the output since its reset */
 static float host_fb;                  /* (so too) the echo's feedback as the last block had it (DUB, FREEZE) */
 int ps_host_fb(void) { return (int)(host_fb * 100.0f + 0.5f); }
@@ -1243,6 +1250,8 @@ int ps_bpm(void)
     return (int)(fm_maxf(b, PS_BPM_MIN) + 0.5f);   /* (never under the floor) */
 }
 int ps_root(void) { return auto_root ? auto_root : W[want_world].root + par[P_ROOT]; }
+int ps_bpm_now(void) { return mtg.on ? (int)(m.bpm + 0.5f) : ps_bpm(); }
+int ps_tempo_glide(void) { return mtg.on; }
 void ps_auto_bpm(float bpm) { auto_bpm = bpm; }
 void ps_auto_root(int note) { auto_root = note; }
 void ps_stage(int w, int root) { stage = w < 0 ? 0u : 1u + (unsigned)w % PS_NWORLD + ((uint32_t)(root & 255) << 8); }
@@ -1332,7 +1341,21 @@ static void mods(const world_t *w)     /* the macros and the moved tempo and roo
     m.dark = (float)(par[P_DARK] - 50) / 50.0f;
     m.drift = (float)par[P_DRIFT] / 100.0f;
     m.root = auto_root ? auto_root : w->root + par[P_ROOT];
-    m.bpm = fm_maxf(ext_bpm > 0.0f ? ext_bpm : auto_bpm > 0.0f ? auto_bpm : w->bpm + (float)par[P_TEMPO], PS_BPM_MIN);
+    {
+        float b = auto_bpm > 0.0f ? auto_bpm : w->bpm + (float)par[P_TEMPO];
+        if (mtg.on) {                  /* a MODE turn: on its way from the old world's tempo (a clock's: at once) */
+            float f = (float)(s.tick - mtg.t0) / (float)TPBAR;
+            if (f >= 1.0f || ext_bpm > 0.0f || !playing)
+                mtg.on = 0;
+            else
+                b = mtg.from + (b - mtg.from) * f;
+#ifdef PLAT_HOST
+            if (mtg.on && f >= 0.5f && host_mtg_mid == 0.0f)
+                host_mtg_mid = b;
+#endif
+        }
+        m.bpm = fm_maxf(ext_bpm > 0.0f ? ext_bpm : b, PS_BPM_MIN);
+    }
 }
 
 /* a build's bars but FAKE's last (its false drop's) */
@@ -2746,6 +2769,13 @@ void ps_render(float *outl, float *outr, uint32_t n)
                                         * shape of a phrase from these, the kit's or a bar of triplets; no dice) */
                         s.kit_bars = 0;
                         s.trip_at = 255;
+                        mtg.from = m.bpm;      /* (the tempo too: over this bar, from the old world's) */
+                        mtg.t0 = s.tick;
+                        mtg.on = ext_bpm <= 0.0f;
+#ifdef PLAT_HOST
+                        host_mtg_n += mtg.on;
+                        host_mtg_mid = 0.0f;
+#endif
                         if (shape_want == PS_SHAPE_AUTO)
                             s.pat = (uint8_t)first_pat(&W[want_world]);
                     }

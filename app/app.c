@@ -540,7 +540,7 @@ static void par_text(int p, int v, char *t)   /* a parameter's value as the scre
 {
     static const char *const FILLS[5] = {"OFF", "32", "16", "8", "4"};
     if (p == P_TEMPO)
-        int_text(ps_bpm(), t);
+        int_text(ps_bpm_now(), t);
     else if (p == P_ROOT)
         note_text(ps_root(), t);
     else if (p == P_FILLS)
@@ -1695,7 +1695,7 @@ static void draw_header(uint32_t now)
         }
         else
             cv_text(10, 6, &FONT_B, ps_world_name(ps_world_now()), C_GRAY);
-        int_text(ps_bpm(), t);
+        int_text(ps_bpm_now(), t);           /* (a MODE turn's tempo on its way) */
         x = r - text_w(&FONT_B, t) - 14;
         cv_text(x, 6, &FONT_B, t, C_FG);
         if (ps_playing())                    /* the beat: a lamp, its hue a step round each beat, white on the bar's */
@@ -2510,6 +2510,14 @@ int app_expect(const char *what, int *got)
         *got = set.lights;
     else if (!strcmp(what, "bpm"))
         *got = ps_bpm();
+    else if (!strcmp(what, "bpm_now"))       /* the tempo as it is now (a MODE turn's glide: on its way) */
+        *got = ps_bpm_now();
+    else if (!strcmp(what, "tempo_glide"))   /* a MODE turn's tempo gliding over the new world's first bar */
+        *got = ps_tempo_glide();
+    else if (!strcmp(what, "tempo_glides"))  /* (host) MODE turns' tempo glides begun */
+        *got = ps_host_mtg(0);
+    else if (!strcmp(what, "tempo_mid"))     /* (host) the last glide's tempo halfway through its bar */
+        *got = ps_host_mtg(1);
     else if (!strcmp(what, "events"))        /* events begun */
         *got = ps_stat(0);
     else if (!strcmp(what, "thrown"))        /* thrown by the keys and remembered (up to 8) */
