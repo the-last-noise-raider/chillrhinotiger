@@ -1,0 +1,35 @@
+# CHILL's effects (ECHO, the white keys): their own five on the keys of 1/8T, FLANGE, RISER, STAIRS and GATE (3/16,
+# PHASER, SPRING, SLOW, PAN); PSY's as they were. MODE turned lets every effect held go. Recorded: fx-chill-*.wav
+wait 2400
+tap PLAY
+wait 30
+jack in
+expect fx_chill 1
+tap FX
+wait 40
+expect page 15
+# 3/16: a dotted eighth again and again (18 ticks), from the next sixteenth
+key w3 down 90
+wait 800
+expect fx_slice 18
+key w3 up
+wait 500
+# MODE turned with a key held: let go
+key w1 down 90
+wait 300
+expect fx_held 2
+tap GLO
+wait 40
+turn K4 -1
+wait 100
+expect fx_held 0
+expect fx_chill 0
+key w1 up
+tap FX
+wait 40
+# PSY: 1/8T as it was (8 ticks)
+key w3 down 90
+wait 800
+expect fx_slice 8
+key w3 up
+wait 300

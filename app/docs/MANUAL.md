@@ -630,7 +630,7 @@ The settings for the screen and the buttons, and the page to save from (see 10. 
 
 The second core renders ATMOS a block ahead, with no delay, and EVENTS a block behind (the one-shot sounds the generator throws, and the keys' throws too), about 5.8 ms later than on one core. If the second core cannot run, it is given up and everything runs on the first.
 
-When one audio block uses more than 90% of its time, the music goes lighter until 8 seconds after the last such block: ATMOS plays one note of its chord, EVENTS at most 3 at once (instead of 5), and there is no FLANGE. `LIGHTER` shows on the playing screen while it lasts. LINE 2 (voice B) is dropped only on one core.
+When one audio block uses more than 90% of its time, the music goes lighter until 8 seconds after the last such block: ATMOS plays one note of its chord, EVENTS at most 3 at once (instead of 5), and there is no FLANGE (in CHILL, no SPRING). `LIGHTER` shows on the playing screen while it lasts. LINE 2 (voice B) is dropped only on one core.
 
 | THEME | Colours and motion |
 | --- | --- |
@@ -747,6 +747,19 @@ over the whole mix while its key is held, and stops when you let go. The first k
 
 REPEAT's four, REVERSE, TAPE and STAIRS take turns, and the last one you press plays. The rest add up, and you can hold
 as many as your fingers allow.
+
+**In CHILL, five keys play other effects**, chosen for slower music; PSY keeps the ones above. Turning MODE lets go of
+every effect held.
+
+| White key | Row | Effect | What it does |
+| --- | --- | --- | --- |
+| 4 | REPEAT | 3/16 | A dotted eighth again and again, from the next sixteenth, so it falls across the beat like a dub echo. |
+| 7 | FILTER | PHASER | Slow notches sweep through what is above the kick and the bass, up and back once in two bars, the right side a little behind the left. |
+| 14 | MOTION | SPRING | A spring reverb on what is above the kick and the bass, with a soft clang as you press. Not while the music plays lighter (see 5.17). |
+| 15 | MOTION | SLOW | Half a beat at half the speed, an octave down: one beat, again and again, from the next beat. |
+| 16 | MOTION | PAN | What is above the kick and the bass sways from left to right and back, once a bar, as long as you hold it. |
+
+In CHILL, 3/16 and SLOW take turns with the other repeats as 1/8T and STAIRS do.
 
 **The black keys: 11, the parts.** The screen's strip under the grid names them in order, and the line under it
 names the rest.

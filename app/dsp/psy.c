@@ -881,7 +881,9 @@ void ps_octave(int o) { key_oct = o < -1 ? -1 : o > 2 ? 2 : o; }
 void ps_shed(int on) { shed = (uint8_t)(on != 0); }
 int ps_shedding(void) { return shed; }
 void ps_fx(int id, int on) { cmd_post((uint32_t)CMD_FX << 16 | (uint32_t)(id & 31) | (uint32_t)(on != 0) << 5); }
-const char *ps_fx_name(int id) { return FX_NAME[(unsigned)id % FX_N]; }
+const char *ps_fx_name(int id) { return (want_chill ? FX_NAME_CHILL : FX_NAME)[(unsigned)id % FX_N]; }   /* (the mode's) */
+int ps_fx_chill(void) { return chill_on; }   /* (the host's checks) CHILL's effects in the render */
+int ps_fx_slice(void) { return fx.cur.id >= 0 ? (int)fx_slice_ticks(&fx.cur) : 0; }   /* (so too) the repeat's, ticks */
 void ps_mute(int part) { cmd_post((uint32_t)CMD_MUTE << 16 | (uint32_t)(part & 7)); }
 void ps_out(int part, int on) { cmd_post((uint32_t)CMD_OUT << 16 | (uint32_t)(part & 7) | (uint32_t)(on != 0) << 5); }
 void ps_fill(void) { cmd_post((uint32_t)CMD_FILL << 16); }

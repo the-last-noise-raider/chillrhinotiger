@@ -28,6 +28,14 @@ enum { FX_R4, FX_R4T, FX_R8, FX_R8T, FX_LOW, FX_HIGH, FX_FLANGE, FX_BAND,
        FX_AUTO = FX_N };               /* (the buffer's own: a STUTTER build's repeat, auto_slice; under a key's) */
 static const char *const FX_NAME[FX_N] = {"1/4", "1/4T", "1/8", "1/8T", "LOW", "HIGH", "FLANGE", "BAND",
                                           "WASH", "DUB", "FREEZE", "REVERSE", "TAPE", "RISER", "STAIRS", "GATE"};
+/* CHILL's (ChillRhinoTiger: psy.c chill_on), on the same keys and of the same kind (a buffer's stays a buffer's):
+ *   3/16     a dotted eighth again and again, from the next sixteenth (1/8T's key)
+ *   PHASER   notches sweeping, what is above the kick and the bass (FLANGE's)
+ *   SPRING   a spring reverb, a clang as it is pressed (RISER's)
+ *   SLOW     half a beat at half the speed, an octave down: a beat, again and again, from the next beat (STAIRS's)
+ *   PAN      what is above the kick and the bass swaying left and right, a round a bar, as long as held (GATE's) */
+static const char *const FX_NAME_CHILL[FX_N] = {"1/4", "1/4T", "1/8", "3/16", "LOW", "HIGH", "PHASER", "BAND",
+                                                "WASH", "DUB", "FREEZE", "REVERSE", "TAPE", "SPRING", "SLOW", "PAN"};
 
 #define CAP_N 35840u                   /* frames: 0.81 s (a beat at 75 bpm, PS_BPM_MIN, is 35280; the slices take one at most) */
 #define CAP_SEAM 64u                   /* frames: the buffer's seam softened, each side (writing again after a hold) */
@@ -169,16 +177,22 @@ static void fx_sixteenth(int beat)     /* a sixteenth begins (beat: a beat too):
         fx.buf_on = 0;
 }
 
+static float fx_slice_ticks(const bufv_t *v)   /* a repeat's slice (STAIRS's sixteenth), ticks; 0: not a slice's */
+{
+    static const float SLICE[4] = {24.0f, 16.0f, 12.0f, 8.0f};
+    int id = v->id;
+    return id == FX_R8T && chill_on ? 18.0f : id <= FX_R8T && id >= 0 ? SLICE[id] : id == FX_STAIRS ? 6.0f
+         : id == FX_AUTO ? v->slice : 0.0f;
+}
+
 /* a buffer's effect, a frame: its read into l and r; *hold set when it replays what the buffer took */
 static void fx_buffer(bufv_t *v, float tick_len, float *l, float *r, int *hold)
 {
-    static const float SLICE[4] = {24.0f, 16.0f, 12.0f, 8.0f};   /* ticks: 1/4, a quarter triplet, 1/8, an eighth
-                                                                  * triplet */
-    int id = v->id;
+    int id = v->id;   /* (the slices: fx_slice_ticks) */
     float len, u, p, w = 1.0f, base = (float)(v->p0 % CAP_N);
     *hold = 0;
     if (id <= FX_R8T || id == FX_STAIRS || id == FX_AUTO) {
-        len = fm_minf(tick_len * (id == FX_STAIRS ? 6.0f : id == FX_AUTO ? v->slice : SLICE[id]), (float)(CAP_N - 256u));
+        len = fm_minf(tick_len * fx_slice_ticks(v), (float)(CAP_N - 256u));
         u = v->el - len * fm_floorf(v->el / len);
         w = fm_minf(u, len - u);       /* the slice's edges, softened */
         if (id == FX_STAIRS) {         /* each time round a minor third higher, up to two octaves */
@@ -324,7 +338,7 @@ static float fx_render(float tick_len, float *l, float *r, float upper_l, float 
     }
     /* GATE: what is above the kick and the bass (the buffer's replay, all of it), open the first half of each
      * sixteenth; the edges ~0.75 ms slopes */
-    fx.gate_g += ((fx_on(FX_GATE) ? 1.0f : 0.0f) - fx.gate_g) * 0.003f;
+    fx.gate_g += ((fx_on(FX_GATE) && !chill_on ? 1.0f : 0.0f) - fx.gate_g) * 0.003f;   /* (CHILL: PAN's key) */
     fx.six_el += 1.0f;
     if (fx.gate_g > 0.0005f) {
         float cut;
@@ -373,7 +387,8 @@ static float fx_render(float tick_len, float *l, float *r, float upper_l, float 
     fx.lo_g += ((fx_on(FX_LOW) ? 1.0f : 0.0f) - fx.lo_g) * (fx_on(FX_LOW) ? 0.00006f : 0.0003f);
     fx.hi_g += ((fx_on(FX_HIGH) ? 1.0f : 0.0f) - fx.hi_g) * (fx_on(FX_HIGH) ? 0.00006f : 0.0003f);
     fx.band_g += ((fx_on(FX_BAND) ? 1.0f : 0.0f) - fx.band_g) * 0.002f;
-    fx.fl_g += ((fx_on(FX_FLANGE) && !shed ? 1.0f : 0.0f) - fx.fl_g) * 0.002f;   /* (lighter: none) */
+    fx.fl_g += ((fx_on(FX_FLANGE) && !shed && !chill_on ? 1.0f : 0.0f) - fx.fl_g) * 0.002f;   /* (lighter: none; CHILL:
+                                                                                                 * PHASER's key) */
     if (fx.lo_g > 0.001f) {
         float f = fx.lo_f;
         svf(fx.svf_lo[0], dl, f, 0.6f);
@@ -413,7 +428,7 @@ static float fx_render(float tick_len, float *l, float *r, float upper_l, float 
     else if (fx.auto_dub)              /* an ending's: all of it (a KICK build's roll too), the kick and the bass less */
         send += 1.8f * (upper_l + upper_r) + 0.5f * (*l - upper_l + *r - upper_r);
     /* RISER: a band of noise, rising over two bars while held */
-    fx.riser_g += ((fx_on(FX_RISER) ? 1.0f : 0.0f) - fx.riser_g) * 0.003f;
+    fx.riser_g += ((fx_on(FX_RISER) && !chill_on ? 1.0f : 0.0f) - fx.riser_g) * 0.003f;   /* (CHILL: SPRING's key) */
     if (fx.riser_g > 0.0005f) {
         float p = fm_clampf(fx.riser_t / (tick_len * (float)(8u * PS_TPB)), 0.0f, 1.0f), f, x;
         fx.riser_t += 1.0f;

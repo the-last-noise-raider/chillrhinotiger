@@ -715,6 +715,13 @@ static void mode_set(int chill)
     }
     set.flags = (uint8_t)(chill ? set.flags | SET_CHILL : set.flags & ~SET_CHILL);
     theme_apply();                       /* (the scheme at once: CHILL's light) */
+    if (pf.fx_held) {                    /* the effects held let go (a key held meant the other mode's) */
+        int id;
+        for (id = 0; id < 16; id++)
+            if (pf.fx_held >> id & 1u)
+                ps_fx(id, 0);
+        pf.fx_held = 0;
+    }
     ps_chill(chill);                     /* (its effects and its echo at once) */
     par_fit();
     w = last_world[chill != 0];
@@ -2277,7 +2284,11 @@ int app_expect(const char *what, int *got)
         int32_t pos, span;
         knob_value(PG_GROOVE, 0, t, &pos, &span);
         *got = what[6] == 'p' ? pos : span;
-    } else if (!strcmp(what, "echo_d"))
+    } else if (!strcmp(what, "fx_chill"))
+        *got = ps_fx_chill();
+    else if (!strcmp(what, "fx_slice"))
+        *got = ps_fx_slice();
+    else if (!strcmp(what, "echo_d"))
         *got = ps_echo_d();
     else if (!strcmp(what, "echo_fit"))
         *got = ps_echo_fit();
@@ -2333,7 +2344,7 @@ int app_expect(const char *what, int *got)
         *got = ps_stat(7);
     else if (!strcmp(what, "muted"))         /* the parts muted, 1 << PART_* (the engine's) */
         *got = ps_ui.muted;
-    else if (!strcmp(what, "fx"))            /* the grid's effects held, 1 << id */
+    else if (!strcmp(what, "fx") || !strcmp(what, "fx_held"))   /* the grid's effects held, 1 << id */
         *got = pf.fx_held;
     else if (!strcmp(what, "lights"))
         *got = set.lights;
