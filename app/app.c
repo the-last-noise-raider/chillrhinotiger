@@ -65,7 +65,9 @@
  * SAVE and ARP, side by side, the sections (but on GLOBAL, where SAVE keeps the settings): SAVE down, a break from
  * the next bar (in a break or a build: nothing); ARP up, a build from the next bar (from the groove or a break), the
  * drop after it (in a build: the drop at the next bar); ARP held, the drop at the next bar. SAVE lit in a break, ARP
- * quick in a build; either lit while its cue waits.
+ * quick in a build; either lit while its cue waits. SAVE twice within 400 ms: an intro (play_begin below); resting,
+ * it arms one for the next PLAY or MIDI start or continue (SAVE lit), twice again not; the first PLAY or MIDI start
+ * after power-on begins in one by itself, a voice bank on it and AUTO PLAY off.
  * The keys play no notes: each throws an event into the music on the next sixteenth (dsp/events.c); the screen
  * names it at once. On ECHO (FX) they are the performance instead (dsp/fx.c), and the screen
  * shows them: the white keys a grid of sixteen effects, four rows of four (REPEAT, FILTER, SPACE, MOTION; each row's
@@ -2092,7 +2094,8 @@ static void draw_lanes(uint32_t now)
             }
         }
     }
-    {   /* the phrase's eight bars; in a break, its bars (eight shown, then counting on); in an intro and a build, theirs */
+    {   /* the phrase's eight bars; in a break, its bars (eight shown, then counting on); in an intro (sixteen, or eight in
+     * AUTO PLAY's) and a build, theirs */
         int sec = ps_ui.section, sb = ps_ui.sec_bar, nb = sec != SEC_MAIN && ps_ui.sec_len ? ps_ui.sec_len : 8,
             inph = sec == SEC_BREAK && !ps_ui.sec_len ? sb % 8 : sb;
         static const char *const SEC_NAME[3] = {"PHRASE", "BREAK", "BUILD"};
