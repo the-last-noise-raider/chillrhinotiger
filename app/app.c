@@ -3031,13 +3031,23 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "voice_left"))    /* beats x100 from the latest clip's end to the intro's last bar */
         *got = ps_host_voice(11);
     else if (!strcmp(what, "voice_over"))    /* the voice's RMS over the atmos's while clips played, dB x10 */
-        *got = ps_host_voice(24);
+        *got = ps_host_voice(29);
     else if (!strcmp(what, "voice_used"))    /* VOICE AUTO's clips marked, a bit each */
         *got = ps_host_voice(12);
     else if (!strcmp(what, "atm_level"))     /* the atmos's level's target, x100 */
         *got = ps_host_rise(3);
     else if (!strcmp(what, "bars"))          /* the section's length in bars (a build's, an intro's; else 0) */
         *got = ps_ui.sec_len;
+    else if (!strcmp(what, "voice_pieces"))        /* how often the intro's clip plays */
+        *got = ps_host_voice(13);
+    else if (!strcmp(what, "voice_piece"))         /* how often it has begun */
+        *got = ps_host_voice(14);
+    else if (!strcmp(what, "voice_crush"))         /* its crush, x100 */
+        *got = ps_host_voice(24);
+    else if (!strcmp(what, "voice_chop"))          /* its chop, x100 */
+        *got = ps_host_voice(25);
+    else if (!strcmp(what, "voice_amount"))        /* how far the voice has got, x100 */
+        *got = ps_host_voice(26);
     else if (!strcmp(what, "voice_hold"))          /* the last words' echo held, x100 */
         *got = ps_host_voice(27);
     else if (!strcmp(what, "voice_gate"))          /* the others' share into the echo, x100 */

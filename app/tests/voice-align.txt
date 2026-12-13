@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
-# The intro's voice, where it sits (vox.c's planner, the test bank's tones): from its bar 3 at the earliest, its end
-# at the last bar's line (bar 16's start), two clips back to back while there is room, else one; VOICE AUTO's clips
-# marked as each begins, planned anew for a new world before the first; the tempo followed. voice_bar: the intro's bar
-# the latest clip began in (from 1); voice_left: beats x100 from its end to the last bar's line (negative: past it);
-# voice_used: the clips marked, a bit each. introlen N: the next intro's bars (as AUTO asks). (MOSS TEMPLE, 100 BPM:
-# a beat 0.6 s, a bar 2.4 s; the last bar's line 36 s after PLAY.)
+# The intro's voice, where it sits (vox.c's planner, the test bank's tones): one clip an intro, filling about the last
+# five bars before the last bar's line (bar 16's start), from bar 3 at the earliest, ending at that line: the whole
+# clip again while it fits, then its last words, four times at most. VOICE AUTO's clip marked as it begins, planned
+# anew for a new world before; the tempo followed. voice_bar: the intro's bar the clip began in (from 1);
+# voice_pieces: how often it plays; voice_piece: how often it has begun; voice_left: beats x100 from its latest end
+# to the last bar's line (negative: past it); voice_used: the clips marked, a bit each. introlen N: the next intro's
+# bars (as AUTO asks). (MOSS TEMPLE, 100 BPM: a beat 0.6 s, a bar 2.4 s; the last bar's line 36 s after PLAY.)
 wait 30
 turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
 wait 2370
@@ -15,30 +16,29 @@ voices load app/tests/data/voices-test.bin
 expect vox_n 3
 voice pick 1
 hits mark
-# the first PLAY: the intro; TONE A twice (2.0 to 2.6 s, its treatment's)
+# the first PLAY: the intro; TONE A (2.0 s: four beats a time) four times, its last five bars
 tap PLAY
 wait 4820
 expect intro 1
 expect bar 2
 expect voice_starts 0
-wait 23800
+wait 19000
 expect voice_starts 0
-wait 3100
-expect voice_starts 1
-expect voice_bar >12
-expect voice_bar <15
-wait 3500
-expect voice_starts 2
-expect voice_on 1
-wait 800
+wait 11000
+expect voice_pieces 4
+expect voice_bar >10
+expect voice_bar <13
+wait 2000
 expect bar 15
+expect voice_starts 4
+expect voice_piece 4
 expect voice_on 0
 expect voice_left >-5
 expect voice_left <101
 wait 9600
-expect voice_starts 2
-# AUTO's choice, the world turned before the voice: planned anew, the new world's clip first (SLOW TIDE, group 3:
-# TONE C), none marked before it begins
+expect voice_starts 4
+# AUTO's choice, the world turned before the voice: planned anew, the new world's clip (SLOW TIDE, group 3: TONE C),
+# none marked before it begins; one clip, however often
 tap PLAY
 wait 100
 voice pick 0
@@ -53,9 +53,8 @@ expect intro 1
 expect voice_used 0
 turn PRESET 1
 wait 46000
-expect voice_starts 2
-expect voice_used >4
-expect voice_used <7
+expect voice_used 4
+expect voice_starts 4
 expect voice_left >-5
 expect voice_left <101
 # the tempo up 20 BPM in the intro: the voice still ends at the line
@@ -74,10 +73,10 @@ wait 30
 expect page 1
 turn K1 20
 wait 44000
-expect voice_starts 2
+expect voice_starts >2
 expect voice_left >-5
 expect voice_left <101
-# an intro of four bars: room for one clip only, from its bar 3
+# an intro of four bars: room for the clip once, from its bar 3
 tap PLAY
 wait 100
 turn K1 -20
@@ -95,12 +94,30 @@ expect voice_starts 0
 wait 500
 expect voice_starts 1
 expect voice_bar 3
+expect voice_pieces 1
 wait 14000
 expect intro 0
 expect voice_starts 1
+# five bars, TONE B (1.5 s: three beats): the whole twice, then only its last words fit
+tap PLAY
+wait 100
+voice pick 2
+hits mark
+tap PLAY
+wait 3600
+introlen 5
+cue intro
+wait 16000
+expect voice_starts 3
+expect voice_pieces 3
+expect voice_tail 1
+expect voice_bar 3
+expect voice_left >-5
+expect voice_left <101
 # a clip longer than the room (PSY, 152 BPM: a bar 1.6 s, TONE A over 2 s): from bar 3, over the line
 tap PLAY
 wait 100
+voice pick 1
 expect mode_flip 1
 wait 100
 hits mark

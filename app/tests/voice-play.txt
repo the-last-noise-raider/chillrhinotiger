@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
 # An intro's voice (vox.c's player; the test bank's tones): BUILD's VOICE on clip 1, the intro cued; its voice toward
-# its end, two clips back to back, the second over where its last bar begins (voice-align has the placing), no third. Then each of the six treatments
-# once (voice play CLIP FX: 1 DEEP, 2 RADIO, 3 GHOST, 4 OCTAVE, 5 STUTTER, 6 MELT), a clip's last words alone (tail),
+# its end, the one clip four times, the last over where its last bar begins (voice-align has the placing). Then each of
+# the six treatments once (voice play CLIP FX: 1 DEEP, 2 RADIO, 3 GHOST, 4 OCTAVE, 5 STUTTER, 6 MELT), a clip's last words alone (tail),
 # the voice with ATMOS's LEVEL (MIX: 70 to 34, the voice about half), and STOP in the middle of one: gone in 20 ms,
 # no click (voice_jump: the voice's largest step from a frame to the next since "voicepeak reset", x1000); a break
-# turned into an intro in its first bar, after an intro with two clips: two clips again. (100 BPM: bar k from 2.4 (k + 1) s.) voice_on: a clip
+# turned into an intro in its first bar, after an intro's voice: the voice again. (100 BPM: bar k from 2.4 (k + 1) s.) voice_on: a clip
 # playing (its hall's tail not counted); voice_clip: which (1..), voice_fx, voice_tail; voice_starts: clips begun
 # since "hits mark"; voice_peak: the voice's highest since "voicepeak reset", x100. Recorded: voice-fx.wav
 wait 30
@@ -27,9 +27,9 @@ cue intro
 wait 2400
 expect intro 1
 expect voice_on 0
-wait 28000
+wait 24000
 expect voice_on 0
-wait 2500
+wait 6500
 expect voice_on 1
 expect voice_clip 1
 voicepeak reset
@@ -37,15 +37,16 @@ wait 1000
 expect voice_peak >20
 expect voice_peak <95
 wait 3400
-expect voice_starts 2
+expect voice_starts 4
 expect voice_on 0
-expect voice_bar >12
+expect voice_bar >10
+expect voice_bar <13
 expect voice_left >-5
 expect voice_left <101
 expect intro 1
 wait 4000
 expect intro 0
-expect voice_starts 2
+expect voice_starts 4
 # the six treatments, each once (TONE B: 1.5 s)
 peakreset
 wav voice-fx.wav
@@ -89,8 +90,9 @@ wait 1500
 voicepeak reset
 voice play 2 2
 wait 1700
+# (RADIO begins full band and dry and closes in as it goes: about half a dB over what it measured with the band first)
 expect voice_peak >45
-expect voice_peak <62
+expect voice_peak <70
 tap EDIT
 wait 30
 turn K1 4
@@ -102,8 +104,8 @@ voicepeak reset
 voice play 2 2
 wait 1700
 expect voice_peak >20
-expect voice_peak <34
-# a break turned into an intro in its first bar (here bar 29, 420 ms before bar 30): two clips again
+expect voice_peak <39
+# a break turned into an intro in its first bar (here bar 29, 420 ms before bar 30): the voice again
 wait 1700
 expect section 0
 hits mark
@@ -115,8 +117,8 @@ cue intro
 wait 100
 expect intro 1
 wait 36100
-expect voice_starts 2
-expect voice_bar >12
+expect voice_starts 4
+expect voice_bar >10
 # STOP in the middle of one, three times (its tone caught at three points of its wave: a cut is as large as the wave
 # is there). (ATMOS's LEVEL 34 here: playing, its steps reach 15; cut off at once, up to 40)
 voice play 1 1

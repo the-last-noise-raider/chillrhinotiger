@@ -1,13 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
-# The treatments move through their clip (vox.c's vp_move): each starts fairly dry and does more towards its end and
-# its last words (TONE A: the second half). All: the share into the echo from 0.10 to 0.25, 0.25 more over the last
-# words, the last 0.7 s thrown whole (1.0), and the echo's feedback at 0.70 from the throw until a bar after it.
-# DEEP's hall 0.2 to 0.8 (by the square); RADIO's band open by 0.6 of the way, its phaser 0.2 to 0.8 over the last
-# words; GHOST's hall 0.4 to 0.8, its swaying 0 to 0.8 and 0.25 to 1 Hz over the last words; OCTAVE's octave 0 to
-# 0.8, hall 0.2 to 0.6, phaser 0.1 to 1 Hz; STUTTER's swaying 0.2 to 0.8, hall 0.1 to 0.5; MELT's hall 0.4 to 0.9,
-# phaser 0.15 to 0.6. voice_send, voice_hall, voice_dry, voice_band, voice_phs, voice_hz (the phaser's and the
-# swaying's rate), voice_pan, voice_oct: x100, as the voice has them now. (MOSS TEMPLE, 100 BPM: a bar 2.4 s.)
+# The treatments pile up through their clip (vox.c's vp_move): each starts nearly dry (the words clear) and gets more
+# and more strange, the most at its end: a hall from the start on, then a phaser, a sway, an octave under, a band
+# closing in, a crush and at last a chop, each treatment its own share of each. A clip by hand: the whole way in one
+# play. All: the share into the echo from 0.10 to 0.50, its last 0.7 s thrown (and the echo's feedback at 0.70 from
+# the throw until a bar after; no hold: not an intro's). voice_amount: how far the clip has got, x100; voice_hall,
+# voice_phs, voice_pan, voice_oct, voice_band (100: open), voice_crush, voice_chop, voice_send: x100 as the voice has
+# them now. (MOSS TEMPLE, 100 BPM: a bar 2.4 s.)
 wait 30
 turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
 wait 2370
@@ -20,94 +19,225 @@ voices load app/tests/data/voices-test.bin
 tap PLAY
 wait 1000
 expect echo_fb <70
-# DEEP (2.2 s)
+voicepeak reset
+peakreset
+# DEEP (2.22 s): nearly dry
 voice play 1 1
-wait 100
-expect voice_send >9
-expect voice_send <14
-expect voice_hall >19
-expect voice_hall <23
-expect voice_dry >92
-expect voice_dry <95
-wait 1000
-expect voice_hall >30
-expect voice_hall <40
-expect echo_fb <70
-wait 900
+wait 80
+expect voice_amount <9
+expect voice_hall <4
+expect voice_phs 0
+expect voice_pan 0
+expect voice_oct 0
+expect voice_band >99
+expect voice_crush 0
+expect voice_chop 0
+expect voice_send <15
+# half way
+wait 1030
+expect voice_amount >40
+expect voice_amount <60
+expect voice_hall >25
+expect voice_hall <51
+expect voice_phs <22
+expect voice_crush 0
+expect voice_chop 0
+# its end: all of it, and thrown
+wait 1020
+expect voice_amount >90
+expect voice_hall >76
+expect voice_phs >34
+expect voice_pan >25
+expect voice_oct >39
+expect voice_band <86
+expect voice_crush >24
+expect voice_chop 0
 expect voice_send >99
-expect voice_hall >64
-expect voice_dry <81
 expect echo_fb >69
-expect echo_fb <71
-wait 700
-expect voice_on 0
-expect echo_fb >69
-wait 2400
-expect echo_fb <70
-# RADIO (2.0 s): the throw for every one
+expect voice_hold 0
+wait 2800
+# RADIO (2.0 s): nearly dry
 voice play 1 2
-wait 100
-expect voice_band <15
-expect voice_phs >19
-expect voice_phs <24
-wait 1400
-expect voice_band 100
-wait 300
-expect voice_phs >60
-expect voice_send >99
-wait 2600
-# GHOST (2.6 s, its first 0.6 s backwards)
-voice play 1 3
-wait 100
-expect voice_hall >39
-expect voice_hall <44
-expect voice_pan <3
-expect voice_hz >23
-expect voice_hz <28
-wait 2300
-expect voice_pan >55
-expect voice_hz >75
-expect voice_hall >70
-expect voice_send >99
-wait 2600
-# OCTAVE (2.0 s)
-voice play 1 4
-wait 100
-expect voice_oct <8
-expect voice_hall >19
-expect voice_hall <23
-expect voice_hz <18
-wait 1700
-expect voice_oct >65
-expect voice_hall >52
-expect voice_hz >85
-expect voice_send >99
-wait 2600
-# STUTTER (2.3 s)
-voice play 1 5
-wait 100
-expect voice_pan >19
-expect voice_pan <26
-expect voice_hall >9
-expect voice_hall <14
-wait 2000
-expect voice_pan >70
+wait 80
+expect voice_amount <9
+expect voice_hall <4
+expect voice_phs 0
+expect voice_pan 0
+expect voice_oct 0
+expect voice_band >99
+expect voice_crush 0
+expect voice_chop 0
+expect voice_send <15
+# half way
+wait 920
+expect voice_amount >40
+expect voice_amount <60
+expect voice_hall >14
+expect voice_hall <28
+expect voice_phs <45
+expect voice_crush 0
+expect voice_chop 0
+# its end: all of it, and thrown
+wait 910
+expect voice_amount >90
 expect voice_hall >42
-expect voice_send >99
-wait 2600
-# MELT (2.35 s)
-voice play 1 6
-wait 100
-expect voice_hall >39
-expect voice_hall <44
-expect voice_phs >14
-expect voice_phs <19
-wait 2050
-expect voice_hall >82
-expect voice_phs >52
+expect voice_phs >67
+expect voice_pan >33
+expect voice_oct >23
+expect voice_band <42
+expect voice_crush >48
+expect voice_chop >17
 expect voice_send >99
 expect echo_fb >69
+expect voice_hold 0
+wait 2800
+# GHOST (2.0 s): nearly dry
+voice play 1 3
+wait 80
+expect voice_amount <9
+expect voice_hall <4
+expect voice_phs 0
+expect voice_pan 0
+expect voice_oct 0
+expect voice_band >99
+expect voice_crush 0
+expect voice_chop 0
+expect voice_send <15
+# half way
+wait 920
+expect voice_amount >40
+expect voice_amount <60
+expect voice_hall >24
+expect voice_hall <48
+expect voice_phs <28
+expect voice_crush 0
+expect voice_chop 0
+# its end: all of it, and thrown
+wait 910
+expect voice_amount >90
+expect voice_hall >72
+expect voice_phs >42
+expect voice_pan >66
+expect voice_oct >31
+expect voice_band <79
+expect voice_crush >20
+expect voice_chop 0
+expect voice_send >99
+expect echo_fb >69
+expect voice_hold 0
+wait 2800
+# OCTAVE (2.0 s): nearly dry
+voice play 1 4
+wait 80
+expect voice_amount <9
+expect voice_hall <4
+expect voice_phs 0
+expect voice_pan 0
+expect voice_oct 0
+expect voice_band >99
+expect voice_crush 0
+expect voice_chop 0
+expect voice_send <15
+# half way
+wait 920
+expect voice_amount >40
+expect voice_amount <60
+expect voice_hall >17
+expect voice_hall <34
+expect voice_phs <39
+expect voice_crush 0
+expect voice_chop 0
+# its end: all of it, and thrown
+wait 910
+expect voice_amount >90
+expect voice_hall >51
+expect voice_phs >59
+expect voice_pan >33
+expect voice_oct >70
+expect voice_band <86
+expect voice_crush >28
+expect voice_chop >17
+expect voice_send >99
+expect echo_fb >69
+expect voice_hold 0
+wait 2800
+# STUTTER (2.0 s): nearly dry
+voice play 1 5
+wait 80
+expect voice_amount <9
+expect voice_hall <4
+expect voice_phs 0
+expect voice_pan 0
+expect voice_oct 0
+expect voice_band >99
+expect voice_crush 0
+expect voice_chop 0
+expect voice_send <15
+# half way
+wait 920
+expect voice_amount >40
+expect voice_amount <60
+expect voice_hall >14
+expect voice_hall <28
+expect voice_phs <33
+expect voice_crush 0
+expect voice_chop 0
+# its end: all of it, and thrown
+wait 910
+expect voice_amount >90
+expect voice_hall >42
+expect voice_phs >50
+expect voice_pan >58
+expect voice_oct >31
+expect voice_band <79
+expect voice_crush >35
+expect voice_chop >40
+expect voice_send >99
+expect echo_fb >69
+expect voice_hold 0
+wait 2800
+# MELT (2.35 s): nearly dry
+voice play 1 6
+wait 80
+expect voice_amount <9
+expect voice_hall <4
+expect voice_phs 0
+expect voice_pan 0
+expect voice_oct 0
+expect voice_band >99
+expect voice_crush 0
+expect voice_chop 0
+expect voice_send <15
+# half way
+wait 1095
+expect voice_amount >40
+expect voice_amount <60
+expect voice_hall >25
+expect voice_hall <51
+expect voice_phs <45
+expect voice_crush 0
+expect voice_chop 0
+# its end: all of it, and thrown
+wait 1085
+expect voice_amount >90
+expect voice_hall >76
+expect voice_phs >67
+expect voice_pan >41
+expect voice_oct >54
+expect voice_band <72
+expect voice_crush >20
+expect voice_chop 0
+expect voice_send >99
+expect echo_fb >69
+expect voice_hold 0
+wait 2800
+expect echo_fb <70
+expect voice_peak <100
+expect peak_db_max <0
 # STOP in the throw: the feedback the knob's again at once
+voice play 1 6
+wait 2250
+expect echo_fb >69
 tap PLAY
 wait 100
 expect echo_fb <70

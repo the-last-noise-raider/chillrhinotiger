@@ -250,7 +250,8 @@ Sections).
 
 ![The BUILD page: Type AUTO, Ending AUTO, Length 4, Voice NO VOICES](img/screen-buildpage.png "BUILD")
 
-What kind of build comes, and how it ends; and the intros' voice. Every build has its riser.
+What kind of build comes, and how it ends; and the intros' voice. Every build has its riser, but for the one bar after
+an intro (see 8.1).
 
 - TYPE (default AUTO): the kind of build. AUTO chooses one of the others each time, leaning on the world's habits and never the same
   one twice running.
@@ -857,9 +858,9 @@ twice arms an intro, see 8.1).
 ### 8.1 Intros and voices
 
 An intro is a break gone further down: the kick, the bass and the percussion are out as in any break, the events and
-the line nearly gone, and the atmosphere comes up by half again (over a bar, and back down over a bar after it). It
-lasts sixteen bars (AUTO PLAY's in the middle of a set: eight or sixteen), then its build and the drop come on their
-own; ARP calls them sooner, as in a break.
+the line nearly gone, and the atmosphere stays at the world's own level, as loud as in the groove. It lasts sixteen
+bars (AUTO PLAY's in the middle of a set: eight or sixteen). Then comes a build of one bar only, a quiet, dubby one
+with no roll and no riser, whatever BUILD says, and the drop.
 
 **Calling one.** While the music plays, tap SAVE twice within 0.4 seconds. The first tap calls a break, as ever; the
 second makes it an intro: `INTRO NEXT BAR`, and `INTRO >` under the phrase. If the bar line falls between your two taps,
@@ -873,34 +874,34 @@ with one by itself (AUTO PLAY's sets bring their own). Without a bank an armed i
 
 ![An intro: the lanes nearly bare, INTRO under them and its bars](img/screen-intro.png "An intro")
 
-**The voice.** With a voice bank on the FM-1 (below), an intro speaks toward its end. The clip is timed so that it ends
-where the intro's last bar begins; if there is room, two clips follow each other and the second ends there. A voice
-never starts before the third bar. A clip too long for the room (a very fast tempo from a MIDI clock) starts in the
-third bar and runs over. Each clip gets one of six treatments, never the same one twice running. A treatment starts
-fairly dry and does more as the clip goes on, most over its last words:
+**The voice.** With a voice bank on the FM-1 (below), an intro brings one clip, toward its end: it fills about the
+last five bars before the intro's last bar. A clip shorter than that is said again, whole while that fits, then its
+last words, at most four times in all, each on a beat; a longer one just starts earlier. It always ends where the last
+bar begins, and it never starts before the third bar. A clip too long for the room (a very fast tempo from a MIDI
+clock) starts in the third bar and runs over.
+
+Each clip gets one of six treatments, never the same one twice running. It starts nearly dry, so the words are clear,
+and grows stranger the longer it goes, over all its repeats, the most at the very end: a hall, then a phaser, a sway,
+an octave below, a band closing in, a crush and a chop on the sixteenths. Each treatment has its own share of each:
 
 | Treatment | How it sounds |
 | --- | --- |
 | DEEP | A tone lower, the hall growing long. |
-| RADIO | Through a narrow band at first, opening up, with a phaser that grows over the last words. |
-| GHOST | Its first words backwards first, swelling in, then as spoken; a hall, swaying ever wider and faster at the end. |
-| OCTAVE | An octave below it coming up, a hall, a phaser turning ever faster. |
-| STUTTER | Its first syllable three times, swaying ever wider. |
-| MELT | Lower still, the longest hall, a slow phaser. |
+| RADIO | Closing into a narrow radio band, crushed, a strong phaser. |
+| GHOST | Swaying ever wider in a long hall; its repeats swell in backwards. |
+| OCTAVE | The octave below it coming up strongly. |
+| STUTTER | Chopped on the sixteenths, swaying. |
+| MELT | Lower still, the longest hall, a slow strong phaser. |
 
-Every clip is sent into the echo, more as it goes; its last 0.7 seconds are thrown into it at twice the voice's strength, and the echo holds
-them on (FEEDBACK at least 70 until a bar after).
-
-**Room for the voice.** While a clip plays the atmosphere drops to about a third and the line and the events to half,
-their echoes with them; they begin to make room a beat before the voice and come back over a second or two after it.
-
-**Into the song.** Over the intro's last four bars the atmosphere's colour opens and a riser climbs, most in the last
-bar. The build goes on from there.
+**The last word's echo.** Every play is sent into the echo, more as it goes, and its last 0.7 seconds are thrown in at
+twice the voice's strength. The very last words are held: the echo is emptied of everything else, its FEEDBACK goes to
+100 and nothing else is fed into it. So the word keeps coming back through the intro's last bar and the build. From
+the drop the FEEDBACK goes back to the knob's value over one bar, and the other parts return to the echo with it.
 
 The voice is evened out and sits about as loud as the intro's music. It follows ATMOS's LEVEL on MIX (see 5.15): turn
 that down and the voice goes down with the atmosphere. STOP, a new world (MODE's too, as it begins, two bars on) and
-the defaults end it within 20 ms, and no other clip follows in that intro. (A new world before the first clip: the clip is chosen
-again, for that world.)
+the defaults end it within 20 ms, and it is not repeated in that intro. (A new world before the voice starts: the clip is
+chosen again, for that world.)
 
 **Which voice.** VOICE on BUILD (K4) picks it: AUTO, or one clip by its name, which then speaks in every intro. VOICE
 is not saved: after a restart it is AUTO again. AUTO picks a clip the set has not played yet from the world's group,

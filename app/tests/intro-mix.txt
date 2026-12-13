@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# The intro's mix: the atmos at the world's own level (the groove's) all through it and through its build's bar, no
+# lift, no ramp, nothing made room under the voice; its colour as the knob has it, no riser. atm_level: the atmos's
+# target x100 (MOSS TEMPLE's groove: 90; a plain break's: 100). (MOSS TEMPLE, 100 BPM: a bar 2.4 s; the intro's bar 16
+# from 36 s after PLAY, its build's bar from 38.4 s, the drop at 40.8 s.)
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
+listen
+voices load app/tests/data/voices-test.bin
+voice pick 1
+voicepeak reset
+tap PLAY
+wait 500
+expect intro 1
+expect atm_level 90
+expect atm_colour 50
+wait 30500
+expect voice_on 1
+expect atm_level 90
+expect atm_colour 50
+wait 3500
+expect bar 14
+expect atm_level 90
+expect atm_colour 50
+expect riser 0
+wait 4500
+expect section 2
+expect atm_level 90
+expect atm_colour 50
+expect riser 0
+wait 2500
+expect section 0
+expect atm_level 90
+# (the voice over the atmos while it spoke, dB x10: heard over it)
+expect voice_over >0
+# a plain break: the atmos up as ever
+tap SAVE
+wait 3500
+expect section 1
+expect intro 0
+expect atm_level 100
