@@ -2844,6 +2844,8 @@ void ps_render(float *outl, float *outr, uint32_t n)
         vp.n_intro = 0;                /* (an intro's clips counted anew: one stopped before it not counted on) */
         vp.planned = 0;
         vp.fb_left = 0;
+        vp.hold = vp.shut = vp.cut = 0.0f;
+        vp.flush = 0;
         if (playing && play_intro > 0) {   /* asked for (PLAY armed or its first, AUTO's set): in an intro */
             enter_intro((uint32_t)play_intro);
             s.sec_bar = 0xFFFFFFFFu;   /* (its bar 0 the set's: the first bar's section_bar counts it up to 0) */
@@ -2901,6 +2903,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
     frz = fx_on(FX_FREEZE);
     if (vp.fb_left && !frz)             /* a voice's throw: the echo holding it on, a bar past it */
         fb = fm_maxf(fb, 0.7f);
+    fb = vp_hold(fb, n, frz);         /* the intro's last words: held */
     {   /* an intro's mix by degrees: over a bar into it, and out again */
         float st = (float)n * fm_maxf(m.bpm, PS_BPM_MIN) / (240.0f * PS_SR);
         s.intro_g = s.intro ? fm_minf(s.intro_g + st, 1.0f) : fm_maxf(s.intro_g - st, 0.0f);
@@ -3085,6 +3088,17 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 ar = abr[i] * a;
                 pk[PART_ATMOS] = fm_maxf(pk[PART_ATMOS], fm_maxf(fm_fabsf(al), fm_fabsf(ar)));
             }
+            /* the last words held: nothing else into the echo (the loop first emptied: its feedback off for one
+             * echo's time); in and out by degrees, exactly 1 and 0 at rest */
+            vp.shut += (vp.hold - vp.shut) * 0.005f;
+            if (vp.hold <= 0.0f && vp.shut < 0.001f)
+                vp.shut = 0.0f;
+            vp.cut += ((vp.flush ? 1.0f : 0.0f) - vp.cut) * 0.01f;
+            if (vp.flush)
+                vp.flush--;
+            else if (vp.cut < 0.001f)
+                vp.cut = 0.0f;
+            send *= 1.0f - vp.shut;
             if (vp.act) {              /* an intro's voice (vox.c): beside the atmos, its throws into the echo */
                 float vl, vr;
                 send += vp_frame(&vl, &vr);
@@ -3132,14 +3146,14 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 xr = ((float)echo_buf[1][a0] + ((float)echo_buf[1][a1] - (float)echo_buf[1][a0]) * f) * (1.0f / 32768.0f);
             }
             if (!frz)
-                send = hp2(&echo_hp, send + fx_send, HP150);   /* nothing under 150 Hz into the echo */
+                send = hp2(&echo_hp, send + fx_send * (1.0f - vp.shut), HP150);   /* nothing under 150 Hz into the echo */
             else
                 send = 0.0f;
             {   /* PING-PONG: into the left the right's and the send, into the right the left's; STRAIGHT: each its own,
                  * the send into both. TAPE darker, driven a little; SMEAR blurred */
-                float rt = s.e_route, tn = tone * (1.0f - 0.35f * s.e_tape), wl, wr;
-                s.e_lp[0] += ((xr + (xl - xr) * rt) * fb + send * (0.5f - 0.15f * rt) - s.e_lp[0]) * tn;
-                s.e_lp[1] += ((xl + (xr - xl) * rt) * fb + send * 0.35f * rt - s.e_lp[1]) * tn;
+                float rt = s.e_route, tn = tone * (1.0f - 0.35f * s.e_tape), wl, wr, f = fb * (1.0f - vp.cut);
+                s.e_lp[0] += ((xr + (xl - xr) * rt) * f + send * (0.5f - 0.15f * rt) - s.e_lp[0]) * tn;
+                s.e_lp[1] += ((xl + (xr - xl) * rt) * f + send * 0.35f * rt - s.e_lp[1]) * tn;
                 wl = s.e_lp[0];
                 wr = s.e_lp[1];
                 if (s.e_smear > 0.0005f) {

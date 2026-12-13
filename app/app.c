@@ -761,6 +761,8 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     if (!strcmp(cmd, "voice")) {          /* an intro's voice: pick N (BUILD's VOICE), play CLIP FX, tail CLIP FX */
         if (!strcmp(a, "pick"))
             ps_voice_pick(atoi(b));
+        else if (!strcmp(a, "echo"))
+            ps_host_voice_echo(atoi(b));
         else if (!strcmp(a, "play") || !strcmp(a, "tail"))
             ps_voice_play(atoi(b) - 1, a[0] == 't', atoi(c));
         else
@@ -3036,6 +3038,10 @@ int app_expect(const char *what, int *got)
         *got = ps_host_rise(3);
     else if (!strcmp(what, "bars"))          /* the section's length in bars (a build's, an intro's; else 0) */
         *got = ps_ui.sec_len;
+    else if (!strcmp(what, "voice_hold"))          /* the last words' echo held, x100 */
+        *got = ps_host_voice(27);
+    else if (!strcmp(what, "voice_gate"))          /* the others' share into the echo, x100 */
+        *got = ps_host_voice(28);
     else if (!strcmp(what, "voice_send"))          /* its share into the echo, x100 */
         *got = ps_host_voice(16);
     else if (!strcmp(what, "voice_hall"))          /* its hall, x100 */

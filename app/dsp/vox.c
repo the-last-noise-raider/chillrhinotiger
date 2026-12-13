@@ -242,7 +242,12 @@ static struct {
     float send, hall, dry, band, phs, hz, pan, oct;   /* the treatment as it is now (vp_move) */
     float tail0, tail_k;               /* where the last words begin (a sample); 1 over their samples */
     uint32_t fb_left;                  /* samples the echo's feedback is still lifted (a throw's) */
+    uint8_t last, release;             /* the clip playing brings the intro's last words; the hold being let go */
+    float hold, shut, cut;             /* the last words' echo held (1, then 0 over a bar); the others' way into the
+                                        * echo shut, 0..1; the feedback off while the loop is emptied, 0..1 */
+    uint32_t flush, held;              /* samples of emptying still to come; samples held so far */
 #ifdef PLAT_HOST
+    uint8_t mute;                      /* (the host's: the voice not sent to the echo) */
     double sum_v, sum_a;               /* (the host's: the voice's and the atmos's squares while clips played) */
     int at_bar, left;                  /* (the host's: the intro's bar the latest clip began in; beats x100 from its
                                         * end to the intro's last bar) */
@@ -363,6 +368,7 @@ static void vp_start(int clip, int tail, int fx)   /* (the render's) */
     }
     vp.on = 1;
     vp.act = 1;
+    vp.last = 0;
     vp.starts++;
     vp.ring_left = (uint32_t)(5.0f * PS_SR);
 }
@@ -374,6 +380,7 @@ static void vp_end(void)               /* (the render's) a clip playing gone in 
         vp.n_intro = 2u;
     vp.on = 0;
     vp.fb_left = 0;                    /* (the feedback the knob's again) */
+    vp.release = 1;                    /* (and a hold: let go over its bar) */
 }
 
 static void vp_poll(void)              /* a block: the UI's asks; ATMOS's LEVEL */
@@ -442,7 +449,7 @@ static int vp_due(int at, int end)
     return need > room - 1.0f;
 }
 
-static void vp_take(void)              /* the plan's next clip begins: marked now */
+static void vp_take(uint32_t beat)     /* the plan's next clip begins, on the bar's beat: marked now */
 {
     uint32_t k = vp.n_intro;
     int c = vp.plan_c[k];
@@ -453,6 +460,8 @@ static void vp_take(void)              /* the plan's next clip begins: marked no
     }
     vp_start(c, vp.plan_tail[k], vp.plan_fx[k]);
     vp.n_intro++;
+    vp.last = vp.n_intro >= 2u || (float)(((int)s.sec_len - 1) * 4 - (int)(s.sec_bar * 4u + beat)) <
+                                  -fm_floorf(-(vp_beats(0) + 0.05f)) + vp_beats(1);
 #ifdef PLAT_HOST
     vp.at_bar = (int)s.sec_bar + 1;
 #endif
@@ -478,7 +487,7 @@ static void vp_beat(uint32_t beat)     /* a beat begins: an intro's clips */
     now = (int)(s.sec_bar * 4u + beat);
     end = ((int)s.sec_len - 1) * 4;    /* where its last bar begins */
     if (now >= VP_FIRST && now < end && vp_due(now, end))
-        vp_take();
+        vp_take(beat);
 }
 
 static float vp_hall(float x, float *l, float *r)   /* the hall: x in, at a quarter of the rate; its l and r out */
@@ -656,12 +665,22 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
     {   /* thrown: its last 0.7 s into the echo whole, rising over 50 ms; the feedback up from there, a bar past it */
         int throwing = vp.on && vp.u > 1.0f - 0.7f * PS_SR * vp.du;
         vp.thr_g = fm_clampf(vp.thr_g + (throwing ? 1.0f : -1.0f) / (0.05f * PS_SR), 0.0f, 1.0f);
+        if (throwing && vp.last) {     /* the intro's last words: the loop emptied of the rest, then holding them */
+            vp.last = vp.release = 0;
+            vp.hold = 1.0f;
+            vp.held = 0;
+            vp.flush = (uint32_t)s.echo_d + 1u;
+        }
         if (throwing)
             vp.fb_left = (uint32_t)(4.0f * (float)TPB * s.tick_len);
         else if (vp.fb_left)
             vp.fb_left--;
     }
     out = v * (VS_SEND * vp.send * (1.0f - vp.thr_g) + VS_THROW * vp.thr_g);
+#ifdef PLAT_HOST
+    if (vp.mute)                       /* (the host's: all as ever, the voice alone not into the echo) */
+        out = 0.0f;
+#endif
 #ifdef PLAT_HOST
     vp.peak = fm_maxf(vp.peak, fm_maxf(fm_fabsf(*ol), fm_fabsf(*or_)));
     vp.jump = fm_maxf(vp.jump, fm_fabsf(*ol - vp.last_l));
@@ -674,6 +693,21 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
 
 void ps_voice_play(int clip, int tail, int fx) { vreq_tail = (int8_t)tail, vreq_fx = (int8_t)fx, vreq_clip = (int8_t)clip; }
 void ps_voice_stop(void) { vreq_stop = 1; }
+/* a block, the echo's feedback fb as the knob and the effects have it: the hold's. From the last words' throw at 100
+ * (never over: no crusher); from where the intro and its build are behind and the clip over (or after four bars at
+ * the latest) back to fb over a bar */
+static float vp_hold(float fb, uint32_t n, int frozen)
+{
+    float bar = 4.0f * (float)TPB * s.tick_len;
+    if (vp.hold <= 0.0f)
+        return fb;
+    vp.held += n;
+    if ((!vp.on && !s.intro && !s.ib) || (float)vp.held > 4.0f * bar)
+        vp.release = 1;
+    if (vp.release)
+        vp.hold = fm_maxf(vp.hold - (float)n / bar, 0.0f);
+    return frozen ? fb : vp.release ? fb + (1.0f - fb) * vp.hold : 1.0f;
+}
 void ps_voice_new_set(void) { vreq_newset = 1; }
 int ps_voice_busy(void) { return vp.on; }
 void ps_voice_pick(int v) { vpick = (int8_t)(v < 0 ? 0 : v > vox.n ? vox.n : v); }
@@ -689,8 +723,12 @@ static int vp_host(int which)          /* 10 the intro's bar the latest clip beg
     if (which >= 16 && which < 24)
         return (int)(100.0f * now[which - 16] + 0.5f);
     return which == 10 ? vp.at_bar : which == 11 ? vp.left : which == 12 ? (int)vp.used
+         : which == 27 ? (int)(vp.hold * 100.0f + 0.5f) : which == 28 ? (int)((1.0f - vp.shut) * 100.0f + 0.5f)
          : vp.sum_v > 0.0 && vp.sum_a > 0.0 ? (int)(100.0f * __builtin_log10f((float)(vp.sum_v / vp.sum_a))) : 0;
 }
+#endif
+#ifdef PLAT_HOST
+void ps_host_voice_echo(int on) { vp.mute = !on; }
 #endif
 int ps_host_voice(int which)           /* (the host's: 0 on, 1 clip, 2 fx, 3 tail, 4 starts, 5 peak x100, 6 their reset,
                                         * 7 the largest step x1000; 10 on: vp_host) */
