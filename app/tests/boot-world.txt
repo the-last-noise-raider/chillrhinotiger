@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# Power-on: always the slowest world (STILL WATER, CHILL, 76), whatever world and mode were saved; the knobs, Lights
+# and THEME as saved. TEMPO's knob as saved too (there never under 75 BPM). Nothing is marked unsaved.
+wait 600
+expect world 11
+expect setworld 11
+expect mode 1
+expect scheme 1
+expect bpm 76
+expect dirty 0
+wait 1900
+expect held 0
+expect playing 0
+
+# another chill world saved, with a knob, TEMPO slowed, Lights and THEME
+turn PRESET -3              # MOSS TEMPLE
+wait 100
+expect world 8
+turn K1 5                   # MAIN: Energy
+wait 30
+expect param0 60
+tap HOME
+wait 30
+turn K1 -10                 # GROOVE: TEMPO
+wait 30
+expect param4 -10
+tap GLO
+wait 30
+listen
+turn K1 1                   # Lights: HIGH
+wait 30
+turn K2 1                   # THEME: ACID
+wait 30
+expect lights 2
+said ACID
+tap SAVE
+wait 300
+expect dirty 0
+reboot
+wait 600
+expect world 11
+expect setworld 11
+expect mode 1
+expect param0 60
+expect param4 -10           # (kept: 66, under the floor, so it plays at 75)
+expect engine4 -10
+expect bpm 75
+expect lights 2
+expect dirty 0
+wait 1900
+tap GLO
+wait 30
+listen
+turn K2 1                   # on from the saved THEME
+wait 30
+said INFRA
+turn K2 -1
+wait 30
+turn PRESET -3              # MOSS TEMPLE: the saved TEMPO all there, 100 - 10
+wait 100
+expect world 8
+expect bpm 90
+
+# a saved PSY world: CHILL all the same, the slowest; MODE to PSY as from a start (COLD SIGNAL)
+turn K4 -1
+wait 100
+expect mode 0
+expect world 2
+turn PRESET 1
+wait 100
+expect world 3
+tap HOME
+wait 30
+tap HOME
+wait 30
+expect page 1
+turn K1 5                   # TEMPO +5
+wait 30
+tap GLO
+wait 30
+tap SAVE
+wait 300
+expect dirty 0
+reboot
+wait 600
+expect world 11
+expect setworld 11
+expect mode 1
+expect scheme 1
+expect param0 60
+expect param4 5
+expect bpm 81
+expect lights 2
+expect dirty 0
+wait 1900
+tap GLO
+wait 30
+turn K4 -1
+wait 100
+expect mode 0
+expect world 2

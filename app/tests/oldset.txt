@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
 # Settings saved by older versions are taken: an A's (without LINE 2's four), a 9's, an 8's (without AUTO's two), a 7's (without MORPH too), a B's (without the riff's four), a C's (without LINE 2 SOUND's four), a D's (without LINE SEQ AUTO's four)
+# (switched on: always STILL WATER, 11, whatever world they held)
 # (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
 # play began, the logo's end)   (was: the logo, then the play)
 tap GLO
@@ -28,7 +29,7 @@ expect world 3
 oldset 8
 reboot
 wait 600
-expect world 3
+expect world 11
 expect param0 60
 expect param54 20
 expect auto_len 1
@@ -36,7 +37,7 @@ wait 3000
 oldset 7
 reboot
 wait 600
-expect world 3
+expect world 11
 expect param0 60
 expect param54 40
 expect auto_len 1
@@ -59,7 +60,7 @@ expect perform 70
 oldset 9
 reboot
 wait 600
-expect world 3
+expect world 11
 expect param0 60
 expect auto_len 2
 expect perform 50
@@ -78,7 +79,7 @@ expect perform 70
 oldset A
 reboot
 wait 600
-expect world 3
+expect world 11
 expect param0 60
 expect auto_len 2
 expect perform 70
@@ -108,7 +109,7 @@ expect param56 <70
 oldset B
 reboot
 wait 600
-expect world 3
+expect world 11
 expect param0 60
 expect auto_len 2
 expect perform 70
@@ -147,7 +148,7 @@ expect param63 >50
 oldset C
 reboot
 wait 600
-expect world 3
+expect world 11
 expect param0 60
 expect auto_len 2
 expect perform 70
@@ -181,7 +182,7 @@ expect param63 >40
 oldset D
 reboot
 wait 600
-expect world 3
+expect world 11
 expect param0 60
 expect auto_len 2
 expect perform 70

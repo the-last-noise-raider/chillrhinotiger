@@ -2,11 +2,14 @@
 # Copyright (C) 2026 Franz Hörler
 # MODE on GLOBAL's K4: PSY or CHILL. Turned: the mode's world (the last one played in it; at first COLD SIGNAL or MOSS
 # TEMPLE), TEMPO back to 0, the bass's shape to AUTO. PRESETS goes round the mode's worlds only. SAVE keeps the mode
-# and its world; the tempo's floor holds in a chill world too.
+# and its world in the settings, but switched on it is always STILL WATER (boot-world.txt); the tempo's floor holds in a
+# chill world too.
 # (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
 # play began, the logo's end)   (was: the logo (face, characters, all): silent, the play begins as it goes)
 tap GLO
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
 wait 30
+expect world 8
 turn K4 -1
 wait 30
 tap SAVE
@@ -91,8 +94,12 @@ expect dirty 0
 reboot
 wait 600
 expect mode 1
+expect world 11             # switched on: STILL WATER, whatever was saved
+expect setworld 11
+expect bpm 76
+turn PRESET -1              # AMBER ORBIT again (round, fastest)
+wait 30
 expect world 10
-expect setworld 10
 expect bpm 116
 tap PLAY                    # (paused at boot: PLAY in the logo plays at once)
 wait 30
@@ -140,8 +147,8 @@ expect world_playing 7
 tap SAVE
 wait 300
 expect dirty 0
-reboot
+reboot                      # a saved PSY: switched on in CHILL, STILL WATER all the same
 wait 600
-expect mode 0
-expect world 7
-expect setworld 7
+expect mode 1
+expect world 11
+expect setworld 11

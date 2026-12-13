@@ -113,7 +113,7 @@ static settings_t set;
                                           * still read */
 #define SET_CHILL 4u                     /* MODE (GLOBAL's K4): CHILL, the chill worlds (PS_WORLD_CHILL0 on) */
 static uint8_t last_world[2] = {2, PS_WORLD_CHILL0};   /* the world last played in each mode, PSY's and CHILL's (not
-                                                        * kept: at first COLD SIGNAL, MOSS TEMPLE) */
+                                                        * kept: at first COLD SIGNAL, and the boot's world) */
 static int mode_chill(void) { return (set.flags & SET_CHILL) != 0u; }
 static uint8_t set_dirty;                /* changed since the last save: SAVE is lit */
 #define NTHEME 5                         /* THEME's (the screen's): NEON, ACID, INFRA, ICE, MONO */
@@ -175,13 +175,25 @@ void app_overload(void)                  /* the render over 90 % of its time: li
 }
 
 /* --------------------------------------------------------------- settings --- */
+/* power-on: always the slowest world (of equals the table's first: STILL WATER) and its mode, whatever was saved; the
+ * knobs, Lights and THEME stay as they are */
+static void boot_world(void)
+{
+    int w, slow = 0;
+    for (w = 1; w < PS_NWORLD; w++)
+        if (ps_world_bpm(w) < ps_world_bpm(slow))
+            slow = w;
+    set.world = (uint8_t)slow;
+    set.flags = (uint8_t)(ps_world_is_chill(slow) ? set.flags | SET_CHILL : set.flags & ~SET_CHILL);
+}
+
 static void settings_defaults(void)
 {
     int p;
     set.magic = SET_MAGIC;
-    set.world = PS_WORLD_CHILL0;         /* MOSS TEMPLE: ChillRhinoTiger starts in CHILL (RhinoTiger's: COLD SIGNAL, PSY) */
     set.lights = 1;
-    set.flags = SET_CHILL;
+    set.flags = 0;
+    boot_world();                        /* (ChillRhinoTiger starts in CHILL; RhinoTiger's: COLD SIGNAL, PSY) */
     set.theme = 0;                       /* NEON */
     for (p = 0; p < P_NPARAMS; p++)
         set.par[p] = ps_param(p)->def;
@@ -281,8 +293,8 @@ void app_init(void)
         ok = set.par[p] >= ps_param(p)->lo && set.par[p] <= ps_param(p)->hi;
     if (!ok)
         settings_defaults();
-    else if (ps_world_is_chill(set.world) != mode_chill())   /* (a world not the mode's: the mode's first) */
-        set.world = last_world[mode_chill()];
+    boot_world();                            /* (not the saved world and mode; nothing marked unsaved) */
+    last_world[0] = 2;                       /* (PSY's at power-on COLD SIGNAL, as RAM starts: the host's "reboot" keeps it) */
     last_world[mode_chill()] = set.world;
     boot_hold = 1;                           /* (the boot's waits and the logo in silence: app_frame lets it go) */
     vox_check();                             /* (the voice bank, if one is there: checked whole) */
@@ -2399,8 +2411,9 @@ static uint8_t splashed;                 /* the device's splash showed the face 
 void app_splash(void)
 {
     if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) <= 0 || (set.flags & ~(SET_MIDI | SET_CHILL)) != 0u)
-        settings_defaults();             /* (the mode saved, or the defaults': its scheme from the first; app_init reads
-                                          * them again) */
+        settings_defaults();
+    boot_world();                        /* (the boot's mode, not the saved: its scheme from the first, THEME as saved;
+                                          * app_init reads them again) */
     light = (uint8_t)mode_chill();
     draw_logo(LOGO_FACE, 0);
     splashed = 1;

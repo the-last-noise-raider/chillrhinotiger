@@ -5,7 +5,10 @@
 # apart only a break. BUILD's K4 VOICE: AUTO, then the bank's clips by name (TONE A ..); without a bank NO VOICES,
 # not moving. MAIN names the section INTRO, the cue INTRO > (main-intro.png); SAVE lit while it is cued, as for a
 # break. (100 BPM: bar k from 2.4 (k + 1) s.)
-wait 2400
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
 tap PLAY
 listen
 wait 1000

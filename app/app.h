@@ -19,7 +19,8 @@ enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u}
 
 /* the contract: the platform calls these */
-void app_init(void);                     /* boot: the engine, then the saved settings (or defaults) */
+void app_init(void);                     /* boot: the engine, then the saved settings (or defaults);
+                                             * the world and mode: always the slowest world's */
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);   /* audio interrupt: n stereo frames, 24-bit */
 void app_panic(void);                    /* silence now (before an update rewrites the flash) */
 void app_ui_init(void);                  /* the first screen, after the splash */

@@ -2,7 +2,10 @@
 # stays 3/16, not PSY's 1/8T); the echo's tail fades over a block before the echo changes its rate. step_max: the
 # output's largest step from one frame to the next since step_reset, x10000. While it plays CHILL's effects give way
 # with its world, after a glide of two bars; under a MIDI clock (no glide) at once: the held SLOW there too, at the end
-wait 2400
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
 tap PLAY
 wait 30
 jack in

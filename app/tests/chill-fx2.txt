@@ -3,7 +3,10 @@
 # CHILL's second white key on ECHO: 3/32 instead of 1/4T (Andi: the quarter-triplet sounded odd at the slow tempos),
 # a dotted 32nd again and again (9 ticks), from the next sixteenth, falling across the beat as 3/16 does at twice its
 # speed. PSY's as it was (1/4T, 16 ticks, from the next beat)
-wait 2400
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
 tap PLAY
 wait 30
 jack in
