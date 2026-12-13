@@ -615,7 +615,10 @@ rule.
 
 - TRACK (default KICK): which part the next three knobs act on: KICK, BASS, PERC, EVENTS, ATMOS, LINE (EVT and ATM on the strips).
 - LEVEL (default 80 for the kick, bass, percussion and events; 70 for the line and the atmosphere): its level.
-- SEND (default 0 for the percussion; 50 for the events, the line and the atmosphere): how much of it goes into the echo. The kick and the bass have none: the knob is blank.
+- SEND (default 0 for the kick, the bass and the percussion; 50 for the events, the line and the atmosphere): how much of
+  it goes into the echo. The kick's and the bass's are CHILL's only: in PSY their knob is blank and nothing of them goes
+  in (what you set in CHILL is kept). What goes into the echo is thinned below 150 Hz, so of the bass it is mostly its
+  upper part that comes back, its sub far weaker; its SEND is stronger than the percussion's for that.
 - MUTE (default OFF): turn right to mute the part, left to bring it back. It is the same as the black keys on ECHO (see 7. The
   performance).
 

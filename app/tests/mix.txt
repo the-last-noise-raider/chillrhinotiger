@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
 # MIX (EDIT, page 14): K1 the track (0..5: KICK BASS PERC EVENTS ATMOS LINE, the sounds' pages' order), K2 its level,
-# K3 its send into the echo (the kick and the bass: none, not shown), K4 its mute (right on, left off; ECHO's black keys the same). The levels and the sends are MIX's
-# only: param8 KICK, 12 BASS, 16 PERC, 32 LINE, 20 EVENTS, 28 ATMOS; sends 44 PERC, 45 LINE, 23 EVENTS, 31 ATMOS. The
+# K3 its send into the echo (the kick's and the bass's: CHILL only, in PSY not shown; the end of this script), K4 its mute (right on, left off; ECHO's black keys the same). The levels and the sends are MIX's
+# only: param8 KICK, 12 BASS, 16 PERC, 32 LINE, 20 EVENTS, 28 ATMOS; sends 71 KICK, 72 BASS, 44 PERC, 45 LINE, 23 EVENTS, 31 ATMOS. The
 # echo's level (param24) is ECHO's K4. A strip a track, its meter (meterN). The keys throw events as on the other
 # pages. COLD SIGNAL, 152.
 # (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
@@ -45,7 +45,7 @@ wait 1000
 expect param8 0
 expect meter0 0
 expect meter1 >0
-# K3 on KICK: no send, nothing said
+# K3 on KICK (PSY): no send, nothing said
 said KICK
 turn K3 10
 wait 30
@@ -117,3 +117,138 @@ turn K4 -5
 wait 30
 expect param24 40
 said LEVEL
+# The kick's and the bass's sends, CHILL only (both 0 at first). What the echo's loop takes: echo_peak, its highest since
+# "echopeak reset", x100. The other four muted and no breaks (a build's riser), so that only the two can feed it
+tap PLAY
+wait 100
+expect playing 0
+tap GLO
+wait 100
+turn K4 1
+wait 300
+expect mode 1
+tap SEQ
+wait 30
+expect page 2
+turn K1 -60
+wait 30
+expect param36 0
+tap EDIT
+wait 30
+expect page 14
+turn K1 -10
+turn K1 2
+wait 30
+turn K4 1
+wait 30
+turn K1 1
+wait 30
+turn K4 1
+wait 30
+turn K1 1
+wait 30
+turn K4 1
+wait 30
+turn K1 1
+wait 30
+turn K4 1
+wait 30
+expect muted 60
+tap PLAY
+wait 100
+expect playing 1
+turn K1 -10
+wait 12000                  # (what the others sent gone round)
+echopeak reset
+wait 10000
+expect meter0 >0
+expect meter1 >0
+expect echo_peak 0          # both at 0: nothing goes in
+# K3 on BASS: its send, shown and said
+turn K1 1
+wait 30
+expect track 1
+expect param72 0
+listen
+turn K3 25
+wait 100
+expect param72 50
+said BASS SEND
+echopeak reset
+wait 10000
+expect echo_peak >0
+expect echo_peak >12
+expect echo_peak <30
+turn K3 60
+wait 100
+expect param72 100
+echopeak reset
+wait 10000
+expect echo_peak >30     # (more of it, the further the knob; at 100 clearly heard: its own gain, the
+# high-pass taking its fundamental)
+shot mix-send.png
+# post-mute: muted, nothing of it goes in
+turn K4 1
+wait 12000
+echopeak reset
+wait 10000
+expect echo_peak 0
+# the kick's, the bass still muted: its own knob, nothing of the bass's
+turn K1 -1
+wait 30
+expect track 0
+expect echo_peak 0
+listen
+turn K3 25
+wait 100
+expect param71 50
+said KICK SEND
+echopeak reset
+wait 10000
+expect echo_peak >0
+expect echo_peak <27
+turn K3 60
+wait 100
+expect param71 100
+echopeak reset
+wait 10000
+expect echo_peak >27
+turn K4 1
+wait 12000
+echopeak reset
+wait 10000
+expect echo_peak 0
+# both back on; PSY: kept, but not shown, not turned and nothing goes in
+turn K4 -1
+wait 30
+turn K1 1
+wait 30
+turn K4 -1
+wait 30
+expect muted 60
+tap PLAY
+wait 100
+tap GLO
+wait 100
+turn K4 -1
+wait 300
+expect mode 0
+tap PLAY
+wait 100
+expect playing 1
+tap EDIT
+wait 30
+expect track 1
+listen
+turn K3 -10
+wait 100
+said_none
+expect param71 100
+expect param72 100
+shot mix-send-psy.png
+wait 12000
+echopeak reset
+wait 10000
+expect meter0 >0
+expect meter1 >0
+expect echo_peak 0

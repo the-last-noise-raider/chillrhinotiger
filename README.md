@@ -25,6 +25,8 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
   shape, the kit) shows what you set, green for a small change and redder the bigger, until the music has it.
 - **SAVE held glides back.** On GLOBAL, the knobs go back to their defaults over one or two bars while it plays,
   landing on a one, instead of all at once. Paused, it turns AUTO PLAY off too, so the worlds bring their own tempos again.
+- **The kick and the bass into the echo, in CHILL.** Each has a SEND on MIX, as the other parts (at first 0; blank in
+  PSY). The echo's 150 Hz high-pass stays: of the bass it is mostly the upper part that comes back.
 - **A longer echo in CHILL.** TIME also 1/4 and 3/8; the echo is kept at half the rate there, so it holds twice as long
   and sounds a little warmer.
 - **FEEDBACK to 120, in both modes.** Over 95 the echo is held under about -6 dB instead of growing louder; over 100 it
@@ -107,7 +109,7 @@ it: back it up first.
 | SEL | KICK (Tune, Drive, Punch, Decay); again: BASS (Bite, Decay, Length, Drive) |
 | ENV | PERC (Hats, Open, Clap, Tone); again: EVENTS (Density, Runs, Pitch, Spread) |
 | LFO | LINE (Bite, Decay, Length, Drive); again: LINE SEQ (on AUTO: Riff, Swap, Density, Mutate; the sparse line and the riff have knobs of their own); again: LINE 2 (Mode, Level, Octave, Density); again: ATMOS (Colour, Air, Motion, Depth). Held on LINE, LINE SEQ or LINE 2: the phrase is drawn anew |
-| EDIT | MIX: a part's Level, Send and Mute |
+| EDIT | MIX: a part's Level, Send and Mute (the kick's and the bass's Send: CHILL only) |
 | FX | ECHO (Feedback, Tone, Time, Level); the keys play the effects |
 | GLO | GLOBAL (Lights, Theme, CPU); SAVE here keeps everything, held: the defaults |
 | PRESETS | the world, from the next bar |

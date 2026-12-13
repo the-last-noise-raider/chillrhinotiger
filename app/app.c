@@ -47,8 +47,8 @@
  *                            On any LINE page LFO acts as it is let go (tapped: the next); held, the line's
  *                            phrase drawn anew from the next bar
  *  15 MIX (EDIT)             K1 the track (the six parts, as the pages), K2 its level, K3 its send into the echo
- *                            (the kick and the bass: none, not shown), K4 its mute (right on, left off); a strip a
- *                            track, its meter, its level and its send
+ *                            (the kick's and the bass's: CHILL only, at first 0; in PSY not shown), K4 its mute
+ *                            (right on, left off); a strip a track, its meter, its level and its send
  *  16 ECHO (FX)              K1..K4 Feedback, Tone, Time, Level (the return)
  *  17 GLOBAL (GLO)           K1..K2 Lights (the buttons' glow), Theme (the screen's colours and how they move: NEON,
  *                            ACID, INFRA, ICE, MONO); K3 shows the audio's load (CPU); K4 none; SAVE here keeps
@@ -325,16 +325,22 @@ static const char *const PAGE_NAME[NPAGE] = {"MAIN", "GROOVE", "BREAK", "BUILD",
                                              "LINE", "LINE SEQ", "LINE 2", "LINE 2 SOUND", "MIX", "ECHO", "GLOBAL"};
 static const uint8_t PAGE_BTN[NPAGE] = {B_HOME, B_HOME, B_SEQ, B_SEQ, B_SEQ, B_SEL, B_SEL, B_ENV, B_ENV, B_ENV, B_LFO, B_LFO, B_LFO, B_LFO, B_EDIT,
                                         B_FX, B_GLO};
-/* MIX's tracks: the parts (PART_*), each its level, its send into the echo (-1: none, the kick's and the bass's low
- * end kept out of it) and its mute */
+/* MIX's tracks: the parts (PART_*), each its level, its send into the echo and its mute. The kick's and the bass's
+ * sends are CHILL's only (track_send; the echo's high-pass keeps their low end out of it) */
 #define NTRACK NPART
 /* (in the sounds' pages' order: the events, the atmos, then the line) */
 static const int8_t TRACK_PART[NTRACK] = {PART_KICK, PART_BASS, PART_PERC, PART_EVENTS, PART_ATMOS, PART_LINE};
 static const char *const TRACK_NAME[NTRACK] = {"KICK", "BASS", "PERC", "EVENTS", "ATMOS", "LINE"};
 static const int8_t TRACK_LEVEL[NTRACK] = {P_KICK_LEVEL, P_BASS_LEVEL, P_PERC_LEVEL, P_EV_LEVEL, P_ATMOS_LEVEL,
                                            P_LINE_LEVEL};
-static const int8_t TRACK_SEND[NTRACK] = {-1, -1, P_PERC_SEND, P_EV_ECHO, P_ATMOS_WASH, P_LINE_SEND};
+static const int8_t TRACK_SEND[NTRACK] = {P_KICK_SEND, P_BASS_SEND, P_PERC_SEND, P_EV_ECHO, P_ATMOS_WASH,
+                                          P_LINE_SEND};
 static uint8_t mix_track;                /* MIX's K1: the track K2 and K3 act on */
+static int track_send(int i)             /* track i's send now; -1: none, not shown (the kick's, the bass's in PSY) */
+{
+    int pt = TRACK_PART[i];
+    return (pt == PART_KICK || pt == PART_BASS) && !mode_chill() ? -1 : TRACK_SEND[i];
+}
 /* the performance's keys (ECHO), and the parts muted (ECHO's black keys, MIX's K4) */
 enum { ROLE_EVENT, ROLE_FX, ROLE_BLACK };
 static struct {
@@ -367,7 +373,7 @@ static int page_par(int p, int k)
     static const int8_t RIFF[4] = {P_RF_DENSITY, P_RF_MUTATE, P_RF_JUMP, P_RF_HOLD};   /* LINE SEQ on a riff */
     static const int8_t AUTO[4] = {P_LA_RIFF, P_LA_SWAP, P_LA_DENSITY, P_LA_MUTATE};  /* LINE SEQ on AUTO */
     if (p == PG_MIX)
-        return k == 1 ? TRACK_LEVEL[mix_track % NTRACK] : k == 2 ? TRACK_SEND[mix_track % NTRACK] : -1;
+        return k == 1 ? TRACK_LEVEL[mix_track % NTRACK] : k == 2 ? track_send(mix_track % NTRACK) : -1;
     if (p == PG_LINE_SEQ && ps_line_style_now() == 0)   /* (AUTO: its own, whichever plays) */
         return AUTO[k & 3];
     if (p == PG_LINE_SEQ && ps_line_riff_now())
@@ -561,7 +567,7 @@ static const char *knob_name(int page, int k)
     if (page == PG_AUTO)
         return k == 0 ? "AUTO PLAY" : k == 1 ? "MINUTES" : k == 2 ? "SEED" : "PERFORM";
     if (page == PG_MIX)
-        return k == 0 ? "TRACK" : k == 1 ? "LEVEL" : k == 2 ? (TRACK_SEND[mix_track % NTRACK] < 0 ? "" : "SEND")
+        return k == 0 ? "TRACK" : k == 1 ? "LEVEL" : k == 2 ? (track_send(mix_track % NTRACK) < 0 ? "" : "SEND")
              : "MUTE";                   /* (no send: no SEND) */
     return page_par(page, k) < 0 ? "" : ps_param(page_par(page, k))->name;
 }
@@ -757,7 +763,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         last_world[ps_world_is_chill(w)] = (uint8_t)w;
         return 1;
     }
-    if (!strcmp(cmd, "echopeak") && !strcmp(a, "reset")) {   /* the held echo's highest from here (echo_peak) */
+    if (!strcmp(cmd, "echopeak") && !strcmp(a, "reset")) {   /* the echo loop's highest from here (echo_peak) */
         ps_host_echo_peak(1);
         return 1;
     }
@@ -2118,7 +2124,7 @@ static void draw_mix(uint32_t now)
     for (i = 0; i < NTRACK; i++) {
         int pt = TRACK_PART[i];
         int32_t x = 11 + i * 38, y0 = 8, h = 96, hue = PART_HUE[pt], cap, lit_n;
-        int mu = ps_ui.muted >> pt & 1u, f = i == sel, sp = TRACK_SEND[i];
+        int mu = ps_ui.muted >> pt & 1u, f = i == sel, sp = track_send(i);
         int32_t v = f ? 255 : 150;           /* the chosen brighter */
         float m = (float)ps_ui.meter[pt] / 255.0f, db;
         ui.meter_s[i] = fm_maxf(m, ui.meter_s[i] * 0.9f);   /* (the engine's held; a little more here) */
@@ -2828,7 +2834,7 @@ int app_expect(const char *what, int *got)
         *got = ps_host_at_tick() == (int)kg.t1 && kg.t1 % (PS_TPB * 4u) == 0u;
     else if (!strcmp(what, "crush_bits") || !strcmp(what, "crush_hold"))   /* FEEDBACK over 100's crusher (0: off) */
         *got = ps_host_crush(what[6] == 'h');
-    else if (!strcmp(what, "echo_peak"))     /* the held loop's highest since "echopeak reset", x100 */
+    else if (!strcmp(what, "echo_peak"))     /* the echo loop's highest since "echopeak reset", x100 */
         *got = ps_host_echo_peak(0);
     else if (!strcmp(what, "echo_fb"))      /* (the echo's feedback as the last block had it, x100) */
         *got = ps_host_fb();
