@@ -21,6 +21,8 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
   of FLANGE, PAN instead of WASH, SPRING instead of RISER, SLOW instead of STAIRS. AUTO PLAY uses them there. With a
   white key held, the third black key throws on 5/16 instead of 1/8T. HALF halves even a groove in half time or dub:
   it stretches it over two bars.
+- **You see what is still to come.** A value that waits for the beat (a new world, MODE, SAVE's glide, the bass's
+  shape, the kit) shows what you set, green for a small change and redder the bigger, until the music has it.
 - **SAVE held glides back.** On GLOBAL, the knobs go back to their defaults over one or two bars while it plays,
   landing on a one, instead of all at once. Paused, it turns AUTO PLAY off too, so the worlds bring their own tempos again.
 - **A longer echo in CHILL.** TIME also 1/4 and 3/8; the echo is kept at half the rate there, so it holds twice as long

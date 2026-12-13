@@ -112,6 +112,7 @@ int ps_get(int p);
 int ps_bpm(void);                      /* the tempo now (the world's, moved) */
 int ps_bpm_now(void);                  /* the tempo as it is this moment: a MODE turn's glide on its way (else ps_bpm) */
 int ps_tempo_glide(void);              /* 1 while a MODE turn's tempo glides over the new world's first bar */
+int ps_bpm_with(int tempo);            /* ps_bpm with TEMPO at tempo (the screen: the tempo set, not yet the music's) */
 int ps_root(void);                     /* the root now, MIDI note of the bass */
 /* AUTO PLAY (app/auto.h): a tempo and a root of its own over the worlds' and the knobs' (0: theirs), and a world and a
  * root taken together as the next drop's bar begins, with two turns of the kit */
@@ -267,6 +268,9 @@ const char *ps_line_style_name(int v);
  * PS_KIT_GROOVE the groove */
 #define PS_KIT_GROOVE 6
 void ps_kit(int turns);
+/* set but not yet the music's, waiting for the next bar (the screen's colour for it): GROOVE's ALGORITHM, MAIN's */
+int ps_shape_pending(void);
+int ps_kit_pending(void);
 void ps_octave(int o);                 /* the keys' events an octave or two up or down (-1..2) */
 
 /* the performance (fx.c): the white keys' grid of sixteen effects, each while held (from the next sixteenth where it

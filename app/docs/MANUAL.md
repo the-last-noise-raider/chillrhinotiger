@@ -68,7 +68,7 @@ PLAY rests it. Press it again and it begins anew, sparse as before.
 
 ![The MAIN page while it plays, with the parts numbered 1 to 10: 1 the world's name, 2 the tempo, 3 the beat lamp, 4 the battery, 5 the lanes, 6 the phrase, 7 the sound thrown, 8 the left of the rule, 9 the page's name and bars, 10 the knobs](img/screen-map.svg "The parts of the screen")
 
-1. **The world's name** (see 9. Worlds). Its colours flow to the right with each beat while the music plays, and turn grey while it rests. For a moment after you do something (turn a knob, press a button), it says what happened instead.
+1. **The world's name** (see 9. Worlds). Its colours flow to the right with each beat while the music plays, and turn grey while it rests. A world you have just picked shows in one colour, green to red, until it begins (see below). For a moment after you do something (turn a knob, press a button), it says what happened instead.
 2. **The tempo**, in beats per minute.
 3. **The beat lamp.** It blinks on the beat, and is white on the first beat of a bar.
 4. **The battery.** At the far right end. It stands upright and fills from the bottom: three cells when full, then two, then one cell in red, and last an empty red case, which means it is time to charge. While the FM-1 is powered over USB, the tip of the battery lights up and it shows three cells. The emulator on the website has no battery, so none is shown there, and the tempo and the lamp sit at the right end.
@@ -78,6 +78,22 @@ PLAY rests it. Press it again and it begins anew, sparse as before.
 8. **The left of the rule.** The name of what ALGORITHM has picked (see 4. Controls). Also what needs saying: `REC: NEXT BAR` while REC waits and `REC: BAR 1/4` while it takes (see 6. The keys), the minutes gone while AUTO PLAY is on (see 5.5), and `SAVE: KEEP IT` on GLOBAL when something is not saved.
 9. **The page.** The name of the page you are on, and a row of 17 small bars, one for each page, with the shown one lit.
 10. **The knobs.** The name, the value and a thin bar for each of K1 to K4. A knob you have just turned lights up.
+
+**Set, but not heard yet.** Some changes wait for the beat. While the music plays, such a value shows what you have set
+(not what still sounds) in a colour that says how big the change is: **green** for a small one, over yellow to **red**
+for a big one, so you can see how far you have turned before you hear it. When the music has it, the colour goes back to
+normal. These colours are the same in every THEME (in CHILL darker, to read on the light screen).
+
+| What | Where it shows | Until | Its colour |
+| --- | --- | --- | --- |
+| PRESETS: a new world | the world's name and the tempo, and GROOVE's TEMPO | the next bar | by the difference in tempo: 50 BPM or more is red. The same tempo: green, on the name only |
+| MODE | the same, and MODE on GLOBAL | the new world plays (the next bar), its tempo one bar longer | red |
+| SAVE held (the knobs gliding back) | the knobs on their way (TEMPO: in the header too) | the knob has arrived | by the way it still has to go, of the knob's range (TEMPO: 50 BPM is red). A knob that starts from the middle of its range can go half of it at most: yellow |
+| GROOVE's bass shape (ALGORITHM) | the rule and the header | the next bar | green |
+| The kit (ALGORITHM on MAIN) | `NEXT BAR` in the header | the next bar | green |
+
+Stopped, nothing waits for a beat, and nothing is coloured. While the tempo is a MIDI clock's or AUTO PLAY's, a new
+world does not change it: its name is green, the tempo stays as it is.
 
 Two pages have a picture of their own instead of the lanes. On MIX it is the mixer, six strips (see 5.15). On ECHO it is the grid of sixteen effects and the six parts (see 7. The performance).
 
@@ -125,7 +141,7 @@ Only LFO does one more thing. On LINE, LINE SEQ, LINE 2 and LINE 2 SOUND, hold i
 | Number | Control | What it does |
 | --- | --- | --- |
 | 1 | MASTER | The volume. |
-| 3 | PRESETS | Picks the world (see 9. Worlds). The mode's worlds (eight in PSY, nine in CHILL, slowest to fastest: see 9.1), and it goes round at the ends. The new one begins from the next bar. |
+| 3 | PRESETS | Picks the world (see 9. Worlds). The mode's worlds (eight in PSY, nine in CHILL, slowest to fastest: see 9.1), and it goes round at the ends. The new one begins from the next bar; till then its name and tempo are coloured (see 3. The screen). |
 | 4 | ALGORITHM | Picks a type, for the page you are on (see below). |
 | 5 | OCT− · OCT+ | Move the octave of the keys' sounds, one octave at a time, from one down to two up (see 6. The keys). |
 | 7 | K1 to K4 | The four knobs of the page that is shown. Knobs with a wide range (0 to 100, and FEEDBACK) move one at a step when turned slowly, two at a step when turned faster, and four when faster still. |
@@ -641,8 +657,9 @@ The settings for the screen and the buttons, and the page to save from (see 10. 
 - MODE (default CHILL): PSY or CHILL, the eight psytrance worlds or the nine psy-chill ones (see 9.1). Turned, the music
   goes from the next bar to the world you last played in that mode (in PSY at first COLD SIGNAL), TEMPO goes back
   to 0 and the bass's shape to AUTO. While it plays, the tempo goes over across that first bar, evenly, from the old
-  world's to the new one's (the header counts it along); stopped, or following a MIDI clock, it changes at once. The
-  screen turns at once: light in CHILL, dark in PSY. Switched on again, the FM-1 is back in CHILL (see 2.).
+  world's to the new one's (the header shows the new tempo, red, till it is there); stopped, or following a MIDI clock,
+  it changes at once. The screen turns at once: light in CHILL, dark in PSY. Switched on again, the FM-1 is back in CHILL
+  (see 2.).
 
 The second core renders ATMOS a block ahead, with no delay, and EVENTS a block behind (the one-shot sounds the generator throws, and the keys' throws too), about 5.8 ms later than on one core. If the second core cannot run, it is given up and everything runs on the first.
 
@@ -970,8 +987,9 @@ again; playing, AUTO PLAY goes on and only your own turns go back. MODE, the wor
 
 While the music plays, the knobs glide back: from that moment to the first beat of the bar after next, so over one or
 two bars, landing on a one. Knobs with steps (ROOT, TUNE, FILLS, TIME, the LENGTHs, GAP, PITCH, LINE 2's MODE and
-OCTAVE) change on that beat. A knob you turn meanwhile stays where you put it. Tapping SAVE meanwhile keeps where they
-are going. Paused, they are back at once.
+OCTAVE) change on that beat. Till they are there, the knobs show where they are going, coloured (see 3. The screen; the
+thin bar under each shows where it is). A knob you turn meanwhile stays where you put it. Tapping SAVE meanwhile keeps
+where they are going. Paused, they are back at once.
 
 ---
 
