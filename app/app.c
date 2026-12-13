@@ -2865,6 +2865,12 @@ int app_expect(const char *what, int *got)
         *got = ps_host_voice(22);
     else if (!strcmp(what, "voice_oct"))           /* its octave under, x100 */
         *got = ps_host_voice(23);
+    else if (!strcmp(what, "riser"))         /* the riser's level, x100 */
+        *got = ps_host_rise(0);
+    else if (!strcmp(what, "riser_f"))       /* its band's coefficient, x1000 */
+        *got = ps_host_rise(1);
+    else if (!strcmp(what, "atm_colour"))    /* the atmos's colour as the block had it, x100 */
+        *got = ps_host_rise(2);
     else if (!strcmp(what, "intro"))         /* 1: in an intro */
         *got = ps_intro();
     else if (!strcmp(what, "atm_gain"))      /* the atmos's lift in an intro, x100 (100: none) */

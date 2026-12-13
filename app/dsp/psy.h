@@ -227,6 +227,8 @@ int ps_host_voice(int which);          /* (the host's: 0 on, 1 clip (1..), 2 fx,
                                         * heard again in the set; 9 bars of an intro, from its second, the atmos's
                                         * ride not at rest) */
 int ps_section(void);
+int ps_host_rise(int which);           /* (the host's: 0 the riser's level x100, 1 its band's coefficient x1000, 2 the
+                                        * atmos's colour x100) */
 void ps_shed(int on);                  /* lighter (the render near its time): the atmos one note, the events half their
                                         * voices, no FLANGE */
 int ps_shedding(void);
