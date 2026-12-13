@@ -3,7 +3,9 @@
 # redder the bigger: PRESETS (the header's name and BPM, till the next bar), SAVE's glide (the knobs, till they are
 # there), MODE (till its tempo has glided), GROOVE's shape and MAIN's kit (till the next bar; always green).
 # pend_*: 0 nothing waits, else 1..100 how big the change is (1 green .. 100 red); pend_knob: the page's largest
-wait 2400
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
 press PLAY
 release PLAY
 wait 6000
@@ -188,11 +190,13 @@ expect mode 0
 expect pend_knob 100
 expect pend_world 100
 expect pend_bpm 100
-wait 1700                                  # the new mode's world plays now, the tempo still on its way
-expect pend_world 0
+wait 3000                                  # two bars: the old world plays on, the tempo on its way, counted along in red
+expect pend_world 100
 expect pend_bpm 100
 expect pend_knob 100
-wait 8300
+expect head_bpm >101
+expect head_bpm <150
+wait 8000
 expect pend_knob 0
 expect pend_world 0
 expect pend_bpm 0

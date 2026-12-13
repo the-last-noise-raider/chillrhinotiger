@@ -87,7 +87,7 @@ normal. These colours are the same in every THEME (in CHILL darker, to read on t
 | What | Where it shows | Until | Its colour |
 | --- | --- | --- | --- |
 | PRESETS: a new world | the world's name and the tempo, and GROOVE's TEMPO | the next bar | by the difference in tempo: 50 BPM or more is red. The same tempo: green, on the name only |
-| MODE | the same, and MODE on GLOBAL | the new world plays (the next bar), its tempo one bar longer | red |
+| MODE | the same, and MODE on GLOBAL | the new world plays (after two bars, the tempo going over: the header counts it) | red |
 | SAVE held (the knobs gliding back) | the knobs on their way (TEMPO: in the header too) | the knob has arrived | by the way it still has to go, of the knob's range (TEMPO: 50 BPM is red). A knob that starts from the middle of its range can go half of it at most: yellow |
 | GROOVE's bass shape (ALGORITHM) | the rule and the header | the next bar | green |
 | The kit (ALGORITHM on MAIN) | `NEXT BAR` in the header | the next bar | green |
@@ -320,8 +320,8 @@ glides all the way through. The set begins at the tempo it is turned on with: GR
 tempo it plays at while it plays (a MIDI clock's, if one comes). Every later tempo moves as far with it, between 125 and
 206 BPM. In CHILL (MODE on GLOBAL, see 9.1) it plays a chill set: only the chill worlds, between 75 and 125 BPM, with
 ENERGY and DETAIL a little lower. Turning MODE while a set plays plans the set anew in that mode, from the mode's
-world. A set of 30, 60 or 90 minutes ends in a break that fades out, and then the music rests.
-ARP in that last break calls the music back: AUTO PLAY turns off and it goes on.
+world, once the two bars of the turn are over (see MODE, on GLOBAL); until then the old world plays on, AUTO PLAY off.
+A set of 30, 60 or 90 minutes ends in a break that fades out, and then the music rests. ARP in that last break calls the music back: AUTO PLAY turns off and it goes on.
 
 Each chapter has a few sounds of its own and a short motif that comes back through it. The effects and the parts move
 mostly at the ends of phrases, and while they do, the effects of the ECHO page (see 7. The performance) are shown in
@@ -655,11 +655,13 @@ The settings for the screen and the buttons, and the page to save from (see 10. 
 - THEME (default NEON): the colours of the screen and how they move. In CHILL each theme has its light colours.
 - 2 CORES (or 1 CORE): how much of its time the audio is using, as `now/peak%`: the load now, and the longest block in the last 3 seconds. It is only a reading; the knob does nothing. It is named `2 CORES` while the FM-1's second core runs and `1 CORE` when it does not. If it ends in `%!`, for example `83/96%!`, the music came close to what the FM-1 can compute, and it has gone lighter (see below).
 - MODE (default CHILL): PSY or CHILL, the eight psytrance worlds or the nine psy-chill ones (see 9.1). Turned, the music
-  goes from the next bar to the world you last played in that mode (in PSY at first COLD SIGNAL), TEMPO goes back
-  to 0 and the bass's shape to AUTO. While it plays, the tempo goes over across that first bar, evenly, from the old
-  world's to the new one's (the header shows the new tempo, red, till it is there); stopped, or following a MIDI clock,
-  it changes at once. The screen turns at once: light in CHILL, dark in PSY. Switched on again, the FM-1 is back in CHILL
-  (see 2.).
+  goes to the world you last played in that mode (in PSY at first COLD SIGNAL), and the bass's shape to AUTO.
+  While it plays, the change takes two bars from the next one: the old world plays on (its groove, its sounds and its
+  effects) while the tempo goes over, evenly, to the new world's (the header counts it along, in red till it is there),
+  and the new world begins on the bar after those two. TEMPO goes back to 0 as the two bars begin; turned during them,
+  it moves the tempo being gone to. MODE turned back during them: the tempo goes back over two bars or a little more,
+  the old world all along. Stopped, it changes at once; following a MIDI clock, from the next bar. The screen and the
+  world's name turn at once: light in CHILL, dark in PSY. Switched on again, the FM-1 is back in CHILL (see 2.).
 
 The second core renders ATMOS a block ahead, with no delay, and EVENTS a block behind (the one-shot sounds the generator throws, and the keys' throws too), about 5.8 ms later than on one core. If the second core cannot run, it is given up and everything runs on the first.
 
@@ -782,7 +784,8 @@ REPEAT's four, REVERSE, TAPE and STAIRS take turns, and the last one you press p
 as many as your fingers allow.
 
 **In CHILL, six keys play other effects**, chosen for slower music; PSY keeps the ones above. Turning MODE lets go of
-every effect held.
+every effect held. While it plays, the keys keep playing the old mode's effects until the new mode's world begins (two
+bars, see MODE on GLOBAL), though the screen names the new mode's already.
 
 | White key | Row | Effect | What it does |
 | --- | --- | --- | --- |
@@ -873,8 +876,8 @@ one after it if two bars or more are left. Each clip gets one of six treatments,
 | MELT | Lower still, the longest hall, a slow phaser. |
 
 The voice is evened out and sits about as loud as the intro's music. It follows ATMOS's LEVEL on MIX (see 5.15): turn
-that down and the voice goes down with the atmosphere. STOP, MODE, a new world and the defaults end it within 20 ms,
-and no other clip follows in that intro.
+that down and the voice goes down with the atmosphere. STOP, a new world (MODE's too, as it begins, two bars on) and
+the defaults end it within 20 ms, and no other clip follows in that intro.
 
 **Which voice.** VOICE on BUILD (K4) picks it: AUTO, or one clip by its name, which then speaks in every intro. VOICE
 is not saved: after a restart it is AUTO again. AUTO picks a clip the set has not played yet from the world's group,
@@ -938,7 +941,8 @@ and fine, and nine for psy-chill (see 9.1).
 
 Turn MODE on GLOBAL to CHILL and the FM-1 plays psy-chill: nine worlds of their own, from 76 to 116 BPM, slower and
 rounder, the bass often in half time or dub. PRESETS then goes round these nine only, slowest to fastest; turn MODE back
-to PSY for the eight above. The FM-1 always starts in CHILL, in STILL WATER (see 2. Starting up).
+to PSY for the eight above. While it plays, a turn of MODE takes two bars to get there, the tempo gliding (see MODE,
+on GLOBAL). The FM-1 always starts in CHILL, in STILL WATER (see 2. Starting up).
 
 In CHILL the screen is light: a warm white, dark text, and the parts' colours deepened so that every word reads (at least
 4.5:1 against the white, the marks at least 3:1). Each THEME has its light colours. The rare system screens (starting,

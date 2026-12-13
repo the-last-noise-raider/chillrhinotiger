@@ -1,22 +1,21 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
-# A MODE turn while it plays: the tempo goes over to the new world's across the bar that world begins with (not at
-# once). PSY COLD SIGNAL 152 -> CHILL MOSS TEMPLE 100 and back. The turn lands anywhere in a bar (up to 1.58 s to
-# its end at 152), the gliding bar takes about 1.9 s: 1.75 s after the turn it is always gliding.
-# tempo_glide: the glide is on; bpm_now: the tempo as it is now (the header shows it); tempo_glides: glides begun;
-# tempo_mid: the last one's tempo halfway (126 = halfway between 100 and 152: it goes evenly).
-# Back to PSY at 100 a bar takes 2.4 s, so the turn may wait that long: there only the glide's count and middle
-# First: PLAY from the boot (CHILL, the engine still in its first world, COLD SIGNAL): no glide, 100 from the start
-wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
-wait 2370
-expect world 8
+# A MODE turn while it plays: from the next bar the tempo glides to the new mode's world over two bars while the old
+# world goes on (its groove, kit, sound and effects); the new world begins on the bar after those, at its tempo.
+# PSY COLD SIGNAL 152 <-> CHILL MOSS TEMPLE 100, chosen by mode_world (whatever the boot's world). The turn lands
+# anywhere in a bar; the two gliding bars take 3.9 s.
+# tempo_glide: the glide is on; bpm_now: the tempo as it is now (the header shows it); world_playing: the world heard;
+# tempo_glides: glides begun; tempo_mid: the last one's tempo halfway (126: it goes evenly); tempo_bars: the bars it
+# went before the new world; tempo_jump: the tempo's largest step since last asked, x10; fx_chill: CHILL's effects
+# First: PLAY from the boot (CHILL, the engine still in its first world): no glide, the world's own tempo from the start
+wait 2400
 tap PLAY
 wait 600
-expect bpm_now 100
+expect tempo_own 1
 expect tempo_glides 0
 tap PLAY
 wait 300
+mode_world 2
 tap GLO
 wait 30
 turn K4 -1
@@ -30,41 +29,179 @@ release PLAY
 jack in
 wait 3000
 expect mode 0
+expect world_playing 2
 expect bpm_now 152
 expect tempo_glide 0
 # (PLAY begins in the world as it is: no glide from the one the engine held before)
 expect tempo_glides 0
-# into CHILL
-tap GLO
-wait 40
-turn K4 1
-wait 1750
+expect tempo_jump <100000
+# into CHILL (mode_flip: MODE turned by the script at once). Before the next bar: the old tempo still
+mode_world 8
+expect mode_flip 1
+expect bpm_now 152
 expect mode 1
+expect world 8
+expect world_playing 2
+wait 1700
 expect tempo_glide 1
+expect world_playing 2
+expect fx_chill 0
 expect bpm_now >101
 expect bpm_now <151
-wait 3000
+# a bar and more into the glide: still the old world
+wait 1600
+expect tempo_glide 1
+expect world_playing 2
+expect fx_chill 0
+expect bpm_now >101
+expect bpm_now <140
+wait 2700
 expect tempo_glide 0
+expect world_playing 8
+expect fx_chill 1
 expect bpm_now 100
 expect bpm 100
 expect tempo_glides 1
+expect tempo_bars 2
 expect tempo_mid >123
 expect tempo_mid <129
-# back to PSY
-turn K4 -1
-wait 5000
-expect mode 0
+expect tempo_jump <20
+# back to PSY (a bar at 100 takes 2.4 s)
+expect mode_flip 1
+expect bpm_now 100
+expect world_playing 8
+wait 2600
+expect tempo_glide 1
+expect world_playing 8
+expect fx_chill 1
+expect bpm_now >101
+expect bpm_now <151
+wait 4400
 expect tempo_glide 0
+expect world_playing 2
+expect fx_chill 0
 expect bpm_now 152
 expect tempo_glides 2
+expect tempo_bars 2
 expect tempo_mid >123
 expect tempo_mid <129
-# resting: a MODE turn takes the new tempo at once
+expect tempo_jump <20
+# turned back before the bar: nothing happens
+expect mode_flip 1
+expect mode_flip 1
+expect mode 0
+expect bpm_now 152
+wait 2000
+expect world_playing 2
+expect tempo_glides 2
+# turned back during the glide: the tempo glides back from where it is, the old world all along
+expect mode_flip 1
+wait 2800
+expect tempo_glide 1
+expect bpm_now <135
+expect mode_flip 1
+expect mode 0
+expect world 2
+wait 100
+expect tempo_glide 1
+expect world_playing 2
+expect bpm_now >105
+expect bpm_now <145
+wait 7000
+expect tempo_glide 0
+expect world_playing 2
+expect fx_chill 0
+expect bpm_now 152
+expect tempo_glides 4
+expect tempo_jump <20
+# (the glides so far: the kick's length never changed while it sounded; a TEMPO knob or a clock may, as before)
+expect kick_jumps 0
+# TEMPO: the old world's till the glide begins, 0 then; turned during the glide, it stays
+expect page 0
+tap HOME
+wait 30
+expect page 1
+turn K1 -10
+wait 30
+expect param4 -10
+expect mode_flip 1
+expect param4 -10
+wait 1700
+expect tempo_glide 1
+expect param4 0
+turn K1 5
+wait 6000
+expect world_playing 8
+expect param4 5
+expect bpm 105
+expect bpm_now 105
+expect tempo_jump <20
+# stopped during the glide: the new mode's tempo at once, its world as PLAY begins again, no glide
+expect mode_flip 1
+wait 2700
+expect tempo_glide 1
 press PLAY
 release PLAY
 wait 300
-turn K4 1
-wait 300
+expect playing 0
 expect tempo_glide 0
-expect bpm_now 100
-expect tempo_glides 2
+expect bpm_now 152
+expect fx_chill 0
+press PLAY
+release PLAY
+wait 300
+expect world_playing 2
+expect bpm_now 152
+expect tempo_glides 6
+# turned, back and turned again within one glide, then another world of the mode picked: never a step in the tempo
+mode_world 8
+expect tempo_jump <100000
+expect mode_flip 1
+wait 2500
+expect mode_flip 1
+wait 1000
+expect mode_flip 1
+wait 500
+expect tempo_glide 1
+expect world_playing 2
+turn PRESET 1               # (SLOW TIDE, 108)
+wait 9000
+expect tempo_glide 0
+expect world_playing 9
+expect bpm_now 108
+expect fx_chill 1
+expect tempo_jump <20
+expect mode_flip 1
+wait 7000
+expect world_playing 2
+# AUTO PLAY: off at the turn, on again as the new world begins (not before)
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+expect page 4
+turn K1 1
+wait 300
+expect autoplay 1
+expect mode_flip 1
+expect autoplay 0
+wait 3300
+expect tempo_glide 1
+expect autoplay 0
+wait 2700
+expect world_playing >7
+expect autoplay 1
+# a MIDI clock: its tempo, the new world at the next bar, no glide
+expect mode_flip 1
+wait 7000
+clock 96 25
+expect mode_flip 1
+wait 30
+expect tempo_glide 0
+clock 144 25
+expect tempo_glide 0
+expect world_playing >7
+expect fx_chill 1
+expect tempo_glides 12

@@ -30,7 +30,8 @@ void ps_init(void);
 void ps_world(int w);                  /* from the next bar */
 void ps_play(int on);
 void ps_play_now(int on);              /* playing or resting at once: only while it does not render (the boot) */
-void ps_chill(int on);                 /* CHILL (MODE): its effects, its echo (at half the rate: 1/4, 3/8) */
+void ps_chill(int on);                 /* CHILL (MODE): its effects, its echo (at half the rate: 1/4, 3/8); while it plays
+                                        * they wait for a world of that mode (after the glide) */
 void ps_restart(void);                 /* from the top now (a MIDI start while playing) */
 void ps_ext_bpm(float bpm);            /* a MIDI clock's tempo over the world's (0: none) */
 int ps_playing(void);
@@ -110,8 +111,8 @@ void ps_set_at_bar(int p, int v, uint32_t bar);   /* from that bar's first tick 
                                                    * same parameter meanwhile: that one instead) */
 int ps_get(int p);
 int ps_bpm(void);                      /* the tempo now (the world's, moved) */
-int ps_bpm_now(void);                  /* the tempo as it is this moment: a MODE turn's glide on its way (else ps_bpm) */
-int ps_tempo_glide(void);              /* 1 while a MODE turn's tempo glides over the new world's first bar */
+int ps_bpm_now(void);                  /* the tempo as it is this moment: a MODE turn's, waiting or gliding (else ps_bpm) */
+int ps_tempo_glide(void);              /* 1 while a MODE turn's tempo glides, the old world heard on */
 int ps_bpm_with(int tempo);            /* ps_bpm with TEMPO at tempo (the screen: the tempo set, not yet the music's) */
 int ps_root(void);                     /* the root now, MIDI note of the bass */
 /* AUTO PLAY (app/auto.h): a tempo and a root of its own over the worlds' and the knobs' (0: theirs), and a world and a
@@ -294,7 +295,8 @@ int ps_host_fb(void);                   /* (so too) the echo's feedback as the l
 int ps_host_crush(int which);           /* (so too) FEEDBACK over 100's crusher: its bits (0), samples held (1); 0: off */
 int ps_host_echo_peak(int reset);       /* (so too) the held loop's highest since the last reset, x100 */
 int ps_host_at_tick(void);              /* (so too) the tick ps_set_at_bar's values came in on (-1: none yet) */
-int ps_host_mtg(int which);             /* (so too) MODE turns' tempo glides begun (0), the last one's tempo halfway (1) */
+int ps_host_mtg(int which);             /* (so too) MODE turns' tempo glides begun (0), the last one's tempo halfway (1), its
+                                        * bars before the new world (2), the tempo's largest step since last asked, x10 (3) */
 #endif
 int ps_fx_slice(void);                  /* (so too) the repeat playing, its slice in ticks (0: none) */
 enum { PART_KICK, PART_BASS, PART_PERC, PART_LINE, PART_EVENTS, PART_ATMOS, NPART };
