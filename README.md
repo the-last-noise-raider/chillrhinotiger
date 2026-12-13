@@ -11,8 +11,8 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
 
 - **A chill mode.** GLOBAL's MODE turns between PSY and CHILL. CHILL has nine psy-chill worlds of its own (MOSS TEMPLE,
   SLOW TIDE, AMBER ORBIT, STILL WATER, FERN CAVE, NIGHT BLOOM, SLOW COMET, CLAY DRUMS, DUST LANTERN), down to 75 BPM, the
-  bass in half time or dub. AUTO PLAY plays them too, between 75 and 125 BPM. A turn of MODE while it plays takes the
-  tempo over across one bar.
+  bass in half time or dub. AUTO PLAY plays them too, between 75 and 125 BPM. A turn of MODE while it plays takes two
+  bars: the old world plays on while the tempo glides to the new world's, then the new world begins.
 - **TEMPO's ring** shows only the range a world can reach (from the slowest it may go to 20 above its own).
 - **It starts in CHILL, paused.** After the logo it waits for PLAY (or MIDI start). A mode saved before is kept.
 - **A light screen in CHILL**, each colour chosen again to read well on it. PSY keeps RhinoTiger's dark one.
