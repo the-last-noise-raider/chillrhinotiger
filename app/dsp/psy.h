@@ -179,10 +179,17 @@ enum { PS_CUE_BREAK = 1, PS_CUE_DROP, PS_CUE_BUILD, PS_CUE_INTRO };
  * HALF (the groove in half time: the kick on 1 and 3, the clap on 3), ACID (the kick out, the bass alone on every
  * sixteenth, an octave up every third, its bite opening and screaming, the hats on the offbeats), STAIRS (the groove
  * on, the bass, the line, the atmos a minor third higher each quarter of it), GATE (the groove on, all of it cut:
- * quarters, eighths, sixteenths, 32nds, the first half of each heard). Each its riser. Taken as the build begins. */
+ * quarters, eighths, sixteenths, 32nds, the first half of each heard). Each its riser. Taken as the build begins.
+ * CHILL only: DUB (the groove on, claps thrown into the echo, more of them as it goes, its repeats piling up, the
+ * spring splashing; the drop lands in the tail), STRIP (a dub desk: drums, the bass, the line and the kick out by
+ * turns, all back at the drop). CHILL has ROLL, FILTER, SINK, HALF, STAIRS, DUB and STRIP alone, PSY all but those two
+ * (ps_build_ok). */
 enum { PS_BUILD_AUTO, PS_BUILD_ROLL, PS_BUILD_KICK, PS_BUILD_FILTER, PS_BUILD_TRIP, PS_BUILD_STUTTER, PS_BUILD_POLY,
-       PS_BUILD_SINK, PS_BUILD_FAKE, PS_BUILD_HALF, PS_BUILD_ACID, PS_BUILD_STAIRS, PS_BUILD_GATE, PS_NBUILD };
+       PS_BUILD_SINK, PS_BUILD_FAKE, PS_BUILD_HALF, PS_BUILD_ACID, PS_BUILD_STAIRS, PS_BUILD_GATE,
+       PS_BUILD_DUB, PS_BUILD_STRIP, PS_NBUILD };
 void ps_build_kind(int k);
+int ps_build_ok(int k, int chill);     /* the mode has that kind (AUTO: both) */
+int ps_end_ok(int k, int chill);       /* ... that ending: CHILL no RUSH, no VOID */
 /* a build's ending (K2 on the BUILD page; AUTO: each build one of them, not the last one again), its
  * last bar (FAKE: before its false drop): BREATH (its last beat silent), RUSH (none: the roll twice as fast through its
  * last beat), VOID (its last bar silent but the riser, its last beat all silent; a 2-bar build: its last two beats),
@@ -192,7 +199,7 @@ void ps_build_kind(int k);
 enum { PS_END_AUTO, PS_END_BREATH, PS_END_RUSH, PS_END_VOID, PS_END_TAPE, PS_END_REVERSE, PS_END_ECHO, PS_END_PICKUP,
        PS_NEND };
 void ps_build_end(int k);
-int ps_build_end_now(void);            /* the one chosen (AUTO or another) */
+int ps_build_end_now(void);            /* the one chosen (AUTO or another; one the mode chosen has not: AUTO) */
 const char *ps_end_name(int k);
 /* the bass's shape (ALGORITHM on GROOVE): AUTO (the world's: K-B-B-B, now and then a gallop, an offbeat, a bar of
  * triplets; a chill world's HALF and DUB too), or one held: K-B-B-B, GALLOP, OFFBEAT, HALF (half time: the kick on 1 and
@@ -209,7 +216,8 @@ enum { PS_ECHO_PING, PS_ECHO_STRAIGHT, PS_ECHO_TAPE, PS_ECHO_SMEAR, PS_NECHO };
 void ps_echo_kind(int k);
 int ps_echo_kind_now(void);
 const char *ps_echo_kind_name(int k);
-int ps_build_kind_now(void);           /* the one chosen (AUTO or another) */
+int ps_build_kind_now(void);           /* the one chosen (AUTO or another; one the mode chosen has not: AUTO, the
+                                        * choice kept for its own) */
 const char *ps_build_name(int k);
 void ps_cue(int how);
 void ps_intro_len(int bars);           /* the next intro's bars (AUTO: 8 or 16; by hand 8): once, then 8 again */
@@ -297,6 +305,11 @@ int ps_spring_env(void);                /* (so too) SPRING's level, x1000 */
 #ifdef PLAT_HOST
 int ps_host_step(int reset);            /* (so too) the output's largest step from frame to frame since the reset, x10000 */
 int ps_host_vrate(void);                /* (so too) the buffer's effect playing: its rate as its last block ended, x100 */
+int ps_host_build(int which);          /* (so too) the builds since the last reset (which 0): how many (1), DUB (2),
+                                        * STRIP (3), of a heavy kind (4), ending in RUSH or VOID (5), DUB, STRIP, FILTER or
+                                        * HALF (6), events begun in them (7), claps thrown into the echo (8), splashes (9);
+                                        * now: STRIP's parts out (10), the riser's level x1000 (11), its band, Hz (12), the
+                                        * last crash's level x100 (13), the echo's time moved since the reset, frames (14) */
 int ps_host_fb(void);                   /* (so too) the echo's feedback as the last block had it, x100 */
 int ps_host_crush(int which);           /* (so too) FEEDBACK over 100's crusher: its bits (0), samples held (1); 0: off */
 int ps_host_echo_peak(int reset);       /* (so too) the echo's loop, its highest since the last reset, x100 */

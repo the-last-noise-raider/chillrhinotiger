@@ -249,6 +249,13 @@ Sections).
 
 What kind of build comes, and how it ends; and the intros' voice. Every build has its riser.
 
+PSY and CHILL have builds of their own. TYPE and ENDING offer only what the mode has, and AUTO (AUTO PLAY's builds
+too) chooses from those. CHILL's builds are relaxed and dubby: ROLL, FILTER, SINK, HALF, STAIRS, DUB and STRIP,
+most often DUB, STRIP, FILTER or HALF, with no RUSH and no VOID ending. Its riser is quieter and rises less far, the
+drop's crash is softer, and the events play on through the build (in PSY they rest). A kind or ending you hold that
+the other mode has not reads AUTO there, and is back when you return. If MODE changes the world in the middle of a
+build whose kind the new mode has not, the build goes on as FILTER (a RUSH or VOID ending as BREATH).
+
 - TYPE (default AUTO): the kind of build. AUTO chooses one of the others each time, leaning on the world's habits and never the same
   one twice running.
 - ENDING (default AUTO): what happens in the build's last bar (in FAKE, the bar before its short drop). AUTO chooses one of the others
@@ -275,6 +282,8 @@ chose.
 | ACID | The kick drops out and the bass plays alone on every sixteenth, an octave up on every third, its bite opening wider and wider until it screams. The hats tick on the offbeats. |
 | STAIRS | The groove goes on, and the bass, the line and the atmosphere climb a minor third at each quarter of the build. |
 | GATE | The groove goes on, chopped: quarters, then eighths, sixteenths and 32nds, only the first half of each heard. |
+| DUB | CHILL only. The groove goes on and claps are thrown into the echo: on each bar's last beat, from halfway on the second too, four in the last bar. The repeats pile up, the spring splashes, and the drop lands in the echo's tail. The echo's time stays as it is. |
+| STRIP | CHILL only. A dub desk takes parts out by turns, a quarter of the build each: the drums; then the bass; then the line and the kick; then everything but the line. The events and the atmosphere stay, and at the drop everything is back. |
 
 | ENDING | How it plays |
 | --- | --- |

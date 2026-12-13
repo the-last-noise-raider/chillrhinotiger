@@ -53,7 +53,8 @@ typedef struct {
     uint8_t half, dub;                 /* % of phrases in HALF, in DUB (the chill worlds'); the most of these two (over
                                         * the roll's share) is a drop's first phrase too */
     uint8_t bk[PS_NBUILD - 1];         /* the builds' leaning (AUTO): ROLL, KICK, FILTER, TRIPLET, STUTTER, POLY, SINK,
-                                        * FAKE, HALF, ACID, STAIRS, GATE, out of their sum */
+                                        * FAKE, HALF, ACID, STAIRS, GATE, DUB, STRIP, out of their sum (PSY's
+                                        * worlds: no DUB, no STRIP; CHILL's: none of the heavy ones) */
     uint8_t turn;                      /* % of phrases whose end the bass turns (leaves the root for a few notes) */
     uint8_t tk[NTURN];                 /* the turns' leaning: STEP, FALL, CLIMB, FIFTH, JUMP (TURN), out of their sum */
     uint8_t skip, jump;                /* % of notes resting (a stutter), jumping (an octave or a fifth up) */
@@ -159,7 +160,7 @@ static const world_t W[PS_NWORLD] = {
      .line_ratio = 3.0f, .line_index = 2.2f, .line_ms = 12, .line_gate = 0.4f},
     /* (chill: MODE CHILL, PS_WORLD_CHILL0..) psybient: slow and deep, a soft round bass mostly in DUB, the atmos up
      * front, few sounds thrown; long breaks */
-    {.name = "MOSS TEMPLE", .vg = 1, .bpm = 100, .root = 28, .half = 25, .dub = 60, .bk = {5, 0, 30, 0, 5, 0, 20, 0, 20, 0, 10, 10},
+    {.name = "MOSS TEMPLE", .vg = 1, .bpm = 100, .root = 28, .half = 25, .dub = 60, .bk = {5, 0, 20, 0, 0, 0, 5, 0, 15, 0, 5, 0, 30, 25},
      .turn = 25, .tk = {40, 30, 10, 10, 10},
      .ratio = 0.5f, .index = 1.4f, .index_ms = 30, .floor = 0.15f, .gate = 0.85f, .drive = 1.0f, .kick_len = 1.0f, .kick_bright = 0.4f,
      .hat_ms = 20, .open_ms = 80, .hat_hp = 0.62f, .clap_hz = 800,
@@ -167,7 +168,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.2f, .line_dens = 0.2f, .line_oct = 24, .line_range = 7, .line_chrom = 10, .line_slide = 50,
      .line_ratio = 1.0f, .line_index = 1.2f, .line_ms = 150, .line_gate = 0.9f, .line_wah = 0.2f},
     /* psydub: the bass mostly in HALF, a little stutter, a line swinging like a wah */
-    {.name = "SLOW TIDE", .vg = 3, .bpm = 108, .root = 29, .half = 60, .dub = 25, .bk = {5, 0, 25, 0, 10, 5, 15, 0, 25, 0, 5, 10}, .skip = 5,
+    {.name = "SLOW TIDE", .vg = 3, .bpm = 108, .root = 29, .half = 60, .dub = 25, .bk = {5, 0, 20, 0, 0, 0, 5, 0, 20, 0, 5, 0, 25, 25}, .skip = 5,
      .turn = 30, .tk = {35, 35, 15, 10, 5},
      .ratio = 1.0f, .index = 2.0f, .index_ms = 28, .floor = 0.25f, .gate = 0.9f, .drive = 1.3f, .kick_len = 1.0f, .kick_bright = 0.6f,
      .hat_ms = 16, .open_ms = 70, .hat_hp = 0.66f, .clap_hz = 900,
@@ -175,7 +176,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.4f, .line_dens = 0.25f, .line_oct = 12, .line_range = 6, .line_chrom = 30, .line_slide = 40,
      .line_ratio = 1.0f, .line_index = 2.5f, .line_ms = 120, .line_gate = 0.8f, .line_wah = 0.6f},
     /* melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter line playing more */
-    {.name = "AMBER ORBIT", .vg = 3, .bpm = 116, .root = 30, .half = 25, .dub = 20, .bk = {10, 5, 25, 0, 10, 5, 10, 5, 10, 0, 15, 5},
+    {.name = "AMBER ORBIT", .vg = 3, .bpm = 116, .root = 30, .half = 25, .dub = 20, .bk = {5, 0, 20, 0, 0, 0, 5, 0, 10, 0, 10, 0, 25, 25},
      .turn = 40, .tk = {30, 30, 20, 10, 10},
      .ratio = 1.0f, .index = 2.4f, .index_ms = 18, .floor = 0.25f, .gate = 0.78f, .drive = 1.2f, .kick_len = 1.0f, .kick_bright = 0.8f,
      .hat_ms = 14, .open_ms = 60, .hat_hp = 0.70f, .clap_hz = 1000,
@@ -183,7 +184,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.6f, .line_dens = 0.35f, .line_oct = 24, .line_range = 9, .line_chrom = 10, .line_slide = 25,
      .line_ratio = 2.0f, .line_index = 2.0f, .line_ms = 60, .line_gate = 0.7f, .line_wah = 0.3f},
     /* the calmest: the kick as ever, a soft bass, the atmos all the way up, hardly a line, few sounds thrown */
-    {.name = "STILL WATER", .vg = 0, .bpm = 76, .root = 26, .half = 30, .dub = 20, .bk = {5, 0, 35, 0, 0, 0, 25, 0, 20, 0, 5, 10},
+    {.name = "STILL WATER", .vg = 0, .bpm = 76, .root = 26, .half = 30, .dub = 20, .bk = {5, 0, 20, 0, 0, 0, 10, 0, 15, 0, 5, 0, 30, 20},
      .turn = 15, .tk = {50, 30, 10, 10, 0},
      .ratio = 0.5f, .index = 1.0f, .index_ms = 35, .floor = 0.1f, .gate = 0.85f, .drive = 0.9f, .kick_len = 1.0f, .kick_bright = 0.3f,
      .hat_ms = 18, .open_ms = 90, .hat_hp = 0.64f, .clap_hz = 750,
@@ -191,7 +192,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.1f, .line_dens = 0.15f, .line_oct = 24, .line_range = 5, .line_chrom = 0, .line_slide = 60,
      .line_ratio = 1.0f, .line_index = 0.8f, .line_ms = 200, .line_gate = 0.95f, .line_wah = 0.1f},
     /* deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a rare low line */
-    {.name = "FERN CAVE", .vg = 0, .bpm = 78, .root = 27, .half = 20, .dub = 55, .bk = {5, 0, 30, 0, 10, 0, 25, 0, 15, 0, 5, 10}, .skip = 5,
+    {.name = "FERN CAVE", .vg = 0, .bpm = 78, .root = 27, .half = 20, .dub = 55, .bk = {5, 0, 20, 0, 0, 0, 10, 0, 15, 0, 5, 0, 30, 20}, .skip = 5,
      .turn = 25, .tk = {35, 40, 5, 15, 5},
      .ratio = 0.5f, .index = 1.6f, .index_ms = 40, .floor = 0.2f, .gate = 0.9f, .drive = 1.2f, .kick_len = 1.0f, .kick_bright = 0.35f,
      .hat_ms = 22, .open_ms = 90, .hat_hp = 0.58f, .clap_hz = 700,
@@ -199,7 +200,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.2f, .line_dens = 0.2f, .line_oct = 12, .line_range = 5, .line_chrom = 20, .line_slide = 50,
      .line_ratio = 1.0f, .line_index = 2.0f, .line_ms = 140, .line_gate = 0.85f, .line_wah = 0.5f},
     /* dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low (the dark chord: Dark's) */
-    {.name = "NIGHT BLOOM", .vg = 0, .bpm = 82, .root = 28, .half = 50, .dub = 20, .bk = {5, 0, 25, 0, 5, 5, 30, 0, 20, 0, 5, 5},
+    {.name = "NIGHT BLOOM", .vg = 0, .bpm = 82, .root = 28, .half = 50, .dub = 20, .bk = {5, 0, 15, 0, 0, 0, 10, 0, 20, 0, 5, 0, 30, 20},
      .turn = 30, .tk = {30, 45, 10, 5, 10},
      .ratio = 0.5f, .index = 1.8f, .index_ms = 32, .floor = 0.2f, .gate = 0.85f, .drive = 1.1f, .kick_len = 1.0f, .kick_bright = 0.45f,
      .hat_ms = 16, .open_ms = 75, .hat_hp = 0.62f, .clap_hz = 850,
@@ -207,7 +208,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.4f, .line_dens = 0.25f, .line_oct = 12, .line_range = 6, .line_chrom = 45, .line_slide = 40,
      .line_ratio = 1.5f, .line_index = 1.8f, .line_ms = 110, .line_gate = 0.8f, .line_wah = 0.3f},
     /* space chill: a bright high line floating with a wah, the atmos up, more of the high sounds thrown */
-    {.name = "SLOW COMET", .vg = 1, .bpm = 86, .root = 30, .half = 25, .dub = 25, .bk = {5, 0, 25, 0, 10, 5, 15, 5, 15, 0, 15, 5},
+    {.name = "SLOW COMET", .vg = 1, .bpm = 86, .root = 30, .half = 25, .dub = 25, .bk = {5, 0, 20, 0, 0, 0, 10, 0, 15, 0, 10, 0, 25, 20},
      .turn = 30, .tk = {30, 25, 25, 15, 5},
      .ratio = 1.0f, .index = 1.6f, .index_ms = 25, .floor = 0.2f, .gate = 0.8f, .drive = 1.0f, .kick_len = 1.0f, .kick_bright = 0.5f,
      .hat_ms = 14, .open_ms = 70, .hat_hp = 0.70f, .clap_hz = 1000,
@@ -215,7 +216,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.6f, .line_dens = 0.25f, .line_oct = 36, .line_range = 9, .line_chrom = 5, .line_slide = 50,
      .line_ratio = 2.0f, .line_index = 1.4f, .line_ms = 180, .line_gate = 0.9f, .line_wah = 0.6f},
     /* organic: a woody clap, long hats like shakers, the ride, gurgling sounds thrown, a sparse bass, a plucked line */
-    {.name = "CLAY DRUMS", .vg = 2, .bpm = 90, .root = 31, .half = 30, .dub = 15, .bk = {10, 5, 25, 0, 15, 5, 10, 5, 10, 0, 10, 5}, .skip = 15,
+    {.name = "CLAY DRUMS", .vg = 2, .bpm = 90, .root = 31, .half = 30, .dub = 15, .bk = {10, 0, 20, 0, 0, 0, 5, 0, 15, 0, 5, 0, 20, 30}, .skip = 15,
      .turn = 30, .tk = {35, 30, 15, 15, 5},
      .ratio = 1.0f, .index = 1.8f, .index_ms = 22, .floor = 0.2f, .gate = 0.7f, .drive = 1.1f, .kick_len = 1.0f, .kick_bright = 0.6f,
      .hat_ms = 30, .open_ms = 60, .hat_hp = 0.60f, .clap_hz = 650, .ride = 1,
@@ -223,7 +224,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.35f, .line_dens = 0.25f, .line_oct = 24, .line_range = 7, .line_chrom = 10, .line_slide = 20,
      .line_ratio = 3.0f, .line_index = 1.5f, .line_ms = 30, .line_gate = 0.5f, .line_wah = 0.1f},
     /* downtempo with drive: the roll most of the time, a warm gliding line */
-    {.name = "DUST LANTERN", .vg = 2, .bpm = 94, .root = 29, .half = 30, .dub = 10, .bk = {10, 5, 25, 0, 10, 5, 10, 5, 15, 0, 10, 5},
+    {.name = "DUST LANTERN", .vg = 2, .bpm = 94, .root = 29, .half = 30, .dub = 10, .bk = {10, 0, 20, 0, 0, 0, 5, 0, 15, 0, 5, 0, 20, 30},
      .turn = 40, .tk = {30, 30, 20, 10, 10},
      .ratio = 1.0f, .index = 2.2f, .index_ms = 20, .floor = 0.25f, .gate = 0.8f, .drive = 1.25f, .kick_len = 1.0f, .kick_bright = 0.7f,
      .hat_ms = 15, .open_ms = 65, .hat_hp = 0.68f, .clap_hz = 950,
@@ -401,6 +402,10 @@ static struct {
     uint32_t builds;                   /* builds so far (their lengths' dice) */
     uint32_t sec_bar, sec_len;         /* bars into the section; a break's length (0: until cued), a build's */
     uint8_t bk;                        /* the build's kind (PS_BUILD_ROLL ..), taken as it begins */
+    uint8_t strip;                     /* a STRIP build's parts out now (1 << PART_*): the desk's own mask */
+    uint8_t throw_n, splash_n;         /* a DUB build's: ticks left of a clap thrown into the echo, of a splash */
+    float tail;                        /* a DUB build's: the echo's feedback at least this; after it, falling */
+    float c_out;                       /* the clap alone, this frame (what DUB throws) */
     uint8_t be;                        /* its ending (PS_END_BREATH ..), taken so too */
     int8_t lift;                       /* STAIRS: semitones the bass, the line, the atmos and the events go up (0 none) */
     float hp_hz, hp_b[2], hp_u[2][2];  /* FILTER's high-pass: its cutoff (glides; 0 none), the bass's, the upper's */
@@ -883,6 +888,12 @@ static void kit_step(void)
                                              : s.kit_pat == 4u ? PS_SHAPE_HALF : s.kit_pat == 5u ? PS_SHAPE_DUB
                                                                 : PS_SHAPE_ROLL) : PS_SHAPE_AUTO);
 }
+#ifdef PLAT_HOST
+static struct {                        /* the host's counts of the builds (psy.h ps_host_build) */
+    uint32_t n, dub, strip, heavy, loud, fav, events, throws, splashes;
+    float echo_d, crash;
+} hb;
+#endif
 static volatile int build_want;        /* PS_BUILD_* (AUTO: the world leans) */
 static volatile int end_want;          /* PS_END_* (AUTO: any but the last) */
 static volatile int echo_kind;         /* PS_ECHO_* */
@@ -913,10 +924,43 @@ const char *ps_echo_kind_name(int k)
     static const char *const N[PS_NECHO] = {"PING-PONG", "STRAIGHT", "TAPE", "SMEAR"};
     return N[(unsigned)k % PS_NECHO];
 }
+#define BK(x) (1u << PS_BUILD_##x)
+static const uint32_t BUILD_HAS[2] = {   /* PSY's, CHILL's (relaxed and dubby: nothing heavy) */
+    BK(DUB) - 1u,
+    BK(AUTO) | BK(ROLL) | BK(FILTER) | BK(SINK) | BK(HALF) | BK(STAIRS) | BK(DUB) | BK(STRIP)};
+int ps_build_ok(int k, int chill) { return (int)(BUILD_HAS[chill != 0] >> k & 1u); }
+int ps_end_ok(int k, int chill) { return !chill || (k != PS_END_RUSH && k != PS_END_VOID); }
+static int chill_heard(void) { return ps_world_is_chill(world); }   /* the world playing a chill one (a MODE turn's
+                                        * glide: still the old one's rules and sounds) */
 void ps_build_kind(int k) { build_want = k >= 0 && k < PS_NBUILD ? k : PS_BUILD_AUTO; }
-int ps_build_kind_now(void) { return build_want; }
+int ps_build_kind_now(void) { return ps_build_ok(build_want, want_chill) ? build_want : PS_BUILD_AUTO; }
+#ifdef PLAT_HOST
+int ps_host_build(int which)
+{
+    switch (which) {
+    case 0:
+        hb.n = hb.dub = hb.strip = hb.heavy = hb.loud = hb.fav = hb.events = hb.throws = hb.splashes = 0;
+        hb.echo_d = s.echo_d;
+        return 0;
+    case 1: return (int)hb.n;
+    case 2: return (int)hb.dub;
+    case 3: return (int)hb.strip;
+    case 4: return (int)hb.heavy;
+    case 5: return (int)hb.loud;
+    case 6: return (int)hb.fav;
+    case 7: return (int)hb.events;
+    case 8: return (int)hb.throws;
+    case 9: return (int)hb.splashes;
+    case 10: return s.strip;
+    case 11: return (int)(s.z_g * 1000.0f);
+    case 12: return (int)(cf.z_f * PS_SR / 6.2831853f);
+    case 13: return (int)(hb.crash * 100.0f + 0.5f);
+    default: return (int)fm_fabsf(s.echo_d - hb.echo_d);
+    }
+}
+#endif
 void ps_build_end(int k) { end_want = k >= 0 && k < PS_NEND ? k : PS_END_AUTO; }
-int ps_build_end_now(void) { return end_want; }
+int ps_build_end_now(void) { return ps_end_ok(end_want, want_chill) ? end_want : PS_END_AUTO; }
 const char *ps_end_name(int k)
 {
     static const char *const N[PS_NEND] = {"AUTO", "BREATH", "RUSH", "VOID", "TAPE", "REVERSE", "ECHO", "PICKUP"};
@@ -925,7 +969,7 @@ const char *ps_end_name(int k)
 const char *ps_build_name(int k)
 {
     static const char *const N[PS_NBUILD] = {"AUTO", "ROLL", "KICK", "FILTER", "TRIPLET", "STUTTER", "POLY", "SINK",
-                                             "FAKE", "HALF", "ACID", "STAIRS", "GATE"};
+                                             "FAKE", "HALF", "ACID", "STAIRS", "GATE", "DUB", "STRIP"};
     return N[(unsigned)k % PS_NBUILD];
 }
 void ps_octave(int o) { key_oct = o < -1 ? -1 : o > 2 ? 2 : o; }
@@ -1065,6 +1109,7 @@ void ps_key(int k, int down, int value)
 static int fill_now(uint32_t bar, uint32_t beat);
 static int filter_in(int part, uint32_t beat);
 static uint32_t build_len(void);
+static uint8_t strip_mask(uint32_t beat);
 static uint32_t roll_every(uint32_t pb);
 static int build_fake(void);
 static int build_grooves(void);
@@ -1244,7 +1289,7 @@ int ps_lane(int lane, uint8_t out[24])
             }
         break;
     case LANE_EVENTS:
-        if ((bar >= 4u || s.drops) && s.sec != SEC_BUILD)
+        if ((bar >= 4u || s.drops) && (s.sec != SEC_BUILD || chill_heard()))
             for (i = 0; i < 16u; i++) {
                 uint32_t sl = ev.at[(rb % 4u) * 16u + i];
                 if (sl < ev.density)
@@ -1252,6 +1297,10 @@ int ps_lane(int lane, uint8_t out[24])
             }
         break;
     }
+    if (lane <= LANE_LINE)             /* STRIP: what the desk has out, empty (LANE_* as PART_*) */
+        for (i = 0; i < (uint32_t)n; i++)
+            if (strip_mask(i * 4u / (uint32_t)n) >> lane & 1u)
+                out[i] = 0;
     return n;
 }
 int ps_line_range(void) { return ln_range(&W[world]) + 8; }   /* (+2 below the register, Dark's +6 above) */
@@ -1476,10 +1525,20 @@ static int build_breath(uint32_t beat)   /* silent here: its ending's (BREATH, P
 }
 static int build_fake(void) { return s.sec == SEC_BUILD && s.bk == PS_BUILD_FAKE && s.sec_bar >= build_len(); }
 static int build_grooves(void)         /* the groove goes on through it (FILTER: by turns; STUTTER: repeated; HALF:
-                                        * in half time; STAIRS: rising; GATE: cut) */
+                                        * in half time; STAIRS: rising; GATE: cut; DUB, STRIP: at the desk) */
 {
     return s.sec == SEC_BUILD && (s.bk == PS_BUILD_FILTER || s.bk == PS_BUILD_STUTTER || s.bk == PS_BUILD_HALF ||
-                                  s.bk == PS_BUILD_STAIRS || s.bk == PS_BUILD_GATE);
+                                  s.bk == PS_BUILD_STAIRS || s.bk == PS_BUILD_GATE || s.bk == PS_BUILD_DUB || s.bk == PS_BUILD_STRIP);
+}
+/* STRIP: the parts the desk has out at beat of this bar, a turn each quarter of the build: the drums; the bass; the
+ * line and the kick; all but the line. (The events, the atmos stay. The drop: all back.) */
+static uint8_t strip_mask(uint32_t beat)
+{
+    static const uint8_t DESK[4] = {1u << PART_KICK | 1u << PART_PERC, 1u << PART_BASS, 1u << PART_LINE | 1u << PART_KICK,
+                                    1u << PART_KICK | 1u << PART_BASS | 1u << PART_PERC};
+    if (s.sec != SEC_BUILD || s.bk != PS_BUILD_STRIP || !build_len())
+        return 0;
+    return DESK[clampi((int)((s.sec_bar * 4u + beat) / build_len()), 0, 3)];
 }
 static int half_build(void) { return s.sec == SEC_BUILD && s.bk == PS_BUILD_HALF; }
 /* CHILL: HALF (the key, AUTO PLAY's hand, the build) on a groove in half time or dub already halves that groove: it
@@ -1609,6 +1668,33 @@ static void build_step(uint32_t t, uint32_t beat)
     ps_ui.hits[HIT_PERC]++;
 }
 
+/* DUB: its claps thrown into the echo (on the sixteenths below: the bar's last beat first; from the build's half on the
+ * second beat too; its last bar four), the spring splashing on a bar's last beat (every other bar, from the half each) */
+static void dub_step(uint32_t beat, uint32_t t)
+{
+    uint32_t len = build_len(), late = 2u * s.sec_bar >= len, last = s.sec_bar + 1u >= len;
+    uint32_t at = last ? 1u << 4 | 1u << 10 | 1u << 12 | 1u << 14 : late ? 1u << 4 | 1u << 12 : 1u << 12;
+    if (t % 6u)
+        return;
+    if ((at >> (beat * 4u + t / 6u) & 1u) && par[P_CLAP] > 0) {
+        s.c_t = 0.0f;
+        s.c_v = (float)par[P_CLAP] / 50.0f;
+        s.throw_n = 12;                /* (the clap's length, or so) */
+        ps_ui.hits[HIT_PERC]++;
+#ifdef PLAT_HOST
+        hb.throws++;
+#endif
+    }
+    if (beat == 3u && t == 0u && (late || (s.sec_bar & 1u))) {
+        s.splash_n = 12;
+        if (!shed)
+            fx.clang_n = (uint16_t)(0.004f * PS_SR);   /* the spring struck */
+#ifdef PLAT_HOST
+        hb.splashes++;
+#endif
+    }
+}
+
 /* bar: since PLAY (the parts come in over the first bars); rb: since the last drop (the phrases) */
 static void perc_step(const world_t *w, uint32_t t, uint32_t beat, uint32_t bar, uint32_t rb, int fill)
 {
@@ -1625,6 +1711,8 @@ static void perc_step(const world_t *w, uint32_t t, uint32_t beat, uint32_t bar,
             return;
         if (s.bk == PS_BUILD_FILTER)
             hats *= 1.0f + 0.6f * ((float)s.sec_bar * 4.0f + (float)beat) / (float)(4u * s.sec_len);
+        if (s.bk == PS_BUILD_DUB)
+            dub_step(beat, t);
     }
     if (s.sec == SEC_BREAK)
         return;
@@ -1717,6 +1805,7 @@ static void enter(int sec, uint32_t len)
     s.sec_bar = 0;
     s.sec_len = len;
     s.kit_bars = 0;                    /* (the kit's shape: the groove's only) */
+    s.strip = s.throw_n = s.splash_n = 0;
     ag_section(sec);
 }
 
@@ -1731,16 +1820,17 @@ static void enter_intro(uint32_t len)  /* an intro: a break, deeper, len bars (t
 }
 
 static void enter_build(const world_t *w)   /* a build: BUILD's bars, its kind (AUTO: by the world's leaning, not the
-                                             * last one again) */
+                                             * last one again), of those its mode has */
 {
-    int k = build_want;
+    int chill = chill_heard();
+    int k = ps_build_ok(build_want, chill) ? build_want : PS_BUILD_AUTO;
     if (k == PS_BUILD_AUTO) {
         uint32_t sum = 0, r, i;
         for (i = 0; i < PS_NBUILD - 1u; i++)
-            sum += s.bk == PS_BUILD_ROLL + (int)i ? 0u : w->bk[i];
+            sum += s.bk == PS_BUILD_ROLL + (int)i || !ps_build_ok(PS_BUILD_ROLL + (int)i, chill) ? 0u : w->bk[i];
         r = sum ? rnd() % sum : 0u;
         for (i = 0; i < PS_NBUILD - 1u; i++) {
-            uint32_t p = s.bk == PS_BUILD_ROLL + (int)i ? 0u : w->bk[i];
+            uint32_t p = s.bk == PS_BUILD_ROLL + (int)i || !ps_build_ok(PS_BUILD_ROLL + (int)i, chill) ? 0u : w->bk[i];
             if (r < p)
                 break;
             r -= p;
@@ -1749,14 +1839,35 @@ static void enter_build(const world_t *w)   /* a build: BUILD's bars, its kind (
     }
     s.bk = (uint8_t)k;
     ps_ui.build_kind = (int8_t)k;
-    k = end_want;                      /* its ending (AUTO: any but the last) */
+    k = ps_end_ok(end_want, chill) ? end_want : PS_END_AUTO;   /* its ending (AUTO: any but the last) */
     if (k == PS_END_AUTO) {
-        k = PS_END_BREATH + (int)(rnd() % (s.be >= PS_END_BREATH ? PS_NEND - 2u : PS_NEND - 1u));
-        if (s.be >= PS_END_BREATH && k >= s.be)
-            k++;
+        if (chill) {                   /* (no RUSH, no VOID) */
+            uint32_t n = 0, r;
+            for (k = PS_END_BREATH; k < PS_NEND; k++)
+                n += k != s.be && ps_end_ok(k, 1);
+            r = rnd() % n;
+            for (k = PS_END_BREATH; k < PS_NEND - 1; k++)
+                if (k != s.be && ps_end_ok(k, 1) && !r--)
+                    break;
+        } else {
+            k = PS_END_BREATH + (int)(rnd() % (s.be >= PS_END_BREATH ? PS_NEND - 2u : PS_NEND - 1u));
+            if (s.be >= PS_END_BREATH && k >= s.be)
+                k++;
+        }
     }
     s.be = (uint8_t)k;
     ps_ui.build_end = (int8_t)k;
+#ifdef PLAT_HOST
+    {
+        uint32_t b = 1u << s.bk;
+        hb.n++;
+        hb.dub += s.bk == PS_BUILD_DUB;
+        hb.strip += s.bk == PS_BUILD_STRIP;
+        hb.heavy += (b & (BK(KICK) | BK(TRIP) | BK(STUTTER) | BK(POLY) | BK(FAKE) | BK(ACID) | BK(GATE))) != 0u;
+        hb.loud += s.be == PS_END_RUSH || s.be == PS_END_VOID;
+        hb.fav += (b & (BK(DUB) | BK(STRIP) | BK(FILTER) | BK(HALF))) != 0u;
+    }
+#endif
     float u = vary_u(s.builds++, 0xB111u);   /* its length swayed: longer as the rest (p/2), shorter a third as often */
     int d = u < VARY_P / 6.0f ? -1 : u >= 0.5f * VARY_P && u < VARY_P ? 1 : 0;
     enter(SEC_BUILD, BUILD_BARS[clampi(par[P_BUILD_LEN] + d, 0, 2)] +
@@ -1930,10 +2041,27 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
     bass_rests = !on || fill_now(rb, beat) || s.fill_beat || (!groove && !filter_in(PART_BASS, beat));
     kick_rests = !on;
     kf = beat == 3u ? kick_fill(rb) : KF_NONE;   /* a twist on the last beat: DOUBLE, ROLL */
+    s.strip = strip_mask(beat);
+    if (s.throw_n)
+        s.throw_n--;
+    if (s.splash_n)
+        s.splash_n--;
     perc_step(w, t, beat, bar, rb, groove && bass_rests && kf != KF_ROLL);   /* (ROLL: the kick's the fill) */
+    fx.auto_throw = s.throw_n != 0;
+    fx.auto_spring = s.splash_n != 0;
     if (kf == KF_ROLL)
         bass_rests = 1;
-    ev_step(w, t, rb, (uint32_t)((s.tick - s.origin * TPBAR) / 6u), (bar < 4u && !s.drops) || s.sec == SEC_BUILD);
+#ifdef PLAT_HOST
+    {
+        int was = ps_stat(0);
+#endif
+    ev_step(w, t, rb, (uint32_t)((s.tick - s.origin * TPBAR) / 6u),
+            (bar < 4u && !s.drops) || (s.sec == SEC_BUILD && !chill_heard()));   /* (CHILL: the events play on) */
+#ifdef PLAT_HOST
+        if (s.sec == SEC_BUILD)
+            hb.events += (uint32_t)(ps_stat(0) - was);
+    }
+#endif
     ln_step(w, t, bar, rb, (uint32_t)((s.tick - s.origin * TPBAR) / 6u));
     if (t == 0u && beat == 0u && rb % 8u == 0u && groove && mtg.on) {   /* a phrase in a MODE turn's glide: the old
                                         * world's shape on, no bar of triplets, turn or twist drawn */
@@ -2299,11 +2427,13 @@ static void perc(const world_t *w, float dt, float *l, float *r)
             env = s.c_e * (u < 0.0001f ? u / 0.0001f : 1.0f);
         }
         x = s.c_band * env * s.c_v * 1.4f * (t < 0.0001f ? t / 0.0001f : 1.0f);   /* (its first 0.1 ms a slope) */
+        s.c_out = x;
         *l += x;
         *r += x;
         if ((s.c_t += dt) > 0.3f)
             s.c_t = -1.0f;
-    }
+    } else
+        s.c_out = 0.0f;
     /* the ride: three inharmonic partials and a little of the hats' noise */
     if (s.r_t >= 0.0f) {
         static const float RH[3] = {3120.0f, 4617.0f, 7394.0f};
@@ -2325,8 +2455,11 @@ static void perc(const world_t *w, float dt, float *l, float *r)
     /* the drop's crash: the hats' noise, long */
     if (s.x_t >= 0.0f) {
         if (s.x_t == 0.0f) {
-            s.x_e = 1.0f;
+            s.x_e = chill_heard() ? 0.4f : 1.0f;   /* (CHILL: a softer crash, as struck) */
             s.x_d = fm_expf(-dt / 0.6f);
+#ifdef PLAT_HOST
+            hb.crash = s.x_e;
+#endif
         }
         x = hp * s.x_e * 0.30f;
         s.x_e *= s.x_d;
@@ -2351,6 +2484,8 @@ static float riser(float n, float *l, float *r)
     uint32_t beat = (s.tick ? s.tick - 1u : 0u) / TPB % 4u;
     if (s.sec == SEC_BUILD && !(build_breath(beat) && (s.be != PS_END_VOID || beat == 3u)) && !build_fake())
         target = p * p;   /* (VOID's: on through its bar, but its last beat) */
+    if (chill_heard())
+        target *= 0.45f;               /* CHILL's: quieter */
     s.z_g += (target - s.z_g) * (target > s.z_g ? 0.0005f : 0.004f);
     if (s.z_g < 0.0003f)
         return 0.0f;
@@ -2673,6 +2808,7 @@ static void flush_states(void)         /* as a block begins: what decays towards
         }
         fx.ph_fb[0] = fm_flush(fx.ph_fb[0]), fx.ph_fb[1] = fm_flush(fx.ph_fb[1]);
         fx.pan_g = fm_flush(fx.pan_g), fx.ph_g = fm_flush(fx.ph_g);
+        fx.throw_g = fm_flush(fx.throw_g), fx.splash_g = fm_flush(fx.splash_g);   /* (a DUB build's) */
         fx.sp_lp = fm_flush(fx.sp_lp), fx.sp_g = fm_flush(fx.sp_g), fx.sp_env = fm_flush(fx.sp_env);
         for (k = 0; k < 12; k++) {     /* (SPRING's) */
             uint32_t j;
@@ -2707,8 +2843,8 @@ static void coefs(const world_t *w)    /* as a block begins: what changes slowly
     cf.clap_f = 2.0f * fm_sinf(3.14159265f * w->clap_hz * fm_exp2f((float)(par[P_HAT_TONE] - 50) / 50.0f * 0.8f) *   /* (TONE:
                                                      * x0.57 .. x1.74; TRIPLET: rising; SINK: falling an octave) */
                                (s.bk == PS_BUILD_TRIP ? fm_exp2f(1.3f * bp) : s.bk == PS_BUILD_SINK ? fm_exp2f(-bp) : 1.0f) / PS_SR);
-    cf.z_f = 2.0f * fm_sinf(3.14159265f * 300.0f *   /* 300 Hz to 6.8 kHz (SINK: down) */
-                            fm_exp2f(4.5f * (s.bk == PS_BUILD_SINK && s.sec == SEC_BUILD ? 1.0f - bp : bp)) / PS_SR);
+    cf.z_f = 2.0f * fm_sinf(3.14159265f * 300.0f *   /* 300 Hz to 6.8 kHz (SINK: down; CHILL: to 2.4 kHz) */
+                            fm_exp2f((chill_heard() ? 3.0f : 4.5f) * (s.bk == PS_BUILD_SINK && s.sec == SEC_BUILD ? 1.0f - bp : bp)) / PS_SR);
     cf.lp_f = 2.0f * fm_sinf(3.14159265f * 6000.0f * fm_exp2f(-4.3f * bp) / PS_SR);   /* SINK: 6 kHz down to ~300 Hz */
     for (i = 0; i < 3; i++)
         cf.a_inc[i] = note_hz(m.root + s.lift + IV[m.dark > 0.3f][i]) / PS_SR;
@@ -2873,6 +3009,9 @@ void ps_render(float *outl, float *outr, uint32_t n)
     tempo(w);
     if (!playing) {                    /* resting: no STUTTER's repeat going on */
         fx.auto_slice = fx.auto_buf = fx.auto_dub = fx.auto_gate = 0;
+        fx.auto_throw = fx.auto_spring = 0;
+        s.strip = s.throw_n = s.splash_n = 0;
+        s.tail = 0.0f;
         if (fx.cur.id == FX_AUTO || (fx.cur.id >= 0 && fx.buf_want < 0))
             fx.buf_on = 0;
     }
@@ -2881,6 +3020,12 @@ void ps_render(float *outl, float *outr, uint32_t n)
         fb = fm_maxf(fb, 0.9f);        /* (at least: FEEDBACK goes higher, to 120) */
         tone = fx_on(FX_DUB) ? 0.16f : fm_maxf(tone, 0.4f);   /* (an ending's throw: not so dark) */
     }
+    fx.auto_lift = playing && s.sec == SEC_BUILD && s.bk == PS_BUILD_DUB;
+    if (fx.auto_lift)                  /* DUB: the repeats piling up (its echo's time as it is) */
+        s.tail = 0.66f + 0.27f * build_progress();
+    else if (s.tail > 0.0f)            /* and after it falling away, ~0.1 a second: the drop lands in the tail */
+        s.tail = fm_maxf(s.tail - (float)n * (0.1f / PS_SR), 0.0f);
+    fb = fm_maxf(fb, s.tail);
     if (fx_on(FX_FREEZE)) {
         fb = 1.0f;
         tone = 1.0f;
@@ -2982,6 +3127,12 @@ void ps_render(float *outl, float *outr, uint32_t n)
                             s.trip_at = 255;
                             if (shape_want == PS_SHAPE_AUTO)
                                 s.pat = (uint8_t)first_pat(&W[to]);
+                            if (s.sec == SEC_BUILD) {   /* a build whose kind, ending the new mode has not */
+                                if (!ps_build_ok(s.bk, ps_world_is_chill(to)))
+                                    ps_ui.build_kind = (int8_t)(s.bk = PS_BUILD_FILTER);
+                                if (!ps_end_ok(s.be, ps_world_is_chill(to)))
+                                    ps_ui.build_end = (int8_t)(s.be = PS_END_BREATH);
+                            }
                         }
 #ifdef PLAT_HOST
                         if (glide)
@@ -3021,7 +3172,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
             uint32_t d;
             int k;
             for (k = 0; k < NPART; k++)        /* the parts' gains glide to their mutes (~3 ms) */
-                pg[k] += (((fx.muted | fx.out | fx.auto_out) >> k & 1u ? 0.0f : 1.0f) - pg[k]) * 0.008f;
+                pg[k] += (((fx.muted | fx.out | fx.auto_out | s.strip) >> k & 1u ? 0.0f : 1.0f) - pg[k]) * 0.008f;
             s.hp_hz += (hp_to - s.hp_hz) * 0.001f;   /* ~23 ms */
             hp_g = fm_clampf((s.hp_hz - 10.0f) / 30.0f, 0.0f, 1.0f);   /* (in and out by degrees: no step) */
             if (s.hp_hz > 10.0f) {     /* FILTER: the bass thinned from under (a Chamberlin's high, 12 dB an octave) */
@@ -3224,7 +3375,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 outl[i] = c + ml + rg * xl;
                 outr[i] = c + mr + rg * xr;
             }
-            fx_send = fx_render(s.tick_len, &outl[i], &outr[i], ml, mr, n);
+            fx_send = fx_render(s.tick_len, &outl[i], &outr[i], ml, mr, n, perc_g * pg[PART_PERC] * s.c_out);
             {   /* the master: trimmed (the groove's peaks near 0.88), a limiter over 0.89 (at once down, back in
                  * ~90 ms, the two sides together), and a soft clip for what still gets past */
                 float ol, orr, pk;

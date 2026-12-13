@@ -25,6 +25,10 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
   shape, the kit) shows what you set, green for a small change and redder the bigger, until the music has it.
 - **SAVE held glides back.** On GLOBAL, the knobs go back to their defaults over one or two bars while it plays,
   landing on a one, instead of all at once. Paused, it turns AUTO PLAY off too, so the worlds bring their own tempos again.
+- **Builds that stay relaxed, in CHILL.** Two of its own: DUB (the groove goes on, claps are thrown into the echo and
+  pile up, the spring splashes, the drop lands in the tail) and STRIP (a dub desk mutes drums, bass and line by turns,
+  then everything comes back). The heavy ones (KICK, TRIPLET, STUTTER, POLY, FAKE, ACID, GATE) and the endings RUSH
+  and VOID are not there, the riser is quieter and lower, the drop's crash softer, and the events play on.
 - **The kick and the bass into the echo, in CHILL.** Each has a SEND on MIX, as the other parts (at first 0; blank in
   PSY). The echo's 150 Hz high-pass stays: of the bass it is mostly the upper part that comes back.
 - **A longer echo in CHILL.** TIME also 1/4 and 3/8; the echo is kept at half the rate there, so it holds twice as long
