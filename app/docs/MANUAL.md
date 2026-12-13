@@ -50,8 +50,9 @@ download M-VAVE's own firmware (FM-1.fwsc), choose it there and press the button
 
 ## 2. Starting up
 
-Switch the FM-1 on and the logo shows. When it goes, the FM-1 waits, paused, with the settings you saved (see 10.
-Saving); at first in CHILL, in MOSS TEMPLE, with the light screen (see 9.1). Press PLAY to start (or send MIDI start).
+Switch the FM-1 on and the logo shows. When it goes, the FM-1 waits, paused, in STILL WATER, the slowest world: in
+CHILL, with the light screen (see 9.1). It starts there every time, whatever world and mode you saved; your knobs, Lights
+and Theme come back as you saved them (see 10. Saving). Press PLAY to start (or send MIDI start).
 
 ![The logo: a rhino-tiger face in rings of colour, 癒, 犀 and 虎 one above the other in rainbow colours, and between them two bands, CHILL and RHINOTIGER](img/screen-logo.png "The logo")
 
@@ -70,7 +71,7 @@ PLAY rests it. Press it again and it begins anew, sparse as before.
 
 ![The MAIN page while it plays, with the parts numbered 1 to 10: 1 the world's name, 2 the tempo, 3 the beat lamp, 4 the battery, 5 the lanes, 6 the phrase, 7 the sound thrown, 8 the left of the rule, 9 the page's name and bars, 10 the knobs](img/screen-map.svg "The parts of the screen")
 
-1. **The world's name** (see 9. Worlds). Its colours flow to the right with each beat while the music plays, and turn grey while it rests. For a moment after you do something (turn a knob, press a button), it says what happened instead.
+1. **The world's name** (see 9. Worlds). Its colours flow to the right with each beat while the music plays, and turn grey while it rests. A world you have just picked shows in one colour, green to red, until it begins (see below). For a moment after you do something (turn a knob, press a button), it says what happened instead.
 2. **The tempo**, in beats per minute.
 3. **The beat lamp.** It blinks on the beat, and is white on the first beat of a bar.
 4. **The battery.** At the far right end. It stands upright and fills from the bottom: three cells when full, then two, then one cell in red, and last an empty red case, which means it is time to charge. While the FM-1 is powered over USB, the tip of the battery lights up and it shows three cells. The emulator on the website has no battery, so none is shown there, and the tempo and the lamp sit at the right end.
@@ -80,6 +81,22 @@ PLAY rests it. Press it again and it begins anew, sparse as before.
 8. **The left of the rule.** The name of what ALGORITHM has picked (see 4. Controls). Also what needs saying: `REC: NEXT BAR` while REC waits and `REC: BAR 1/4` while it takes (see 6. The keys), the minutes gone while AUTO PLAY is on (see 5.5), and `SAVE: KEEP IT` on GLOBAL when something is not saved.
 9. **The page.** The name of the page you are on, and a row of 17 small bars, one for each page, with the shown one lit.
 10. **The knobs.** The name, the value and a thin bar for each of K1 to K4. A knob you have just turned lights up.
+
+**Set, but not heard yet.** Some changes wait for the beat. While the music plays, such a value shows what you have set
+(not what still sounds) in a colour that says how big the change is: **green** for a small one, over yellow to **red**
+for a big one, so you can see how far you have turned before you hear it. When the music has it, the colour goes back to
+normal. These colours are the same in every THEME (in CHILL darker, to read on the light screen).
+
+| What | Where it shows | Until | Its colour |
+| --- | --- | --- | --- |
+| PRESETS: a new world | the world's name and the tempo, and GROOVE's TEMPO | the next bar | by the difference in tempo: 50 BPM or more is red. The same tempo: green, on the name only |
+| MODE | the same, and MODE on GLOBAL | the new world plays (after two bars, the tempo going over: the header counts it) | red |
+| SAVE held (the knobs gliding back) | the knobs on their way (TEMPO: in the header too) | the knob has arrived | by the way it still has to go, of the knob's range (TEMPO: 50 BPM is red). A knob that starts from the middle of its range can go half of it at most: yellow |
+| GROOVE's bass shape (ALGORITHM) | the rule and the header | the next bar | green |
+| The kit (ALGORITHM on MAIN) | `NEXT BAR` in the header | the next bar | green |
+
+Stopped, nothing waits for a beat, and nothing is coloured. While the tempo is a MIDI clock's or AUTO PLAY's, a new
+world does not change it: its name is green, the tempo stays as it is.
 
 Two pages have a picture of their own instead of the lanes. On MIX it is the mixer, six strips (see 5.15). On ECHO it is the grid of sixteen effects and the six parts (see 7. The performance).
 
@@ -127,7 +144,7 @@ Only LFO does one more thing. On LINE, LINE SEQ, LINE 2 and LINE 2 SOUND, hold i
 | Number | Control | What it does |
 | --- | --- | --- |
 | 1 | MASTER | The volume. |
-| 3 | PRESETS | Picks the world (see 9. Worlds). The mode's worlds (eight in PSY, nine in CHILL, slowest to fastest: see 9.1), and it goes round at the ends. The new one begins from the next bar. |
+| 3 | PRESETS | Picks the world (see 9. Worlds). The mode's worlds (eight in PSY, nine in CHILL, slowest to fastest: see 9.1), and it goes round at the ends. The new one begins from the next bar; till then its name and tempo are coloured (see 3. The screen). |
 | 4 | ALGORITHM | Picks a type, for the page you are on (see below). |
 | 5 | OCT− · OCT+ | Move the octave of the keys' sounds, one octave at a time, from one down to two up (see 6. The keys). |
 | 7 | K1 to K4 | The four knobs of the page that is shown. Knobs with a wide range (0 to 100, and FEEDBACK) move one at a step when turned slowly, two at a step when turned faster, and four when faster still. |
@@ -306,8 +323,8 @@ glides all the way through. The set begins at the tempo it is turned on with: GR
 tempo it plays at while it plays (a MIDI clock's, if one comes). Every later tempo moves as far with it, between 125 and
 206 BPM. In CHILL (MODE on GLOBAL, see 9.1) it plays a chill set: only the chill worlds, between 75 and 125 BPM, with
 ENERGY and DETAIL a little lower. Turning MODE while a set plays plans the set anew in that mode, from the mode's
-world. A set of 30, 60 or 90 minutes ends in a break that fades out, and then the music rests.
-ARP in that last break calls the music back: AUTO PLAY turns off and it goes on.
+world, once the two bars of the turn are over (see MODE, on GLOBAL); until then the old world plays on, AUTO PLAY off.
+A set of 30, 60 or 90 minutes ends in a break that fades out, and then the music rests. ARP in that last break calls the music back: AUTO PLAY turns off and it goes on.
 
 Each chapter has a few sounds of its own and a short motif that comes back through it. The effects and the parts move
 mostly at the ends of phrases, and while they do, the effects of the ECHO page (see 7. The performance) are shown in
@@ -641,10 +658,13 @@ The settings for the screen and the buttons, and the page to save from (see 10. 
 - THEME (default NEON): the colours of the screen and how they move. In CHILL each theme has its light colours.
 - 2 CORES (or 1 CORE): how much of its time the audio is using, as `now/peak%`: the load now, and the longest block in the last 3 seconds. It is only a reading; the knob does nothing. It is named `2 CORES` while the FM-1's second core runs and `1 CORE` when it does not. If it ends in `%!`, for example `83/96%!`, the music came close to what the FM-1 can compute, and it has gone lighter (see below).
 - MODE (default CHILL): PSY or CHILL, the eight psytrance worlds or the nine psy-chill ones (see 9.1). Turned, the music
-  goes from the next bar to the world you last played in that mode (at first COLD SIGNAL or MOSS TEMPLE), TEMPO goes back
-  to 0 and the bass's shape to AUTO. While it plays, the tempo goes over across that first bar, evenly, from the old
-  world's to the new one's (the header counts it along); stopped, or following a MIDI clock, it changes at once. The
-  screen turns at once: light in CHILL, dark in PSY. SAVE keeps the mode.
+  goes to the world you last played in that mode (in PSY at first COLD SIGNAL), and the bass's shape to AUTO.
+  While it plays, the change takes two bars from the next one: the old world plays on (its groove, its sounds and its
+  effects) while the tempo goes over, evenly, to the new world's (the header counts it along, in red till it is there),
+  and the new world begins on the bar after those two. TEMPO goes back to 0 as the two bars begin; turned during them,
+  it moves the tempo being gone to. MODE turned back during them: the tempo goes back over two bars or a little more,
+  the old world all along. Stopped, it changes at once; following a MIDI clock, from the next bar. The screen and the
+  world's name turn at once: light in CHILL, dark in PSY. Switched on again, the FM-1 is back in CHILL (see 2.).
 
 The second core renders ATMOS a block ahead, with no delay, and EVENTS a block behind (the one-shot sounds the generator throws, and the keys' throws too), about 5.8 ms later than on one core. If the second core cannot run, it is given up and everything runs on the first.
 
@@ -696,7 +716,7 @@ of the event's name.
 | --- | --- |
 | 1 | 3/16: dotted eighths |
 | 2 | 1/8: eighths |
-| 3 | 1/8T: eighth triplets (in CHILL 5/16: five sixteenths apart) |
+| 3 | 1/8T: eighth triplets (in CHILL 3/32: the first key's 3/16 at twice its speed) |
 | 4 | CLIMB: sixteenths climbing a minor third each time, eight steps |
 | 5 | FALL: the same, falling |
 | 6 | WANDER: sixteenths, stepping up and down the scale |
@@ -767,7 +787,8 @@ REPEAT's four, REVERSE, TAPE and STAIRS take turns, and the last one you press p
 as many as your fingers allow.
 
 **In CHILL, six keys play other effects**, chosen for slower music; PSY keeps the ones above. Turning MODE lets go of
-every effect held.
+every effect held. While it plays, the keys keep playing the old mode's effects until the new mode's world begins (two
+bars, see MODE on GLOBAL), though the screen names the new mode's already.
 
 | White key | Row | Effect | What it does |
 | --- | --- | --- | --- |
@@ -877,8 +898,9 @@ their echoes with them; they begin to make room a beat before the voice and come
 bar. The build goes on from there.
 
 The voice is evened out and sits about as loud as the intro's music. It follows ATMOS's LEVEL on MIX (see 5.15): turn
-that down and the voice goes down with the atmosphere. STOP, MODE, a new world and the defaults end it within 20 ms,
-and no other clip follows in that intro. (A new world before the first clip: the clip is chosen again, for that world.)
+that down and the voice goes down with the atmosphere. STOP, a new world (MODE's too, as it begins, two bars on) and
+the defaults end it within 20 ms, and no other clip follows in that intro. (A new world before the first clip: the clip is chosen
+again, for that world.)
 
 **Which voice.** VOICE on BUILD (K4) picks it: AUTO, or one clip by its name, which then speaks in every intro. VOICE
 is not saved: after a restart it is AUTO again. AUTO picks a clip the set has not played yet from the world's group,
@@ -931,7 +953,7 @@ and fine, and nine for psy-chill (see 9.1).
 | --- | --- | --- | --- | --- |
 | SWAMP RADIO | 145 | F | 16 bars | Low and muffled: a soft stuttering bass, wet clicks, a thick murmur. The atmosphere is loud and the line seldom plays. |
 | UNDER THE ROOTS | 148 | E | 24 bars | Deep and long: a thick low bass, a growl now and then, sinking sounds, a dark swell. |
-| COLD SIGNAL | 152 | F# | 16 bars | Cold dark psy: hard short sixteenths, a short line creeping in semitones, lasers, a thin band of noise. This is the world you start in. |
+| COLD SIGNAL | 152 | F# | 16 bars | Cold dark psy: hard short sixteenths, a short line creeping in semitones, lasers, a thin band of noise. This is the PSY world MODE turns to at first. |
 | RUBBER CIRCUS | 156 | G | 8 bars | Bouncing: the bass jumps now and then, a talking line, gurgles, sudden turns. Now and then a bar of triplets, and more gallops. |
 | BLACK UNDERTOW | 160 | E | 16 bars | Heavy: a distorted bass, a long dragging line, groans. Big breaks. |
 | COPPER NERVE | 168 | F | 8 bars | Tight: a short metallic repeat, the staircases begin, a ride on the eighths, and a bar of triplets fairly often. |
@@ -942,7 +964,8 @@ and fine, and nine for psy-chill (see 9.1).
 
 Turn MODE on GLOBAL to CHILL and the FM-1 plays psy-chill: nine worlds of their own, from 76 to 116 BPM, slower and
 rounder, the bass often in half time or dub. PRESETS then goes round these nine only, slowest to fastest; turn MODE back
-to PSY for the eight above. SAVE keeps the mode.
+to PSY for the eight above. While it plays, a turn of MODE takes two bars to get there, the tempo gliding (see MODE,
+on GLOBAL). The FM-1 always starts in CHILL, in STILL WATER (see 2. Starting up).
 
 In CHILL the screen is light: a warm white, dark text, and the parts' colours deepened so that every word reads (at least
 4.5:1 against the white, the marks at least 3:1). Each THEME has its light colours. The rare system screens (starting,
@@ -950,13 +973,13 @@ updating, a crash) stay black.
 
 | World | Tempo | Root | Break | Character |
 | --- | --- | --- | --- | --- |
-| STILL WATER | 76 | D | 16 bars | The calmest: the kick as ever, a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. |
+| STILL WATER | 76 | D | 16 bars | The calmest: the kick as ever, a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. This is the world you start in. |
 | FERN CAVE | 78 | D# | 16 bars | Deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a rare low line. |
 | NIGHT BLOOM | 82 | E | 16 bars | Dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low. For its dark chord, turn Dark up. |
 | SLOW COMET | 86 | F# | 16 bars | Space chill: a bright high line floating with a wah, the atmosphere up, more of the high sounds thrown. |
 | CLAY DRUMS | 90 | G | 8 bars | Organic: a woody clap, long hats like shakers, a ride, gurgling sounds thrown, a sparse bass, a plucked line. |
 | DUST LANTERN | 94 | F | 8 bars | Downtempo with drive: the roll most of the time, a warm gliding line. |
-| MOSS TEMPLE | 100 | E | 16 bars | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front, few sounds thrown. This is the chill world you start in. |
+| MOSS TEMPLE | 100 | E | 16 bars | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front, few sounds thrown. |
 | SLOW TIDE | 108 | F | 16 bars | Psydub: the bass mostly in HALF, a line that swings like a wah. |
 | AMBER ORBIT | 116 | F# | 8 bars | Melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter line that plays more. |
 
@@ -965,8 +988,8 @@ In CHILL, AUTO on GROOVE's ALGORITHM brings HALF and DUB as well as the roll (se
 down to 75 BPM here as everywhere. Its hands use CHILL's effects on the grid (see 7.): where in PSY they would hold 1/8T,
 STAIRS or WASH, here they hold 3/16, SLOW or PAN. HALF (the black key on ECHO, AUTO PLAY's hand, the build) halves what
 plays: on a groove in HALF or DUB already it stretches that groove over two bars (HALF's kick on each bar's 1 and the
-bass on 2, 3 and 4; DUB's kick on the 1 and the next bar's 2), the hats going on as they were. With a white key held, the third black key throws on 5/16 (five
-sixteenths apart) instead of 1/8T; the first one has 3/16 already.
+bass on 2, 3 and 4; DUB's kick on the 1 and the next bar's 2), the hats going on as they were. With a white key held, the third black key throws on 3/32 (the
+first one's 3/16 at twice its speed) instead of 1/8T.
 
 On the ECHO page six keys play CHILL's own effects (see 7.), and the echo is kept at half the rate, so it goes longer:
 TIME also 1/4 and 3/8 (see 5.16). The DUB effect stretches 3/16 and 1/4 half again even at 75 BPM; at
@@ -976,8 +999,9 @@ TIME also 1/4 and 3/8 (see 5.16). The DUB effect stretches 3/16 and 1/4 half aga
 
 ## 10. Saving
 
-On GLOBAL, tap SAVE to keep everything: the mode and the world, every knob of every page, Lights and Theme. They come back
-the next time the FM-1 starts. While something is not saved, the rule there says `SAVE: KEEP IT` and SAVE stays lit, and the header says
+On GLOBAL, tap SAVE to keep every knob of every page, Lights and Theme. They come back the next time the FM-1 starts.
+The mode and the world do not: it always starts in STILL WATER, the slowest world. A TEMPO saved turned far down in a
+faster world plays there at 75, the slowest the FM-1 goes. While something is not saved, the rule there says `SAVE: KEEP IT` and SAVE stays lit, and the header says
 `SAVED` when it is done, or `SAVE FAILED` if it could not be. Elsewhere SAVE calls a break (see 8. Sections), so go to GLOBAL to save.
 
 The types and shapes that ALGORITHM picks, the muted parts, the octave, the keys' loop and AUTO PLAY being on are not saved: the music
@@ -990,8 +1014,9 @@ again; playing, AUTO PLAY goes on and only your own turns go back. MODE, the wor
 
 While the music plays, the knobs glide back: from that moment to the first beat of the bar after next, so over one or
 two bars, landing on a one. Knobs with steps (ROOT, TUNE, FILLS, TIME, the LENGTHs, GAP, PITCH, LINE 2's MODE and
-OCTAVE) change on that beat. A knob you turn meanwhile stays where you put it. Tapping SAVE meanwhile keeps where they
-are going. Paused, they are back at once.
+OCTAVE) change on that beat. Till they are there, the knobs show where they are going, coloured (see 3. The screen; the
+thin bar under each shows where it is). A knob you turn meanwhile stays where you put it. Tapping SAVE meanwhile keeps
+where they are going. Paused, they are back at once.
 
 ---
 

@@ -4,7 +4,10 @@
 # two bars: HALF's the kick on each bar's 1 and the bass on 2, 3, 4; DUB's the kick on the 1 and the next bar's 2, the
 # bass on the 2, the 4 and the next bar's 3. On the roll it stays as it was (the kick on 1 and 3); in PSY too.
 # MOSS TEMPLE, 100: a bar 2.4 s, four bars 9.6 s. hits mark: kicks and basses counted from there
-wait 2400
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
 tap PLAY
 wait 30
 tap HOME

@@ -5,7 +5,9 @@
 # (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
 # play began, the logo's end)   (was: the logo, then the play)
 tap GLO
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
 wait 30
+expect world 8
 turn K4 -1
 wait 30
 tap SAVE
@@ -64,9 +66,10 @@ wait 30
 turn K4 -1
 wait 30
 expect mode 0
-wait 8000                   # (the set planned anew as COLD SIGNAL begins, from the next bar)
+wait 9000                   # (the set planned anew as COLD SIGNAL begins, after the glide's two bars)
 expect autoplay 1
 expect world <8
+expect world_playing <8
 expect bpm >124
 wait 240000
 expect autoplay 1
@@ -76,8 +79,9 @@ expect bpm >124
 turn K4 1
 wait 30
 expect mode 1
-wait 8000
+wait 9000
 expect autoplay 1
 expect world >7
+expect world_playing >7
 expect bpm >74
 expect bpm <126

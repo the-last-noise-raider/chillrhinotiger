@@ -4,7 +4,10 @@
 # not grow louder and louder) and crushed, more the higher: at 120 about 4 bits and an eighth of the rate, each echo
 # again, so the late ones the grainiest. crush_bits, crush_hold: the crusher as the last block had it (0: off);
 # echo_peak: the loop's highest since "echopeak reset", x100. Recorded: echo-crush.wav
-wait 2400
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
 tap PLAY
 wait 30
 jack in

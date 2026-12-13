@@ -1,7 +1,11 @@
 # MODE turned while things sound: no click. A buffer's effect playing keeps its own set while it fades (CHILL's 3/16
 # stays 3/16, not PSY's 1/8T); the echo's tail fades over a block before the echo changes its rate. step_max: the
-# output's largest step from one frame to the next since step_reset, x10000
-wait 2400
+# output's largest step from one frame to the next since step_reset, x10000. While it plays CHILL's effects give way
+# with its world, after a glide of two bars; under a MIDI clock (no glide) at once: the held SLOW there too, at the end
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
 tap PLAY
 wait 30
 jack in
@@ -22,7 +26,9 @@ expect mode 0
 expect fx_held 0
 expect voice_rate 50
 key w14 up
-wait 300
+wait 6500                   # PSY's world and effects, after the glide
+expect world_playing 2
+expect fx_chill 0
 # the echo ringing (its level up, FEEDBACK 90, DUB thrown into it), the parts muted; MODE to CHILL
 tap FX
 wait 40
@@ -40,10 +46,14 @@ tapkey b2
 tapkey b3
 tapkey b4
 tapkey b5
-wait 300
+wait 1500                   # (the parts' tails gone, the echo's own ringing left)
 expect step_reset 0
 wait 200
 expect step_max <100
+expect step_reset 0
+# FEEDBACK 105: the echo held loud up to the bar where it changes its rate (cleared there without its fade: a step of 150)
+turn K1 15
+expect param25 105
 expect step_reset 0
 tap GLO
 wait 40
@@ -51,3 +61,24 @@ turn K4 1
 wait 200
 expect mode 1
 expect step_max <100
+# the change itself, two bars of glide on
+wait 3000
+expect fx_chill 0
+expect step_reset 0
+wait 3500
+expect world_playing 8
+expect fx_chill 1
+expect step_max <100
+# SLOW held under a MIDI clock, MODE to PSY: CHILL's effects give way within a block, the repeat playing keeps its own
+# set as it fades
+clock 96 25
+key w14 down 90
+clock 60 25
+expect voice_rate 50
+expect mode_flip 1
+clock 3 25
+expect mode 0
+expect fx_chill 0
+expect fx_held 0
+expect voice_rate 50
+key w14 up

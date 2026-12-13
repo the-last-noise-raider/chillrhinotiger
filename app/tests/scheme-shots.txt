@@ -13,7 +13,10 @@ tap HOME
 wait 40
 # the boot, again: the logo whole, then gone
 reboot
-wait 1900
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the shots' world)
+wait 1870
+expect world 8
 shot light-logo.png
 expect scheme 1
 wait 498

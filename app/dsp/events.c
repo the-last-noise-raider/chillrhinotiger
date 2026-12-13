@@ -225,10 +225,10 @@ static const struct { uint8_t iv, grid; int8_t step; uint8_t pk; } KEY_RHYTHM[11
                                                               * the right end, the one most played) */
 };
 
-static uint32_t key_iv(int b)          /* a rhythm's interval, ticks: CHILL's 5/16 on 1/8T's key (3/16 is the first
-                                        * key's already; triplets sit badly in the chill grooves) */
+static uint32_t key_iv(int b)          /* a rhythm's interval, ticks: CHILL's 3/32 on 1/8T's key (the first key's 3/16
+                                        * at twice its speed; triplets sit badly in the chill grooves) */
 {
-    return b == 2 && chill_on ? 30u : KEY_RHYTHM[b].iv;
+    return b == 2 && chill_on ? 9u : KEY_RHYTHM[b].iv;
 }
 static uint32_t key_grid(int b) { return b == 2 && chill_on ? 6u : KEY_RHYTHM[b].grid; }   /* (its first: on it) */
 static int key_white(int k)            /* the white keys' index (k white) */

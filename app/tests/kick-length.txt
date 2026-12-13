@@ -5,7 +5,9 @@
 # (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
 # play began, the logo's end)   (was: the logo (face, characters, all): silent, the play begins as it goes)
 tap GLO
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
 wait 30
+expect world 8
 turn K4 -1
 wait 30
 tap SAVE
@@ -16,9 +18,10 @@ press PLAY
 release PLAY
 tap GLO
 wait 30
-turn K4 1                   # CHILL: MOSS TEMPLE
-wait 3500
+turn K4 1                   # CHILL: MOSS TEMPLE, after the two bars of the glide (the kick's jumps counted there too)
+wait 6500
 expect world 8
+expect world_playing 8
 tap HOME
 wait 30
 tap HOME

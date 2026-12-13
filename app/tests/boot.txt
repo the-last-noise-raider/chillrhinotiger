@@ -1,9 +1,9 @@
-# ChillRhinoTiger's boot: in CHILL (MOSS TEMPLE), the screen light, and paused; PLAY (in the logo too) or MIDI's start
-# plays. A saved mode is kept: a saved PSY boots PSY, dark, paused too
+# ChillRhinoTiger's boot: in CHILL (STILL WATER, the slowest world), the screen light, and paused; PLAY (in the logo
+# too) or MIDI's start plays. A saved world or mode is not taken: a saved PSY boots there too (boot-world.txt)
 wait 600
 expect held 1
 expect mode 1
-expect world 8
+expect world 11
 expect scheme 1
 wait 1900
 expect held 0
@@ -33,7 +33,7 @@ expect playing 1
 midi FC
 wait 100
 expect playing 0
-# a saved PSY
+# a saved PSY: CHILL all the same
 tap GLO
 wait 30
 turn K4 -1
@@ -42,7 +42,7 @@ tap SAVE
 wait 300
 reboot
 wait 2500
-expect mode 0
-expect scheme 0
-expect world 2
+expect mode 1
+expect scheme 1
+expect world 11
 expect playing 0

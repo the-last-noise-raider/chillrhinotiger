@@ -8,7 +8,10 @@
 # 0.8, hall 0.2 to 0.6, phaser 0.1 to 1 Hz; STUTTER's swaying 0.2 to 0.8, hall 0.1 to 0.5; MELT's hall 0.4 to 0.9,
 # phaser 0.15 to 0.6. voice_send, voice_hall, voice_dry, voice_band, voice_phs, voice_hz (the phaser's and the
 # swaying's rate), voice_pan, voice_oct: x100, as the voice has them now. (MOSS TEMPLE, 100 BPM: a bar 2.4 s.)
-wait 2400
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
 tap PLAY
 wait 100
 tap PLAY

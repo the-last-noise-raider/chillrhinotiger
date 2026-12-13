@@ -11,15 +11,18 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
 
 - **A chill mode.** GLOBAL's MODE turns between PSY and CHILL. CHILL has nine psy-chill worlds of its own (MOSS TEMPLE,
   SLOW TIDE, AMBER ORBIT, STILL WATER, FERN CAVE, NIGHT BLOOM, SLOW COMET, CLAY DRUMS, DUST LANTERN), down to 75 BPM, the
-  bass in half time or dub. AUTO PLAY plays them too, between 75 and 125 BPM. A turn of MODE while it plays takes the
-  tempo over across one bar.
+  bass in half time or dub. AUTO PLAY plays them too, between 75 and 125 BPM. A turn of MODE while it plays takes two
+  bars: the old world plays on while the tempo glides to the new world's, then the new world begins.
 - **TEMPO's ring** shows only the range a world can reach (from the slowest it may go to 20 above its own).
-- **It starts in CHILL, paused.** After the logo it waits for PLAY (or MIDI start). A mode saved before is kept.
+- **It starts in STILL WATER, paused.** Always in the slowest world (CHILL), whatever world and mode were saved; knobs,
+  Lights and Theme come back as saved. After the logo it waits for PLAY (or MIDI start).
 - **A light screen in CHILL**, each colour chosen again to read well on it. PSY keeps RhinoTiger's dark one.
 - **Effects of its own in CHILL.** On the ECHO page six keys play other effects: 3/32 instead of 1/4T, 3/16 instead of 1/8T, PHASER instead
   of FLANGE, PAN instead of WASH, SPRING instead of RISER, SLOW instead of STAIRS. AUTO PLAY uses them there. With a
-  white key held, the third black key throws on 5/16 instead of 1/8T. HALF halves even a groove in half time or dub:
+  white key held, the third black key throws on 3/32 instead of 1/8T. HALF halves even a groove in half time or dub:
   it stretches it over two bars.
+- **You see what is still to come.** A value that waits for the beat (a new world, MODE, SAVE's glide, the bass's
+  shape, the kit) shows what you set, green for a small change and redder the bigger, until the music has it.
 - **SAVE held glides back.** On GLOBAL, the knobs go back to their defaults over one or two bars while it plays,
   landing on a one, instead of all at once. Paused, it turns AUTO PLAY off too, so the worlds bring their own tempos again.
 - **A longer echo in CHILL.** TIME also 1/4 and 3/8; the echo is kept at half the rate there, so it holds twice as long
@@ -47,13 +50,13 @@ percussion, line, sounds, atmosphere and breaks; the knobs work inside it (see t
 
 | World | BPM | Root | Character |
 | --- | --- | --- | --- |
-| STILL WATER | 76 | D | The calmest: a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. |
+| STILL WATER | 76 | D | The calmest: a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. The world it starts in. |
 | FERN CAVE | 78 | D# | Deep psydub: mostly DUB, a dark bass and dark hats, low sounds, a rare low line. |
 | NIGHT BLOOM | 82 | E | Dark psybient: mostly HALF, a line creeping by semitones, low sounds. Turn DARK up for its dark chord. |
 | SLOW COMET | 86 | F# | Space chill: a bright high line floating with a wah, the atmosphere up, high sounds. |
 | CLAY DRUMS | 90 | G | Organic: a woody clap, long shaker-like hats, a ride, gurgling sounds, a sparse bass, a plucked line. |
 | DUST LANTERN | 94 | F | Downtempo with drive: the roll most of the time, a warm gliding line. |
-| MOSS TEMPLE | 100 | E | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front. The world it starts in. |
+| MOSS TEMPLE | 100 | E | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front. |
 | SLOW TIDE | 108 | F | Psydub: the bass mostly in HALF, a line that swings like a wah. |
 | AMBER ORBIT | 116 | F# | Melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter, busier line. |
 

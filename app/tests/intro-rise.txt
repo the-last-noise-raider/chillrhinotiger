@@ -5,7 +5,10 @@
 # as ever. A break not an intro: none of it. riser: the riser's level x100; riser_f: its band's coefficient x1000
 # (300 Hz: 43; 1.9 kHz: 270); atm_colour: the atmos's x100 (COLOUR at 50). (MOSS TEMPLE, 100 BPM: a bar 2.4 s; the
 # intro armed, from PLAY: its bar 13 from 28.8 s, its build from 38.4 s.)
-wait 2400
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
 # (the build ROLL: SINK's riser falls, its own way)
 tap SEQ
 wait 30

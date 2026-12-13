@@ -6,7 +6,10 @@
 # voice_duck_start: the atmos's as the latest clip began; voice_over: the voice's RMS over the atmos's while clips
 # played (since "voicepeak reset"), dB x10. (MOSS TEMPLE, 100 BPM, a beat 0.6 s; TONE A twice: the
 # first from 30 to 31.2 s after PLAY, its treatment's, the second over by 36 s.)
-wait 2400
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
 listen
 voices load app/tests/data/voices-test.bin
 voice pick 1

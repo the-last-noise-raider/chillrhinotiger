@@ -4,7 +4,10 @@
 # number says) and a second, bright mark shows what is heard (down to 0). Turned, the hand's: AUTO lets go, both
 # together again. CHILL, set 2 (its ride of the atmos from bar 136, 32 bars, at 0 bars 144..160: about 5.8 to 6.4 min).
 # atm_cap: the ATM strip's cap (its LEVEL); atm_heard: its mark of what is heard (= atm_cap when not ridden)
-wait 2400
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
 tap SEQ
 wait 30
 tap SEQ

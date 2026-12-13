@@ -6,7 +6,10 @@
 # bars from its start. (The boot's world: 100 BPM, a bar 2.4 s; PLAY at 2.4 s, bar k from 2.4 (k + 1) s; the cues in
 # the bars' middles.) intro: 1 in one; atm_gain: the atmos's x100; perc_hits: the percussion's since "hits mark".
 # Recorded: intro-deep.wav
-wait 2400
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
 tap PLAY
 wait 3600
 expect intro 0

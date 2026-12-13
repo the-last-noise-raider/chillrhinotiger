@@ -55,7 +55,10 @@
  *                            it all (tapped: as it is let go); held 1.5 s, every knob of every page back where it
  *                            began (the world's own sound: the knobs move from it), not kept until SAVE (SAVE lit);
  *                            the world, the lights and the theme stay
- * PRESETS: the world, from the next bar (the header's name changes, white a moment; no message over the BPM). PLAY:
+ * A value set but not yet the music's (it waits for the beat) is drawn in the pending colour, green for a small change,
+ * redder the bigger (pend_col): a world, a MODE, SAVE's glide, the bass's shape, the kit.
+ * PRESETS: the world, from the next bar (the header's name changes, till then in the pending colour, resting white a
+ * moment; no message over the BPM). PLAY:
  * play or rest. ALGORITHM: the type of the page's part (the bass's: a drop chooses another on its own); on LINE 2 the line's second voice's; on GROOVE the bass's shape, on ECHO the echo's kind; on MAIN the kit (forward: one part or a few of
  * those heard another type as the next bar begins, more turns more parts, and the groove another shape for four
  * bars, GROOVE's staying; back: the kit before); on GLOBAL none. OCT- / OCT+: the keys' events an octave down or up (-1..+2; both lit away from 0). REC tapped:
@@ -115,7 +118,7 @@ static settings_t set;
                                           * still read */
 #define SET_CHILL 4u                     /* MODE (GLOBAL's K4): CHILL, the chill worlds (PS_WORLD_CHILL0 on) */
 static uint8_t last_world[2] = {2, PS_WORLD_CHILL0};   /* the world last played in each mode, PSY's and CHILL's (not
-                                                        * kept: at first COLD SIGNAL, MOSS TEMPLE) */
+                                                        * kept: at first COLD SIGNAL, and the boot's world) */
 static int mode_chill(void) { return (set.flags & SET_CHILL) != 0u; }
 static uint8_t set_dirty;                /* changed since the last save: SAVE is lit */
 #define NTHEME 5                         /* THEME's (the screen's): NEON, ACID, INFRA, ICE, MONO */
@@ -179,13 +182,25 @@ void app_overload(void)                  /* the render over 90 % of its time: li
 }
 
 /* --------------------------------------------------------------- settings --- */
+/* power-on: always the slowest world (of equals the table's first: STILL WATER) and its mode, whatever was saved; the
+ * knobs, Lights and THEME stay as they are */
+static void boot_world(void)
+{
+    int w, slow = 0;
+    for (w = 1; w < PS_NWORLD; w++)
+        if (ps_world_bpm(w) < ps_world_bpm(slow))
+            slow = w;
+    set.world = (uint8_t)slow;
+    set.flags = (uint8_t)(ps_world_is_chill(slow) ? set.flags | SET_CHILL : set.flags & ~SET_CHILL);
+}
+
 static void settings_defaults(void)
 {
     int p;
     set.magic = SET_MAGIC;
-    set.world = PS_WORLD_CHILL0;         /* MOSS TEMPLE: ChillRhinoTiger starts in CHILL (RhinoTiger's: COLD SIGNAL, PSY) */
     set.lights = 1;
-    set.flags = SET_CHILL;
+    set.flags = 0;
+    boot_world();                        /* (ChillRhinoTiger starts in CHILL; RhinoTiger's: COLD SIGNAL, PSY) */
     set.theme = 0;                       /* NEON */
     for (p = 0; p < P_NPARAMS; p++)
         set.par[p] = ps_param(p)->def;
@@ -285,8 +300,8 @@ void app_init(void)
         ok = set.par[p] >= ps_param(p)->lo && set.par[p] <= ps_param(p)->hi;
     if (!ok)
         settings_defaults();
-    else if (ps_world_is_chill(set.world) != mode_chill())   /* (a world not the mode's: the mode's first) */
-        set.world = last_world[mode_chill()];
+    boot_world();                            /* (not the saved world and mode; nothing marked unsaved) */
+    last_world[0] = 2;                       /* (PSY's at power-on COLD SIGNAL, as RAM starts: the host's "reboot" keeps it) */
     last_world[mode_chill()] = set.world;
     boot_hold = 1;                           /* (the boot's waits and the logo in silence: app_frame lets it go) */
     intro_armed = played = 0;
@@ -362,10 +377,12 @@ static int page_lane(int p)              /* the lane a page acts on (the screen 
          : p >= PG_LINE && p <= PG_LINE_BS ? LANE_LINE : -1;
 }
 
+enum { MSG_MODE = 1, MSG_SHAPE, MSG_KIT };   /* ui.msg_pend */
+
 static struct {
     char msg[2][32];
     uint32_t msg_until;
-    uint32_t world_until;                /* PRESETS turned: the header's name white till (0: none) */
+    uint32_t world_until;                /* PRESETS turned: resting, the header's name white till (0: none) */
     uint32_t keys, btn;
     uint32_t klit;                       /* the keys lit (the host's checks) */
     uint32_t touched_at;                 /* the hand's latest touch (a key, a button, a knob) */
@@ -397,6 +414,7 @@ static struct {
     uint8_t kits_seen;                   /* the engine's kits as last said */
     float meter_s[NPART];                /* the mix's meters as drawn (falling back) */
     uint8_t msg_kit;                     /* the message a kit's: its words its parts' types, in their hues (the parts) */
+    uint8_t msg_pend;                    /* the message's second part a value that may wait for the beat (MSG_*) */
     int8_t thrown_type;
     uint8_t page;
     uint8_t redraw;
@@ -469,6 +487,7 @@ void app_say(const char *a, const char *b)
     str_put(ui.msg[0], sizeof ui.msg[0], a);
     str_put(ui.msg[1], sizeof ui.msg[1], b);
     ui.msg_kit = 0;
+    ui.msg_pend = 0;
     ui.msg_until = plat_ms() + 1300u;
     ui.redraw = 1;
     if (!ann_on())
@@ -730,6 +749,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         plat_store_save(OBJ_SETTINGS, &o, (end + 3u) & ~3u);
         return 1;
     }
+    if (!strcmp(cmd, "mode_world")) {    /* (a script's: the world a MODE turn into its mode goes to, whatever the boot's) */
+        int w = atoi(a) % PS_NWORLD;
+        last_world[ps_world_is_chill(w)] = (uint8_t)w;
+        return 1;
+    }
     if (!strcmp(cmd, "echopeak") && !strcmp(a, "reset")) {   /* the held echo's highest from here (echo_peak) */
         ps_host_echo_peak(1);
         return 1;
@@ -865,10 +889,11 @@ static int knob_step(uint32_t since, int32_t d, int range)
     return step;
 }
 
-/* MODE turned: the mode's world (the last played in it) from the next bar, the bass's shape AUTO; as that world
- * begins (resting: at once), TEMPO back to 0 and AUTO PLAY, if it played, on again in the mode, planned anew. Till
- * then the music goes on as it was (a set's: its tempo, its knobs, kept) */
-static uint8_t mode_pend, mode_au;       /* (a turn waiting for its world; AUTO PLAY to go on then) */
+/* MODE turned: the mode's world (the last played in it), the bass's shape AUTO. While it plays: from the next bar the
+ * tempo glides to that world's over two bars while the old world goes on (psy.c mtg), then the new world begins; resting:
+ * at once. TEMPO back to 0 as the glide begins (turned during it: kept), AUTO PLAY, if it played, on again in the mode,
+ * planned anew, as the glide ends. Till the glide the music goes on as it was (a set's: its tempo, its knobs, kept) */
+static uint8_t mode_pend, mode_au;       /* (a turn waiting: 1 for its glide, 2 for its world; AUTO PLAY to go on) */
 static void mode_set(int chill)
 {
     int w;
@@ -889,23 +914,33 @@ static void mode_set(int chill)
                 ps_fx(id, 0);
         pf.fx_held = 0;
     }
-    ps_chill(chill);                     /* (its effects and its echo at once) */
-    par_fit();
+    ps_chill(chill);                     /* (its effects and its echo: with its world, psy.c) */
     w = last_world[chill != 0];
     set.world = (uint8_t)w;
     ps_bass_shape(PS_SHAPE_AUTO);
     ps_world(w);
     mode_pend = 1;
-    ui.world_until = plat_ms() + 400u;   /* (the header's name white a moment, as PRESETS does) */
+    ui.world_until = plat_ms() + 400u;   /* (as PRESETS does; playing, the name is in the pending colour) */
 }
-static void mode_frame(void)             /* each frame: a MODE turned, once a world of its plays (resting: at once) */
+static void mode_frame(void)             /* each frame: a MODE turned, its glide begun, then over (resting: at once) */
 {
-    if (!mode_pend || (ps_playing() && ps_world_is_chill(ps_world_playing()) != mode_chill()))
+    int there, glide;
+    if (!mode_pend)
+        return;
+    glide = ps_tempo_glide();            /* (before the world: the render ends it as its world begins) */
+    there = !ps_playing() || ps_world_is_chill(ps_world_playing()) == mode_chill();
+    if (!there && !glide)                /* (before its bar: as it was) */
+        return;
+    if (mode_pend == 1) {
+        mode_pend = 2;
+        kg.mv[P_TEMPO] = 0;              /* (SAVE's glide: TEMPO the new world's at once) */
+        set.par[P_TEMPO] = 0;
+        ps_set(P_TEMPO, 0);
+    }
+    if (!there || glide)
         return;
     mode_pend = 0;
-    kg.mv[P_TEMPO] = 0;                  /* (SAVE's glide: TEMPO the new world's at once) */
-    set.par[P_TEMPO] = 0;
-    ps_set(P_TEMPO, 0);
+    par_fit();                           /* (the mode's ranges: only now, the old world's echo time kept till then) */
     if (mode_au) {
         mode_au = 0;
         au_start();
@@ -1046,6 +1081,8 @@ static void knob_turn(int k, int32_t d)
         app_say(TRACK_NAME[mix_track % NTRACK], v);
     } else
         app_say(knob_name(page, k), t);
+    if (page == PG_GLOBAL && k == 3)
+        ui.msg_pend = MSG_MODE;
 }
 
 static void world_step(int32_t d)
@@ -1066,7 +1103,7 @@ static void world_step(int32_t d)
         set_dirty = 1;
     }
     ps_world(w);
-    ui.msg_until = 0;                    /* no message: the header's own name changes, white a moment, the BPM stays */
+    ui.msg_until = 0;                    /* no message: the header's own name and BPM say it (pending: in colour) */
     ui.world_until = plat_ms() + 400u;
     ui.redraw = 1;
     if (ann_on()) {
@@ -1532,6 +1569,7 @@ static void input(void)
         int c = (ps_bass_shape_now() + (int)e % PS_NSHAPE + PS_NSHAPE) % PS_NSHAPE;
         ps_bass_shape(c);
         app_say("BASS", ps_bass_shape_name(c));
+        ui.msg_pend = MSG_SHAPE;
     } else if (e != 0 && ui.page == PG_ECHO) {     /* ECHO: the echo's kind */
         int c = (ps_echo_kind_now() + (int)e % PS_NECHO + PS_NECHO) % PS_NECHO;
         ps_echo_kind(c);
@@ -1555,6 +1593,7 @@ static void input(void)
     } else if (e != 0 && ui.page == PG_MAIN) {     /* MAIN: the kit (forward: another; back: the one before) */
         ps_kit((int)e);
         app_say(e > 0 ? "KIT" : ps_ui.kit_depth ? "KIT BACK" : "KIT", e > 0 || ps_ui.kit_depth ? "NEXT BAR" : "NONE BEFORE");
+        ui.msg_pend = MSG_KIT;
     } else if (e != 0)                             /* GLOBAL: none */
         app_say("NO ALGO", "");
     if (down & (1u << B_OCTDN | 1u << B_OCTUP)) {
@@ -1853,6 +1892,101 @@ static void draw_battery(int b)
         cv_rect(x + 2, y + 10 - i * 3, 4, 2, b == 1 ? C_LOW : C_HI);
 }
 
+/* ------------------------------------------------------ set, not yet taken --- */
+/* A value set but not yet the music's waits for the beat: the screen shows what was set, in a colour that says how big
+ * the change is (green a small one, redder the bigger), so a knob is not turned too far before it takes effect. Each
+ * pend_*: 0 nothing waits (and resting nothing does), else 1..100. It is what is set against what plays, asked of the
+ * engine: PRESETS (the name and the BPM, till the next bar; 100: 50 BPM off; a tempo that stays, a clock's or AUTO
+ * PLAY's: the name green, the BPM as it is), MODE (100, till the new mode's world
+ * plays and its tempo has glided), SAVE's glide (a knob's way still to go, of its range; TEMPO's, 50 BPM), GROOVE's
+ * shape and MAIN's kit (till the next bar; always green) */
+static int pend_mag(int32_t delta, int32_t span)
+{
+    delta = delta < 0 ? -delta : delta;
+    return !delta || span <= 0 ? 0 : clamp((int)((delta * 100 + span / 2) / span), 1, 100);
+}
+static int mode_waits(void)              /* (the old mode's world still the one playing) */
+{
+    return ps_playing() && ps_world_is_chill(ps_world_playing()) != mode_chill();
+}
+static int pend_mode(void) { return mode_waits() || (ps_playing() && ps_tempo_glide()) ? 100 : 0; }
+static int tempo_stays(void)             /* a MIDI clock's or AUTO PLAY's: the same whatever the world and TEMPO */
+{
+    return ps_bpm_with(0) == ps_bpm_with(ps_param(P_TEMPO)->hi);
+}
+static int pend_world(void)              /* the header's world name */
+{
+    int w = ps_world_now(), was = ps_world_playing(), m;
+    if (!ps_playing() || w == was)
+        return 0;
+    if (pend_mode())
+        return 100;
+    m = tempo_stays() ? 0 : pend_mag(ps_world_bpm(w) - ps_world_bpm(was), 50);
+    return m ? m : 1;                    /* (the same tempo: another world all the same) */
+}
+static int gliding(int p)                /* SAVE's glide has it on its way */
+{
+    return ps_playing() && kg.on && kg.mv[p] && !au_owns(p);
+}
+static int pend_bpm(void)                /* the header's tempo */
+{
+    int w = ps_world_now(), was = ps_world_playing(), m, t;
+    if (!ps_playing() || tempo_stays())
+        return 0;
+    if (pend_mode())
+        return 100;
+    m = w == was ? 0 : pend_mag(ps_world_bpm(w) - ps_world_bpm(was), 50);
+    t = gliding(P_TEMPO) ? pend_mag(ps_param(P_TEMPO)->def - ps_get(P_TEMPO), 50) : 0;
+    return m > t ? m : t;
+}
+static int bpm_set(void)                 /* the tempo set, while pend_bpm: MODE's world brings its own (mode_frame:
+                                          * TEMPO 0), SAVE's glide ends at TEMPO's default */
+{
+    return ps_bpm_with(mode_waits() && !ps_tempo_glide() ? 0 : gliding(P_TEMPO) ? ps_param(P_TEMPO)->def : ps_get(P_TEMPO));
+}
+static int head_bpm(void)                /* the header's number: pending, the tempo set; a MODE turn's counts along,
+                                          * in its colour till it is there */
+{
+    return pend_bpm() && !pend_mode() ? bpm_set() : ps_bpm_now();
+}
+static int pend_knob(int page, int k)    /* (GLOBAL's K4: MODE) */
+{
+    int p;
+    if (page == PG_GLOBAL)
+        return k == 3 ? pend_mode() : 0;
+    p = page_par(page, k);
+    if (p == P_TEMPO)                    /* (it says a BPM: the header's) */
+        return pend_bpm();
+    if (p < 0 || !gliding(p))
+        return 0;
+    return pend_mag(ps_param(p)->def - ps_get(p), par_hi(p) - ps_param(p)->lo);
+}
+static int pend_shape(void) { return ps_playing() && ps_shape_pending() ? 1 : 0; }
+static int pend_kit(void) { return ps_playing() && ps_kit_pending() ? 1 : 0; }
+/* a pending value's colour, m 1..100: green over yellow (50) to red, whatever the theme (hsv's hues it folds, MONO
+ * greys them); light: inked to read on the paper */
+static uint16_t pend_col(int m)
+{
+    int v = m * 510 / 100;
+    uint16_t c = RGB(clamp(v, 0, 255), clamp(510 - v, 0, 255), 0);
+    return light ? ink(c, 1) : c;
+}
+
+static void knob_shown(int page, int k, char *t, int32_t *pos, int32_t *span)   /* knob_value as the screen has it: a
+                                          * pending one the value set (the bar under it where it is) */
+{
+    knob_value(page, k, t, pos, span);
+    if (pend_knob(page, k) && page != PG_GLOBAL) {
+        int p = page_par(page, k);
+        if (p == P_TEMPO)                /* (par_text says TEMPO and ROOT as the engine has them now) */
+            int_text(bpm_set(), t);
+        else if (p == P_ROOT)
+            note_text(ps_world_root(ps_world_now()) + ps_param(p)->def, t);
+        else
+            par_text(p, ps_param(p)->def, t);
+    }
+}
+
 static void draw_header(uint32_t now)
 {
     char t[12];
@@ -1883,11 +2017,17 @@ static void draw_header(uint32_t now)
                 while (*c == ' ')
                     c++;
             }
-        } else
-            cv_text(x + 8, y, f, ui.msg[1], C_HI);
+        } else {
+            int m = ui.msg_pend == MSG_MODE ? pend_mode() : ui.msg_pend == MSG_SHAPE ? pend_shape()
+                  : ui.msg_pend == MSG_KIT ? pend_kit() : 0;
+            cv_text(x + 8, y, f, ui.msg[1], m ? pend_col(m) : C_HI);
+        }
     } else {
         uint32_t tick = ps_ui.tick, beat = tick / PS_TPB % 4u;
-        if (now < ui.world_until)            /* just turned to */
+        const int pw = pend_world(), pb = pend_bpm();
+        if (pw)                              /* (set, the old one still playing) */
+            cv_text(10, 6, &FONT_B, ps_world_name(ps_world_now()), pend_col(pw));
+        else if (now < ui.world_until)       /* just turned to */
             cv_text(10, 6, &FONT_B, ps_world_name(ps_world_now()), C_FG);
         else if (ps_playing()) {             /* the world's name, a rainbow drifting with the hues and flowing to the
                                               * right with the beat: a sextant a beat, most of it as the beat lands */
@@ -1897,9 +2037,9 @@ static void draw_header(uint32_t now)
         }
         else
             cv_text(10, 6, &FONT_B, ps_world_name(ps_world_now()), C_GRAY);
-        int_text(ps_bpm_now(), t);           /* (a MODE turn's tempo on its way) */
+        int_text(head_bpm(), t);
         x = r - text_w(&FONT_B, t) - 14;
-        cv_text(x, 6, &FONT_B, t, C_FG);
+        cv_text(x, 6, &FONT_B, t, pb ? pend_col(pb) : C_FG);
         if (ps_playing())                    /* the beat: a lamp, its hue a step round each beat, white on the bar's */
             cv_rect(r - 8, 12, 8, 8, tick % PS_TPB < 6u ? (beat == 0u ? C_FG : part_col(LANE_HUE[beat + 1u], 255))
                                                       : part_col(LANE_HUE[beat + 1u], 60));
@@ -1935,6 +2075,7 @@ static void marks_update(void)
         str_put(ui.msg[0], sizeof ui.msg[0], "KIT");
         str_put(ui.msg[1], sizeof ui.msg[1], t);
         ui.msg_kit = (uint8_t)mask;
+        ui.msg_pend = 0;
         ui.msg_until = plat_ms() + 1300u;
         ui.redraw = 1;
         if (ann_on())
@@ -2168,7 +2309,8 @@ static void draw_rule(void)
     } else if (ui.page == PG_GROOVE || ui.page == PG_ECHO) {   /* the bass's shape; the echo's kind */
         xs = 6;
         xs = cv_text(xs, 0, &FONT_XS, ui.page == PG_GROOVE ? ps_bass_shape_name(ps_bass_shape_now())
-                                                           : ps_echo_kind_name(ps_echo_kind_now()), C_HI) + 6;
+                                                           : ps_echo_kind_name(ps_echo_kind_now()),
+                     ui.page == PG_GROOVE && pend_shape() ? pend_col(pend_shape()) : C_HI) + 6;
     } else if (((ui.page >= PG_KICK && ui.page <= PG_LINE_BS) || ui.page == PG_MIX) && ps_ntypes(algo_part()) > 1) {
         /* a part's page, or MIX's track: its type */
         int part = algo_part();
@@ -2212,16 +2354,20 @@ static void draw_knobs(uint32_t now)
         int32_t x = 6 + i * 59, w = 52, pos, span;
         int lit = ui.turned_at[i] && now - ui.turned_at[i] < 600u;
         const char *name = knob_name(page, (int)i);
+        int m;
+        uint16_t vc;
         if (!name[0])
             continue;
-        knob_value(page, (int)i, t, &pos, &span);
+        knob_shown(page, (int)i, t, &pos, &span);
+        m = pend_knob(page, (int)i);
+        vc = m ? pend_col(m) : lit ? C_FG : C_HI;
         cv_text(x, 14, &FONT_XS, name, lit ? C_FG : C_GRAY);
         if (text_w(&FONT_B, t) <= w)         /* (a long name: the narrower; longer still, smaller: ANSWER 1/2) */
-            cv_text(x, 29, &FONT_B, t, lit ? C_FG : C_HI);
+            cv_text(x, 29, &FONT_B, t, vc);
         else if (text_w(&FONT_S, t) <= w || text_w(&FONT_XS, t) <= w)
-            cv_text(x, 29, text_w(&FONT_S, t) <= w ? &FONT_S : &FONT_XS, t, lit ? C_FG : C_HI);
+            cv_text(x, 29, text_w(&FONT_S, t) <= w ? &FONT_S : &FONT_XS, t, vc);
         else
-            cv_text(x, 32, &FONT_T, t, lit ? C_FG : C_HI);
+            cv_text(x, 32, &FONT_T, t, vc);
         cv_rect(x, 51, w, 2, C_LINE);
         if (span > 0) {                      /* the value: a run of hues, from the knob's own */
             int32_t len = w * pos / span, j;
@@ -2425,8 +2571,9 @@ static uint8_t splashed;                 /* the device's splash showed the face 
 void app_splash(void)
 {
     if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) <= 0 || (set.flags & ~(SET_MIDI | SET_CHILL)) != 0u)
-        settings_defaults();             /* (the mode saved, or the defaults': its scheme from the first; app_init reads
-                                          * them again) */
+        settings_defaults();
+    boot_world();                        /* (the boot's mode, not the saved: its scheme from the first, THEME as saved;
+                                          * app_init reads them again) */
     light = (uint8_t)mode_chill();
     draw_logo(LOGO_FACE, 0);
     splashed = 1;
@@ -2525,6 +2672,43 @@ int app_expect(const char *what, int *got)
 {
     if (!strcmp(what, "world"))
         *got = ps_world_now();
+    else if (!strcmp(what, "pend_world"))    /* a value set, not yet the music's: 0 none, else 1..100 (green..red) */
+        *got = pend_world();
+    else if (!strcmp(what, "head_bpm"))
+        *got = head_bpm();
+    else if (!strcmp(what, "pend_bpm"))
+        *got = pend_bpm();
+    else if (!strcmp(what, "pend_knob")) {   /* (the page's largest) */
+        int k, m;
+        for (*got = 0, k = 0; k < 4; k++)
+            if ((m = pend_knob(ui.page, k)) > *got)
+                *got = m;
+    } else if (!strcmp(what, "shown_tempo") || !strcmp(what, "shown_root")) {   /* GROOVE's K1, K2 as the screen says */
+        char t[16];                          /* them (the root: its pitch class, 0 C .. 11 B) */
+        int32_t pos, span;
+        int k = what[6] == 'r', n;
+        knob_shown(PG_GROOVE, k, t, &pos, &span);
+        if (!k)
+            *got = atoi(t);
+        else
+            for (*got = -1, n = 0; n < 12; n++) {
+                char u[16];
+                note_text(n, u);
+                if (!strcmp(t, u))
+                    *got = n;
+            }
+    } else if (!strcmp(what, "pend_shape"))
+        *got = pend_shape();
+    else if (!strcmp(what, "pend_kit"))
+        *got = pend_kit();
+    else if (!strcmp(what, "contrast_pend")) {   /* the least contrast to the ground (x10) of its colours */
+        uint32_t c, least = 1000u;
+        int m;
+        for (m = 1; m <= 100; m++)
+            if ((c = contrast10(pend_col(m), C_BG)) < least)
+                least = c;
+        *got = (int)least;
+    }
     else if (!strcmp(what, "page"))          /* 0 MAIN .. 8 EVENTS, 9 ATMOS, 10 LINE .. 13 LINE 2 SOUND, 14 MIX, 15 ECHO, 16 GLOBAL (PG_*) */
         *got = ui.page;
     else if (!strcmp(what, "bar"))           /* bars since PLAY */
@@ -2668,8 +2852,8 @@ int app_expect(const char *what, int *got)
         *got = ps_beat_tick();
     else if (!strcmp(what, "step_max"))     /* (the output's largest step from one frame to the next, x10000) */
         *got = ps_host_step(0);
-    else if (!strcmp(what, "rhythm_516"))   /* (the rhythm held is named 5/16: CHILL's on 1/8T's key) */
-        *got = !strcmp(ps_rhythm_name(ps_rhythm()), "5/16");
+    else if (!strcmp(what, "rhythm_332"))   /* (the rhythm held is named 3/32: CHILL's on 1/8T's key) */
+        *got = !strcmp(ps_rhythm_name(ps_rhythm()), "3/32");
     else if (!strcmp(what, "glide"))        /* (SAVE's glide going on) */
         *got = kg.on;
     else if (!strcmp(what, "glide_hit"))    /* (its stepped knobs came in on its last tick: a bar's first) */
@@ -2884,12 +3068,18 @@ int app_expect(const char *what, int *got)
         *got = set.par[P_TEMPO] == 0 && ps_get(P_TEMPO) == 0 && ps_bpm() == ps_world_bpm(ps_world_now());
     else if (!strcmp(what, "bpm_now"))       /* the tempo as it is now (a MODE turn's glide: on its way) */
         *got = ps_bpm_now();
-    else if (!strcmp(what, "tempo_glide"))   /* a MODE turn's tempo gliding over the new world's first bar */
+    else if (!strcmp(what, "tempo_glide"))   /* a MODE turn's tempo gliding over two bars */
         *got = ps_tempo_glide();
     else if (!strcmp(what, "tempo_glides"))  /* (host) MODE turns' tempo glides begun */
         *got = ps_host_mtg(0);
-    else if (!strcmp(what, "tempo_mid"))     /* (host) the last glide's tempo halfway through its bar */
+    else if (!strcmp(what, "tempo_mid"))     /* (host) the last glide's tempo halfway through */
         *got = ps_host_mtg(1);
+    else if (!strcmp(what, "tempo_bars"))    /* (host) the bars the last glide went before the new world began */
+        *got = ps_host_mtg(2);
+    else if (!strcmp(what, "tempo_jump"))    /* (host) the tempo's largest step while playing since last asked, x10 */
+        *got = ps_host_mtg(3);
+    else if (!strcmp(what, "world_playing")) /* the world heard (a MODE turn's: the old one till its glide is over) */
+        *got = ps_world_playing();
     else if (!strcmp(what, "events"))        /* events begun */
         *got = ps_stat(0);
     else if (!strcmp(what, "thrown"))        /* thrown by the keys and remembered (up to 8) */

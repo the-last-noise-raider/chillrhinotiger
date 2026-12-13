@@ -9,7 +9,10 @@
 # treatment the one it had). intros: begun since "hits mark"; intro_gap_min: the set's smallest gap between two,
 # minutes; voice_repeats: AUTO's clips heard again in the set; intro_ride_off: bars of an intro, from its second, with
 # the ride not at rest. (TONE A, B: group 0; TONE C: group 3. The set: 7, 60 minutes, CHILL)
-wait 2400
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
 voices load app/tests/data/voices-test.bin
 expect vox_n 3
 # the choice

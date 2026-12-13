@@ -17,9 +17,14 @@ tap SAVE
 wait 30
 tap HOME
 wait 30
-# the boot, again (PSY): the logo whole, then gone
+# the boot, again: the logo whole, then gone (switched on in CHILL: MODE back to PSY inside it, COLD SIGNAL)
 reboot
-wait 1900
+wait 30
+tap GLO
+turn K4 -1
+tap HOME
+wait 1630
+expect world 2
 expect held 1
 wait 498
 press PLAY
