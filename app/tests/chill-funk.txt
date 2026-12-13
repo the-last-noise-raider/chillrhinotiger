@@ -71,7 +71,7 @@ expect swing_pct 64
 expect ghosts >7            # (4 bars, 3 a bar)
 expect ghosts <13
 expect bass_cut 0
-expect step_max <16000
+expect step_max <3600       # (the ghost claps' and accents' noise, ~3100; FUNK 50 here ~2200: clicks are bass_cut's)
 # HALF: its own notes on the eighths, so the off-16th pops carry the swing
 tap HOME
 wait 30
