@@ -50,8 +50,9 @@ download M-VAVE's own firmware (FM-1.fwsc), choose it there and press the button
 
 ## 2. Starting up
 
-Switch the FM-1 on and the logo shows. When it goes, the FM-1 waits, paused, with the settings you saved (see 10.
-Saving); at first in CHILL, in MOSS TEMPLE, with the light screen (see 9.1). Press PLAY to start (or send MIDI start).
+Switch the FM-1 on and the logo shows. When it goes, the FM-1 waits, paused, in STILL WATER, the slowest world: in
+CHILL, with the light screen (see 9.1). It starts there every time, whatever world and mode you saved; your knobs, Lights
+and Theme come back as you saved them (see 10. Saving). Press PLAY to start (or send MIDI start).
 
 ![The logo: a rhino-tiger face in rings of colour, 癒, 犀 and 虎 one above the other in rainbow colours, and between them two bands, CHILL and RHINOTIGER](img/screen-logo.png "The logo")
 
@@ -638,10 +639,10 @@ The settings for the screen and the buttons, and the page to save from (see 10. 
 - THEME (default NEON): the colours of the screen and how they move. In CHILL each theme has its light colours.
 - 2 CORES (or 1 CORE): how much of its time the audio is using, as `now/peak%`: the load now, and the longest block in the last 3 seconds. It is only a reading; the knob does nothing. It is named `2 CORES` while the FM-1's second core runs and `1 CORE` when it does not. If it ends in `%!`, for example `83/96%!`, the music came close to what the FM-1 can compute, and it has gone lighter (see below).
 - MODE (default CHILL): PSY or CHILL, the eight psytrance worlds or the nine psy-chill ones (see 9.1). Turned, the music
-  goes from the next bar to the world you last played in that mode (at first COLD SIGNAL or MOSS TEMPLE), TEMPO goes back
+  goes from the next bar to the world you last played in that mode (in PSY at first COLD SIGNAL), TEMPO goes back
   to 0 and the bass's shape to AUTO. While it plays, the tempo goes over across that first bar, evenly, from the old
   world's to the new one's (the header counts it along); stopped, or following a MIDI clock, it changes at once. The
-  screen turns at once: light in CHILL, dark in PSY. SAVE keeps the mode.
+  screen turns at once: light in CHILL, dark in PSY. Switched on again, the FM-1 is back in CHILL (see 2.).
 
 The second core renders ATMOS a block ahead, with no delay, and EVENTS a block behind (the one-shot sounds the generator throws, and the keys' throws too), about 5.8 ms later than on one core. If the second core cannot run, it is given up and everything runs on the first.
 
@@ -909,7 +910,7 @@ and fine, and nine for psy-chill (see 9.1).
 | --- | --- | --- | --- | --- |
 | SWAMP RADIO | 145 | F | 16 bars | Low and muffled: a soft stuttering bass, wet clicks, a thick murmur. The atmosphere is loud and the line seldom plays. |
 | UNDER THE ROOTS | 148 | E | 24 bars | Deep and long: a thick low bass, a growl now and then, sinking sounds, a dark swell. |
-| COLD SIGNAL | 152 | F# | 16 bars | Cold dark psy: hard short sixteenths, a short line creeping in semitones, lasers, a thin band of noise. This is the world you start in. |
+| COLD SIGNAL | 152 | F# | 16 bars | Cold dark psy: hard short sixteenths, a short line creeping in semitones, lasers, a thin band of noise. This is the PSY world MODE turns to at first. |
 | RUBBER CIRCUS | 156 | G | 8 bars | Bouncing: the bass jumps now and then, a talking line, gurgles, sudden turns. Now and then a bar of triplets, and more gallops. |
 | BLACK UNDERTOW | 160 | E | 16 bars | Heavy: a distorted bass, a long dragging line, groans. Big breaks. |
 | COPPER NERVE | 168 | F | 8 bars | Tight: a short metallic repeat, the staircases begin, a ride on the eighths, and a bar of triplets fairly often. |
@@ -920,7 +921,7 @@ and fine, and nine for psy-chill (see 9.1).
 
 Turn MODE on GLOBAL to CHILL and the FM-1 plays psy-chill: nine worlds of their own, from 76 to 116 BPM, slower and
 rounder, the bass often in half time or dub. PRESETS then goes round these nine only, slowest to fastest; turn MODE back
-to PSY for the eight above. SAVE keeps the mode.
+to PSY for the eight above. The FM-1 always starts in CHILL, in STILL WATER (see 2. Starting up).
 
 In CHILL the screen is light: a warm white, dark text, and the parts' colours deepened so that every word reads (at least
 4.5:1 against the white, the marks at least 3:1). Each THEME has its light colours. The rare system screens (starting,
@@ -928,13 +929,13 @@ updating, a crash) stay black.
 
 | World | Tempo | Root | Break | Character |
 | --- | --- | --- | --- | --- |
-| STILL WATER | 76 | D | 16 bars | The calmest: the kick as ever, a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. |
+| STILL WATER | 76 | D | 16 bars | The calmest: the kick as ever, a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. This is the world you start in. |
 | FERN CAVE | 78 | D# | 16 bars | Deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a rare low line. |
 | NIGHT BLOOM | 82 | E | 16 bars | Dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low. For its dark chord, turn Dark up. |
 | SLOW COMET | 86 | F# | 16 bars | Space chill: a bright high line floating with a wah, the atmosphere up, more of the high sounds thrown. |
 | CLAY DRUMS | 90 | G | 8 bars | Organic: a woody clap, long hats like shakers, a ride, gurgling sounds thrown, a sparse bass, a plucked line. |
 | DUST LANTERN | 94 | F | 8 bars | Downtempo with drive: the roll most of the time, a warm gliding line. |
-| MOSS TEMPLE | 100 | E | 16 bars | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front, few sounds thrown. This is the chill world you start in. |
+| MOSS TEMPLE | 100 | E | 16 bars | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front, few sounds thrown. |
 | SLOW TIDE | 108 | F | 16 bars | Psydub: the bass mostly in HALF, a line that swings like a wah. |
 | AMBER ORBIT | 116 | F# | 8 bars | Melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter line that plays more. |
 
@@ -954,8 +955,9 @@ TIME also 1/4 and 3/8 (see 5.16). The DUB effect stretches 3/16 and 1/4 half aga
 
 ## 10. Saving
 
-On GLOBAL, tap SAVE to keep everything: the mode and the world, every knob of every page, Lights and Theme. They come back
-the next time the FM-1 starts. While something is not saved, the rule there says `SAVE: KEEP IT` and SAVE stays lit, and the header says
+On GLOBAL, tap SAVE to keep every knob of every page, Lights and Theme. They come back the next time the FM-1 starts.
+The mode and the world do not: it always starts in STILL WATER, the slowest world. A TEMPO saved turned far down in a
+faster world plays there at 75, the slowest the FM-1 goes. While something is not saved, the rule there says `SAVE: KEEP IT` and SAVE stays lit, and the header says
 `SAVED` when it is done, or `SAVE FAILED` if it could not be. Elsewhere SAVE calls a break (see 8. Sections), so go to GLOBAL to save.
 
 The types and shapes that ALGORITHM picks, the muted parts, the octave, the keys' loop and AUTO PLAY being on are not saved: the music

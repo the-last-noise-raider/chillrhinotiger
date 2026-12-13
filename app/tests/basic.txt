@@ -168,11 +168,11 @@ wait 30
 expect dirty 0
 reboot
 wait 600
-expect world 3
+expect world 11             # (switched on: STILL WATER; the knobs as saved)
 expect param0 60
 expect param34 30
 expect engine4 4
-expect bpm 160
+expect bpm 80               # 76 + 4
 # PLAY in the logo begins it at once; again, rests it
 expect held 1
 tap PLAY

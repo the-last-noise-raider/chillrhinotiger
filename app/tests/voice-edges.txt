@@ -9,7 +9,10 @@
 # a frame to the next since "voicepeak reset", x1000 (it grows with the tone's height and loudness; measured: TONE A
 # playing, DEEP up to 29, STUTTER's seams 42, OCTAVE at 255 52; without these fades and the octave's hold: the end
 # 67, the third pass 151, the octave wrapped 156); voice_starts: clips begun since "hits mark".
-wait 2400
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
 voices load app/tests/data/voices-test.bin
 voices patch 1 nsamp 23990
 voices patch 1 tail 12007

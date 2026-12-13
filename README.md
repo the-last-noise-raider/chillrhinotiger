@@ -14,7 +14,8 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
   bass in half time or dub. AUTO PLAY plays them too, between 75 and 125 BPM. A turn of MODE while it plays takes the
   tempo over across one bar.
 - **TEMPO's ring** shows only the range a world can reach (from the slowest it may go to 20 above its own).
-- **It starts in CHILL, paused.** After the logo it waits for PLAY (or MIDI start). A mode saved before is kept.
+- **It starts in STILL WATER, paused.** Always in the slowest world (CHILL), whatever world and mode were saved; knobs,
+  Lights and Theme come back as saved. After the logo it waits for PLAY (or MIDI start).
 - **A light screen in CHILL**, each colour chosen again to read well on it. PSY keeps RhinoTiger's dark one.
 - **Effects of its own in CHILL.** On the ECHO page six keys play other effects: 3/32 instead of 1/4T, 3/16 instead of 1/8T, PHASER instead
   of FLANGE, PAN instead of WASH, SPRING instead of RISER, SLOW instead of STAIRS. AUTO PLAY uses them there. With a
@@ -45,13 +46,13 @@ percussion, line, sounds, atmosphere and breaks; the knobs work inside it (see t
 
 | World | BPM | Root | Character |
 | --- | --- | --- | --- |
-| STILL WATER | 76 | D | The calmest: a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. |
+| STILL WATER | 76 | D | The calmest: a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. The world it starts in. |
 | FERN CAVE | 78 | D# | Deep psydub: mostly DUB, a dark bass and dark hats, low sounds, a rare low line. |
 | NIGHT BLOOM | 82 | E | Dark psybient: mostly HALF, a line creeping by semitones, low sounds. Turn DARK up for its dark chord. |
 | SLOW COMET | 86 | F# | Space chill: a bright high line floating with a wah, the atmosphere up, high sounds. |
 | CLAY DRUMS | 90 | G | Organic: a woody clap, long shaker-like hats, a ride, gurgling sounds, a sparse bass, a plucked line. |
 | DUST LANTERN | 94 | F | Downtempo with drive: the roll most of the time, a warm gliding line. |
-| MOSS TEMPLE | 100 | E | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front. The world it starts in. |
+| MOSS TEMPLE | 100 | E | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front. |
 | SLOW TIDE | 108 | F | Psydub: the bass mostly in HALF, a line that swings like a wah. |
 | AMBER ORBIT | 116 | F# | Melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter, busier line. |
 

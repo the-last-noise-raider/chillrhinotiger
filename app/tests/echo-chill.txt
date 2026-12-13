@@ -1,7 +1,10 @@
 # CHILL's echo: TIME 1/4 and 3/8 too, FEEDBACK here at 95 (stored at half the rate there: twice the time in its
 # memory, DUB its time half again as long down to 75 BPM); PSY's TIME as it was (to 1/4T). FEEDBACK goes to 120 in both
 # (over 100: echo-crush); this script keeps under it. ECHO: K1 FEEDBACK (param25), K3 TIME (param27)
-wait 2400
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
 tap PLAY
 wait 30
 expect mode 1

@@ -7,7 +7,10 @@
 # tempo_mid: the last one's tempo halfway (126 = halfway between 100 and 152: it goes evenly).
 # Back to PSY at 100 a bar takes 2.4 s, so the turn may wait that long: there only the glide's count and middle
 # First: PLAY from the boot (CHILL, the engine still in its first world, COLD SIGNAL): no glide, 100 from the start
-wait 2400
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
 tap PLAY
 wait 600
 expect bpm_now 100
