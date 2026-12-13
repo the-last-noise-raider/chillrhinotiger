@@ -619,7 +619,10 @@ rule.
 
 - TRACK (default KICK): which part the next three knobs act on: KICK, BASS, PERC, EVENTS, ATMOS, LINE (EVT and ATM on the strips).
 - LEVEL (default 80 for the kick, bass, percussion and events; 70 for the line and the atmosphere): its level.
-- SEND (default 0 for the percussion; 50 for the events, the line and the atmosphere): how much of it goes into the echo. The kick and the bass have none: the knob is blank.
+- SEND (default 0 for the kick, the bass and the percussion; 50 for the events, the line and the atmosphere): how much of
+  it goes into the echo. The kick's and the bass's are CHILL's only: in PSY their knob is blank and nothing of them goes
+  in (what you set in CHILL is kept). What goes into the echo is thinned below 150 Hz, so of the bass it is mostly its
+  upper part that comes back, its sub far weaker; its SEND is stronger than the percussion's for that.
 - MUTE (default OFF): turn right to mute the part, left to bring it back. It is the same as the black keys on ECHO (see 7. The
   performance).
 
@@ -793,8 +796,8 @@ bars, see MODE on GLOBAL), though the screen names the new mode's already.
 
 | White key | Row | Effect | What it does |
 | --- | --- | --- | --- |
-| 2 | REPEAT | 3/32 | A dotted 32nd again and again, from the next sixteenth: 3/16 at twice its speed, across the beat as it is. |
-| 4 | REPEAT | 3/16 | A dotted eighth again and again, from the next sixteenth, so it falls across the beat like a dub echo. |
+| 2 | REPEAT | 3/16 | A dotted eighth again and again, from the next sixteenth, so it falls across the beat like a dub echo. |
+| 4 | REPEAT | 3/32 | A dotted 32nd again and again, from the next sixteenth: 3/16 at twice its speed, across the beat as it is. |
 | 7 | FILTER | PHASER | Slow notches sweep through what is above the kick and the bass, up and back once in two bars, the right side a little behind the left. Not while the music plays lighter (see 5.17). |
 | 9 | SPACE | PAN | What is above the kick and the bass sways from left to right and back, once a bar, as long as you hold it. |
 | 14 | MOTION | SPRING | A spring reverb on what is above the kick and the bass, with a soft clang as you press. Not while the music plays lighter (see 5.17). |

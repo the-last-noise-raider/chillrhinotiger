@@ -47,8 +47,8 @@
  *                            On any LINE page LFO acts as it is let go (tapped: the next); held, the line's
  *                            phrase drawn anew from the next bar
  *  15 MIX (EDIT)             K1 the track (the six parts, as the pages), K2 its level, K3 its send into the echo
- *                            (the kick and the bass: none, not shown), K4 its mute (right on, left off); a strip a
- *                            track, its meter, its level and its send
+ *                            (the kick's and the bass's: CHILL only, at first 0; in PSY not shown), K4 its mute
+ *                            (right on, left off); a strip a track, its meter, its level and its send
  *  16 ECHO (FX)              K1..K4 Feedback, Tone, Time, Level (the return)
  *  17 GLOBAL (GLO)           K1..K2 Lights (the buttons' glow), Theme (the screen's colours and how they move: NEON,
  *                            ACID, INFRA, ICE, MONO); K3 shows the audio's load (CPU); K4 none; SAVE here keeps
@@ -84,14 +84,17 @@
 #include "logo.h"
 #include "face.h"
 
-#define SET_MAGIC 0x45544852u            /* "RHTE": the settings record (2: the atmos's four; 3: the line's, 8 worlds;
+#define SET_MAGIC 0x46544852u            /* "RHTF": the settings record (2: the atmos's four; 3: the line's, 8 worlds;
                                           * 4: PHASE's four, the breaks' switch gone into BREAKS; 5: MIX's TOP; 6: the
                                           * percussion's and the line's sends, TOP gone; 7: the sounds' new eight; 8:
                                           * BREAK's MORPH, the last; 9: AUTO's two, after the parameters: a 7's and an
                                           * 8's taken, what they lack at its default; A: PERFORM, the last: a 9's too;
                                           * B: LINE 2's four parameters, AUTO's three after them: an A's taken too;
                                           * C: the riff's four: a B's taken too; D: LINE 2 SOUND's four: a C's
-                                          * taken too; E: LINE SEQ AUTO's four: a D's taken too) */
+                                          * taken too; E: LINE SEQ AUTO's four: a D's taken too; F: the kick's and
+                                          * the bass's sends, the wood's four: an E's taken too) */
+#define SET_MAGICE 0x45544852u           /* "RHTE" */
+#define P_NPARAMS_E P_KICK_SEND          /* the parameters an E's record holds */
 #define SET_MAGICD 0x44544852u           /* "RHTD" */
 #define P_NPARAMS_D P_LA_RIFF            /* the parameters a D's record holds */
 #define SET_MAGICC 0x43544852u           /* "RHTC" */
@@ -114,6 +117,7 @@ typedef struct {
     uint8_t auto_perf;                   /* its hands, how much (0..100) */
 } settings_t;
 static settings_t set;
+_Static_assert(sizeof(settings_t) <= 4096u - 256u, "the settings fit their flash sector's payload (base storage.c)");
 #define SET_MIDI 2u                      /* v1.0's MIDI IN (GLOBAL's K4): MIDI in always on now; a save with it
                                           * still read */
 #define SET_CHILL 4u                     /* MODE (GLOBAL's K4): CHILL, the chill worlds (PS_WORLD_CHILL0 on) */
@@ -258,7 +262,7 @@ void app_init(void)
     ps_init();
     if (plat_cpu2_set(1) == 0)           /* the second core (only now, at power-on): the atmos renders there */
         ps_cores(plat_cpu2_run, plat_cpu2_wait, plat_cpu2_on);
-    {   /* (a D's: without LINE SEQ AUTO's four; a C's: without LINE 2 SOUND's four too; a B's: without the riff's four too, AUTO's three after its parameters; an A's: without LINE 2's four too; a 9's: without PERFORM too; an 8's:
+    {   /* (an E's: without the kick's and the bass's sends and the wood's four; a D's: without LINE SEQ AUTO's four too; a C's: without LINE 2 SOUND's four too; a B's: without the riff's four too, AUTO's three after its parameters; an A's: without LINE 2's four too; a 9's: without PERFORM too; an 8's:
          * without AUTO's two too; a 7's: without MORPH too, the last parameter) */
         int n = plat_store_load(OBJ_SETTINGS, &set, sizeof set);
         uint32_t end8 = (uint32_t)((char *)&set.par[P_NPARAMS_A] - (char *)&set), end7 = end8 - (uint32_t)sizeof set.par[0];
@@ -268,18 +272,23 @@ void app_init(void)
             oldA = n == (int)((end8 + 3u + 3u) & ~3u) && set.magic == SET_MAGICA;
         uint32_t endB = (uint32_t)((char *)&set.par[P_NPARAMS_B] - (char *)&set),
                  endC = (uint32_t)((char *)&set.par[P_NPARAMS_C] - (char *)&set),
-                 endD = (uint32_t)((char *)&set.par[P_NPARAMS_D] - (char *)&set);
+                 endD = (uint32_t)((char *)&set.par[P_NPARAMS_D] - (char *)&set),
+                 endE = (uint32_t)((char *)&set.par[P_NPARAMS_E] - (char *)&set);
         int oldB = n == (int)((endB + 3u + 3u) & ~3u) && set.magic == SET_MAGICB,
             oldC = n == (int)((endC + 3u + 3u) & ~3u) && set.magic == SET_MAGICC,
-            oldD = n == (int)((endD + 3u + 3u) & ~3u) && set.magic == SET_MAGICD;
-        ok = old7 || old8 || old9 || oldA || oldB || oldC || oldD || (n == (int)sizeof set && set.magic == SET_MAGIC);
-        if (old7 || old8 || old9 || oldA || oldB || oldC || oldD) {   /* AUTO's (what there is of them) where they are now,
+            oldD = n == (int)((endD + 3u + 3u) & ~3u) && set.magic == SET_MAGICD,
+            oldE = n == (int)((endE + 3u + 3u) & ~3u) && set.magic == SET_MAGICE;
+        ok = old7 || old8 || old9 || oldA || oldB || oldC || oldD || oldE ||
+             (n == (int)sizeof set && set.magic == SET_MAGIC);
+        if (old7 || old8 || old9 || oldA || oldB || oldC || oldD || oldE) {   /* AUTO's (what there is of them) where they are now,
                                                                * the new parameters' defaults (LINE 2's, the riff's,
-                                                               * LINE 2 SOUND's, LINE SEQ AUTO's) */
-            uint32_t end = oldD ? endD : oldC ? endC : oldB ? endB : end8;
+                                                               * LINE 2 SOUND's, LINE SEQ AUTO's, the sends,
+                                                               * the wood's) */
+            uint32_t end = oldE ? endE : oldD ? endD : oldC ? endC : oldB ? endB : end8;
             for (p = 0; p < 3; p++)          /* (no memmove on the device; apart, the new place after the old) */
                 (&set.auto_len)[p] = ((uint8_t *)&set)[end + (uint32_t)p];
-            for (p = oldD ? P_NPARAMS_D : oldC ? P_NPARAMS_C : oldB ? P_NPARAMS_B : P_NPARAMS_A; p < P_NPARAMS; p++)
+            for (p = oldE ? P_NPARAMS_E : oldD ? P_NPARAMS_D : oldC ? P_NPARAMS_C : oldB ? P_NPARAMS_B : P_NPARAMS_A;
+                 p < P_NPARAMS; p++)
                 set.par[p] = ps_param(p)->def;
             set.magic = SET_MAGIC;
         }
@@ -321,16 +330,22 @@ static const char *const PAGE_NAME[NPAGE] = {"MAIN", "GROOVE", "BREAK", "BUILD",
                                              "LINE", "LINE SEQ", "LINE 2", "LINE 2 SOUND", "MIX", "ECHO", "GLOBAL"};
 static const uint8_t PAGE_BTN[NPAGE] = {B_HOME, B_HOME, B_SEQ, B_SEQ, B_SEQ, B_SEL, B_SEL, B_ENV, B_ENV, B_ENV, B_LFO, B_LFO, B_LFO, B_LFO, B_EDIT,
                                         B_FX, B_GLO};
-/* MIX's tracks: the parts (PART_*), each its level, its send into the echo (-1: none, the kick's and the bass's low
- * end kept out of it) and its mute */
+/* MIX's tracks: the parts (PART_*), each its level, its send into the echo and its mute. The kick's and the bass's
+ * sends are CHILL's only (track_send; the echo's high-pass keeps their low end out of it) */
 #define NTRACK NPART
 /* (in the sounds' pages' order: the events, the atmos, then the line) */
 static const int8_t TRACK_PART[NTRACK] = {PART_KICK, PART_BASS, PART_PERC, PART_EVENTS, PART_ATMOS, PART_LINE};
 static const char *const TRACK_NAME[NTRACK] = {"KICK", "BASS", "PERC", "EVENTS", "ATMOS", "LINE"};
 static const int8_t TRACK_LEVEL[NTRACK] = {P_KICK_LEVEL, P_BASS_LEVEL, P_PERC_LEVEL, P_EV_LEVEL, P_ATMOS_LEVEL,
                                            P_LINE_LEVEL};
-static const int8_t TRACK_SEND[NTRACK] = {-1, -1, P_PERC_SEND, P_EV_ECHO, P_ATMOS_WASH, P_LINE_SEND};
+static const int8_t TRACK_SEND[NTRACK] = {P_KICK_SEND, P_BASS_SEND, P_PERC_SEND, P_EV_ECHO, P_ATMOS_WASH,
+                                          P_LINE_SEND};
 static uint8_t mix_track;                /* MIX's K1: the track K2 and K3 act on */
+static int track_send(int i)             /* track i's send now; -1: none, not shown (the kick's, the bass's in PSY) */
+{
+    int pt = TRACK_PART[i];
+    return (pt == PART_KICK || pt == PART_BASS) && !mode_chill() ? -1 : TRACK_SEND[i];
+}
 /* the performance's keys (ECHO), and the parts muted (ECHO's black keys, MIX's K4) */
 enum { ROLE_EVENT, ROLE_FX, ROLE_BLACK };
 static struct {
@@ -363,7 +378,7 @@ static int page_par(int p, int k)
     static const int8_t RIFF[4] = {P_RF_DENSITY, P_RF_MUTATE, P_RF_JUMP, P_RF_HOLD};   /* LINE SEQ on a riff */
     static const int8_t AUTO[4] = {P_LA_RIFF, P_LA_SWAP, P_LA_DENSITY, P_LA_MUTATE};  /* LINE SEQ on AUTO */
     if (p == PG_MIX)
-        return k == 1 ? TRACK_LEVEL[mix_track % NTRACK] : k == 2 ? TRACK_SEND[mix_track % NTRACK] : -1;
+        return k == 1 ? TRACK_LEVEL[mix_track % NTRACK] : k == 2 ? track_send(mix_track % NTRACK) : -1;
     if (p == PG_LINE_SEQ && ps_line_style_now() == 0)   /* (AUTO: its own, whichever plays) */
         return AUTO[k & 3];
     if (p == PG_LINE_SEQ && ps_line_riff_now())
@@ -559,7 +574,7 @@ static const char *knob_name(int page, int k)
     if (page == PG_AUTO)
         return k == 0 ? "AUTO PLAY" : k == 1 ? "MINUTES" : k == 2 ? "SEED" : "PERFORM";
     if (page == PG_MIX)
-        return k == 0 ? "TRACK" : k == 1 ? "LEVEL" : k == 2 ? (TRACK_SEND[mix_track % NTRACK] < 0 ? "" : "SEND")
+        return k == 0 ? "TRACK" : k == 1 ? "LEVEL" : k == 2 ? (track_send(mix_track % NTRACK) < 0 ? "" : "SEND")
              : "MUTE";                   /* (no send: no SEND) */
     return page_par(page, k) < 0 ? "" : ps_param(page_par(page, k))->name;
 }
@@ -729,12 +744,13 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         host_skew = 0;
         return 1;
     }
-    if (!strcmp(cmd, "oldset")) {        /* the settings saved as an older version's (D, C, B, A, 9, 8, 7): a reboot takes
-                                          * them */
+    if (!strcmp(cmd, "oldset")) {        /* the settings saved as an older version's (E, D, C, B, A, 9, 8, 7): a reboot
+                                          * takes them */
         settings_t o = set;
-        int v7 = !strcmp(a, "7"), vB = !strcmp(a, "B"), vC = !strcmp(a, "C"), vD = !strcmp(a, "D"), k;
-        uint32_t end = (uint32_t)((char *)&o.par[vD ? P_NPARAMS_D : vC ? P_NPARAMS_C : vB ? P_NPARAMS_B : P_NPARAMS_A - v7]
-                                  - (char *)&o);
+        int v7 = !strcmp(a, "7"), vB = !strcmp(a, "B"), vC = !strcmp(a, "C"), vD = !strcmp(a, "D"),
+            vE = !strcmp(a, "E"), k;
+        uint32_t end = (uint32_t)((char *)&o.par[vE ? P_NPARAMS_E : vD ? P_NPARAMS_D : vC ? P_NPARAMS_C
+                                  : vB ? P_NPARAMS_B : P_NPARAMS_A - v7] - (char *)&o);
         for (k = 0; k < 3; k++)              /* (AUTO's, after the parameters it had) */
             ((uint8_t *)&o)[end + (uint32_t)k] = (&o.auto_len)[k];
         o.magic = v7 ? SET_MAGIC7 : SET_MAGIC8;
@@ -742,8 +758,8 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             o.magic = SET_MAGIC9;
             end += 2u;
         }
-        if (!strcmp(a, "A") || vB || vC || vD) {
-            o.magic = vD ? SET_MAGICD : vC ? SET_MAGICC : vB ? SET_MAGICB : SET_MAGICA;
+        if (!strcmp(a, "A") || vB || vC || vD || vE) {
+            o.magic = vE ? SET_MAGICE : vD ? SET_MAGICD : vC ? SET_MAGICC : vB ? SET_MAGICB : SET_MAGICA;
             end += 3u;
         }
         plat_store_save(OBJ_SETTINGS, &o, (end + 3u) & ~3u);
@@ -754,7 +770,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         last_world[ps_world_is_chill(w)] = (uint8_t)w;
         return 1;
     }
-    if (!strcmp(cmd, "echopeak") && !strcmp(a, "reset")) {   /* the held echo's highest from here (echo_peak) */
+    if (!strcmp(cmd, "echopeak") && !strcmp(a, "reset")) {   /* the echo loop's highest from here (echo_peak) */
         ps_host_echo_peak(1);
         return 1;
     }
@@ -1219,6 +1235,12 @@ static const char *const FX_ROW[4] = {"REPEAT", "FILTER", "SPACE", "MOTION"};
 
 static int grid_mode(void);
 
+static int fx_at(int place)              /* the effect on the grid's place (white key): CHILL has 3/16 on the second and
+                                          * 3/32 on the fourth, the two swapped (AUTO PLAY goes by the effects) */
+{
+    return mode_chill() && (place == 1 || place == 3) ? 4 - place : place;
+}
+
 static void key_down(int k, int vel)
 {
     if (!grid_mode()) {
@@ -1228,7 +1250,7 @@ static void key_down(int k, int vel)
         return;
     }
     if (!key_black(k)) {
-        int id = key_place(k);
+        int id = fx_at(key_place(k));
         pf.role[k] = ROLE_FX;
         pf.fx_held |= (uint16_t)(1u << id);
         hd_hand_fx();
@@ -1285,7 +1307,7 @@ static void key_up(int k)
     if (pf.role[k] == ROLE_EVENT)
         ps_key(k, 0, 0);
     else if (pf.role[k] == ROLE_FX) {
-        int id = key_place(k);
+        int id = fx_at(key_place(k));
         pf.fx_held &= (uint16_t)~(1u << id);
         ps_fx(id, 0);
     } else {
@@ -2105,7 +2127,7 @@ static void draw_grid(void)
         int32_t y = 6 + r * 24;
         cv_text(8, y + 4, &FONT_XS, FX_ROW[r], part_txt(LANE_HUE[r], 220));
         for (c = 0; c < 4; c++) {
-            int id = (int)(r * 4 + c), on = (pf.fx_held | (unsigned)ps_stat(9)) >> id & 1u;   /* (or AUTO PLAY's) */
+            int id = fx_at((int)(r * 4 + c)), on = (pf.fx_held | (unsigned)ps_stat(9)) >> id & 1u;   /* (or AUTO PLAY's) */
             int32_t x = 56 + c * 46, tw = text_w(&FONT_XS, ps_fx_name(id));
             cv_rect(x, y, 44, 18, on && light ? part_txt(LANE_HUE[r] + c * 40, 255)   /* (light: deep, the paper's name on it) */
                                               : part_col(LANE_HUE[r] + c * 40, on ? 255 : c == 0 ? 105 : 60));
@@ -2150,7 +2172,7 @@ static void draw_mix(uint32_t now)
     for (i = 0; i < NTRACK; i++) {
         int pt = TRACK_PART[i];
         int32_t x = 11 + i * 38, y0 = 8, h = 96, hue = PART_HUE[pt], cap, lit_n;
-        int mu = ps_ui.muted >> pt & 1u, f = i == sel, sp = TRACK_SEND[i];
+        int mu = ps_ui.muted >> pt & 1u, f = i == sel, sp = track_send(i);
         int32_t v = f ? 255 : 150;           /* the chosen brighter */
         float m = (float)ps_ui.meter[pt] / 255.0f, db;
         ui.meter_s[i] = fm_maxf(m, ui.meter_s[i] * 0.9f);   /* (the engine's held; a little more here) */
@@ -2862,7 +2884,7 @@ int app_expect(const char *what, int *got)
         *got = ps_host_at_tick() == (int)kg.t1 && kg.t1 % (PS_TPB * 4u) == 0u;
     else if (!strcmp(what, "crush_bits") || !strcmp(what, "crush_hold"))   /* FEEDBACK over 100's crusher (0: off) */
         *got = ps_host_crush(what[6] == 'h');
-    else if (!strcmp(what, "echo_peak"))     /* the held loop's highest since "echopeak reset", x100 */
+    else if (!strcmp(what, "echo_peak"))     /* the echo loop's highest since "echopeak reset", x100 */
         *got = ps_host_echo_peak(0);
     else if (!strcmp(what, "echo_fb"))      /* (the echo's feedback as the last block had it, x100) */
         *got = ps_host_fb();

@@ -100,6 +100,12 @@ enum { P_ENERGY, P_DETAIL, P_DARK, P_DRIFT,                  /* MAIN: the macros
        P_LA_RIFF, P_LA_SWAP, P_LA_DENSITY, P_LA_MUTATE,      /* LINE SEQ on AUTO (STYLE): how often the riff, how
                                                               * often a phrase turns to the other; the line's and the
                                                               * riff's Density and Mutate, less or more (50: as theirs) */
+       P_KICK_SEND, P_BASS_SEND,                             /* MIX: the kick's, the bass's into the echo (CHILL only) */
+       P_WOOD_PATTERN, P_WOOD_LEVEL, P_WOOD_TUNE, P_WOOD_DENSITY,   /* a second PERC page's, to come: kept in the
+                                                              * settings already, no sound, no knob yet (pattern 0:
+                                                              * off; level 0: silent). A saved value outside the
+                                                              * table's range drops the whole record: widen the
+                                                              * ranges as need be, do not narrow them */
        P_NPARAMS };
 typedef struct {
     const char *name;
@@ -295,7 +301,7 @@ int ps_host_step(int reset);            /* (so too) the output's largest step fr
 int ps_host_vrate(void);                /* (so too) the buffer's effect playing: its rate as its last block ended, x100 */
 int ps_host_fb(void);                   /* (so too) the echo's feedback as the last block had it, x100 */
 int ps_host_crush(int which);           /* (so too) FEEDBACK over 100's crusher: its bits (0), samples held (1); 0: off */
-int ps_host_echo_peak(int reset);       /* (so too) the held loop's highest since the last reset, x100 */
+int ps_host_echo_peak(int reset);       /* (so too) the echo's loop, its highest since the last reset, x100 */
 int ps_host_at_tick(void);              /* (so too) the tick ps_set_at_bar's values came in on (-1: none yet) */
 int ps_host_mtg(int which);             /* (so too) MODE turns' tempo glides begun (0), the last one's tempo halfway (1), its
                                         * bars before the new world (2), the tempo's largest step since last asked, x10 (3) */
