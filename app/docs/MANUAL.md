@@ -68,7 +68,7 @@ PLAY rests it. Press it again and it begins anew, sparse as before.
 
 ![The MAIN page while it plays, with the parts numbered 1 to 10: 1 the world's name, 2 the tempo, 3 the beat lamp, 4 the battery, 5 the lanes, 6 the phrase, 7 the sound thrown, 8 the left of the rule, 9 the page's name and bars, 10 the knobs](img/screen-map.svg "The parts of the screen")
 
-1. **The world's name** (see 9. Worlds). Its colours flow to the right with each beat while the music plays, and turn grey while it rests. A world you have just picked shows in one colour, green to red, until it begins (see below). For a moment after you do something (turn a knob, press a button), it says what happened instead.
+1. **The world's name** (see 9. Worlds). Its colours flow to the right with each beat while the music plays, and turn grey while it rests. A world you have just picked blinks until it begins (see below). For a moment after you do something (turn a knob, press a button), it says what happened instead.
 2. **The tempo**, in beats per minute.
 3. **The beat lamp.** It blinks on the beat, and is white on the first beat of a bar.
 4. **The battery.** At the far right end. It stands upright and fills from the bottom: three cells when full, then two, then one cell in red, and last an empty red case, which means it is time to charge. While the FM-1 is powered over USB, the tip of the battery lights up and it shows three cells. The emulator on the website has no battery, so none is shown there, and the tempo and the lamp sit at the right end.
@@ -79,21 +79,39 @@ PLAY rests it. Press it again and it begins anew, sparse as before.
 9. **The page.** The name of the page you are on, and a row of 17 small bars, one for each page, with the shown one lit.
 10. **The knobs.** The name, the value and a thin bar for each of K1 to K4. A knob you have just turned lights up.
 
-**Set, but not heard yet.** Some changes wait for the beat. While the music plays, such a value shows what you have set
-(not what still sounds) in a colour that says how big the change is: **green** for a small one, over yellow to **red**
-for a big one, so you can see how far you have turned before you hear it. When the music has it, the colour goes back to
-normal. These colours are the same in every THEME (in CHILL darker, to read on the light screen).
+**Set, but not heard yet.** Some changes wait for the next bar, the next phrase or the next build. While the music
+plays, such a value shows what you have set (not what still sounds) and is marked until the music has it:
 
-| What | Where it shows | Until | Its colour |
-| --- | --- | --- | --- |
-| PRESETS: a new world | the world's name and the tempo, and GROOVE's TEMPO | the next bar | by the difference in tempo: 50 BPM or more is red. The same tempo: green, on the name only |
-| MODE | the same, and MODE on GLOBAL | the new world plays (after two bars, the tempo going over: the header counts it) | red |
-| SAVE held (the knobs gliding back) | the knobs on their way (TEMPO: in the header too) | the knob has arrived | by the way it still has to go, of the knob's range (TEMPO: 50 BPM is red). A knob that starts from the middle of its range can go half of it at most: yellow |
-| GROOVE's bass shape (ALGORITHM) | the rule and the header | the next bar | green |
-| The kit (ALGORITHM on MAIN) | `NEXT BAR` in the header | the next bar | green |
+- **A number** takes a colour that says how big the change is: **green** for a small one, over yellow to **red** for a
+  big one, so you can see how far you have turned before you hear it. It does not blink. These colours are the same in
+  every THEME (in CHILL darker, to read on the light screen).
+- **A word** (a world, a shape, the kit, MODE, a build's type, a voice, a note) keeps its own colour and **blinks**,
+  between two and three times a second. There is no "how far" for a word.
 
-Stopped, nothing waits for a beat, and nothing is coloured. While the tempo is a MIDI clock's or AUTO PLAY's, a new
-world does not change it: its name is green, the tempo stays as it is.
+The value under the knob is marked, and so is the message in the header when you turn it.
+
+| What | Until | Marked how |
+| --- | --- | --- |
+| PRESETS: a new world | the next bar | the world's name blinks; the tempo (header and GROOVE's TEMPO) is coloured, 50 BPM or more red; GROOVE's ROOT blinks if the new world's note differs |
+| MODE | the new world plays and the tempo has gone over (about two bars) | MODE and the name blink; the tempo is red, the header counting it |
+| SAVE held (the knobs gliding back) | the knob has arrived (and, for the knobs below, the music has read it) | numbers coloured by the way still to go (a knob starting mid-range goes half of it at most: yellow); words blink |
+| GROOVE's bass shape (ALGORITHM) | the next bar | the name blinks, in the rule and the header |
+| The kit (ALGORITHM on MAIN) | the next bar | `NEXT BAR` blinks in the header |
+| LINE SEQ: MUTATE (all three: AUTO's, SPARSE's, the riff's) | every 4th bar | coloured: 50 or more red |
+| LINE SEQ on AUTO: RIFF, SWAP | the next phrase (8 bars; SWAP is not read on a drop's first phrase) | coloured |
+| GROOVE: SIT OUT | the next phrase | coloured |
+| BREAK: BREAKS, GAP | the next 32nd bar of the groove | coloured; `CUED` blinks |
+| BREAK: LENGTH | the next break that comes on its own | numbers coloured, `WORLD` blinks. With BREAKS at `CUED` neither LENGTH nor GAP is marked |
+| BREAK: MORPH | the next drop, or a 32nd bar of the groove where no break begins | coloured |
+| BUILD: TYPE, ENDING | the next build | blink |
+| BUILD: LENGTH | the next build | coloured (one step is red) |
+| BUILD: VOICE | the next intro | blinks |
+| AUTO: PERFORM (while AUTO PLAY plays) | the hands' next plan: the next phrase, or in a break | coloured. At 0 it acts at once |
+
+For the knobs from LINE SEQ down, the change is measured from the value the music last took: turn back to it and the
+mark goes. Stopped, nothing waits, and nothing is coloured or blinking. Every other knob acts at once, within a beat or
+a bar. Under a MIDI clock's or AUTO PLAY's tempo a new world does not change the tempo: its name blinks, the tempo
+stays as it is. The values AUTO PLAY moves itself are not marked.
 
 Two pages have a picture of their own instead of the lanes. On MIX it is the mixer, six strips (see 5.15). On ECHO it is the grid of sixteen effects and the six parts (see 7. The performance).
 

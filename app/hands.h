@@ -51,9 +51,10 @@ static uint32_t hd_rnd(uint32_t n)
     hd.rng ^= hd.rng << 5;
     return (hd.rng >> 8) % n;
 }
+static uint8_t hd_perf_used;             /* PERFORM as last read (the screen's: set, not yet taken) */
 static int hd_ch(float p)                /* a chance, by PERFORM and how high the chapter stands */
 {
-    float a = (float)set.auto_perf / 50.0f * (0.7f + 0.6f * (float)au.ch[au.cur].high / 100.0f);
+    float a = (float)(hd_perf_used = set.auto_perf) / 50.0f * (0.7f + 0.6f * (float)au.ch[au.cur].high / 100.0f);
     return (float)hd_rnd(1000u) < 1000.0f * fm_minf(p * a, 0.95f);
 }
 static void hd_do(int kind, int id, uint32_t t0, uint32_t t1, int flag)
