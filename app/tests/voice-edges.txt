@@ -4,8 +4,8 @@
 # both CRCs made anew, as such a bank would come). A clip ending in the middle of its wave (TONE A cut 10 samples
 # before a zero: about -0.5 there) faded out; STUTTER from a clip's last words (TONE A's tail moved to 12007: the
 # decoder at its wave's top) faded in on its third pass too; OCTAVE at a gain of 255 (the voice over 1: held in the octave's
-# ring, not wrapped); the defaults and a new world, a voice playing: it ends, and no second clip comes in that intro;
-# AUTO's set after an intro stopped: its voice from its bar 1 all the same. voice_jump: the voice's largest step from
+# ring, not wrapped); the defaults and a new world, a voice playing: it ends, and is not said again in that intro;
+# AUTO's set after an intro stopped: its voice all the same. voice_jump: the voice's largest step from
 # a frame to the next since "voicepeak reset", x1000 (it grows with the tone's height and loudness; measured: TONE A
 # playing, DEEP up to 29, STUTTER's seams 42, OCTAVE at 255 52; without these fades and the octave's hold: the end
 # 67, the third pass 151, the octave wrapped 156); voice_starts: clips begun since "hits mark".
@@ -13,6 +13,11 @@ wait 30
 turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
 wait 2370
 expect world 8
+# (the first PLAY after power-on, with a bank on it, would begin in the intro: one taken before the bank is there)
+tap PLAY
+wait 100
+tap PLAY
+wait 100
 voices load app/tests/data/voices-test.bin
 voices patch 1 nsamp 23990
 voices patch 1 tail 12007
@@ -28,7 +33,8 @@ expect voice_jump <30
 voicepeak reset
 wait 1500
 expect voice_on 0
-expect voice_jump <30
+# (DEEP's crush at its end: held steps of its own, about 33; a cut would be as large as the wave, up to 66)
+expect voice_jump <45
 # STUTTER from a clip's last words: its third pass faded in
 voicepeak reset
 voice tail 1 5
@@ -45,8 +51,8 @@ wait 300
 voicepeak reset
 wait 800
 expect voice_jump <90
-# the defaults in an intro, its voice playing (TONE A, from the intro's bar 1, 7.2 s after PLAY): it ends, no second
-# clip after it (bar 2 of the intro, 9.6 s)
+# the defaults in an intro, its voice playing (three of its four plays begun) (TONE A, on from 36 s after PLAY to 36.8 at least, whatever its
+# treatment; the defaults at 36.2): it ends, no play after it
 tap PLAY
 voices load app/tests/data/voices-test.bin
 expect vox_n 3
@@ -56,19 +62,20 @@ wait 3500
 hits mark
 cue intro
 tap GLO
-wait 3700
+wait 31000
+press SAVE
+wait 1400
 expect intro 1
 expect voice_on 1
-expect voice_starts 1
-press SAVE
-wait 1600
+expect voice_starts 3
+wait 200
 release SAVE
 wait 60
 expect voice_on 0
 wait 2400
 expect intro 1
-expect voice_starts 1
-# stopped in that intro; then AUTO's set from its beginning: its intro's voice from its bar 1
+expect voice_starts 3
+# stopped in that intro; then AUTO's set from its beginning: its intro's clip, four times
 tap PLAY
 wait 100
 voice pick 0
@@ -90,14 +97,28 @@ expect bar 0
 expect sec_bar 0
 expect intro 1
 expect voice_on 0
-wait 2400
-expect bar 1
-expect voice_on 1
-expect voice_starts 1
-# a new world, a voice playing across the bar it comes on (GHOST, TONE A: 2.6 s): it ends, no second clip after it
+wait 56000
+expect voice_starts 4
+expect voice_left >-5
+expect voice_left <101
+# a new world in an intro, a voice playing across the bar it comes on (GHOST, TONE A: 2.6 s): it ends, no clip after it
+turn K1 -1
+wait 30
+expect autoplay 0
+tap PLAY
+wait 100
+tap SAVE
+wait 100
+tap SAVE
+wait 100
+hits mark
+tap PLAY
+wait 2000
 voice play 1 3
 turn PRESET 1
 wait 5000
 expect intro 1
 expect voice_on 0
-expect voice_starts 2
+expect voice_starts 1
+wait 56000
+expect voice_starts 1

@@ -1,0 +1,159 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# Arming the intro. The first PLAY after power-on (here MIDI's start), a voice bank on it and AUTO off: the intro, from
+# its bar 0; stopped and on again: none. Resting (not on GLOBAL), SAVE twice within 400 ms arms it for the next PLAY
+# (SAVE lit, INTRO > on MAIN: intro-armed.png), twice again disarms it; 600 ms apart: nothing. The next PLAY, or
+# MIDI's start or continue, takes it; a continue or a start while playing without it: none. A power-on again, PLAY
+# during the logo, no bank: none, and none after it once the bank is there. intro_armed: 1 while armed.
+wait 2400
+listen
+voices load app/tests/data/voices-test.bin
+expect vox_n 3
+expect intro_armed 0
+midi FA
+wait 200
+expect playing 1
+expect intro 1
+expect section 1
+expect bar 0
+expect sec_bar 0
+tap PLAY
+wait 100
+expect playing 0
+tap PLAY
+wait 200
+expect playing 1
+expect intro 0
+expect section 0
+tap PLAY
+wait 100
+# armed: SAVE twice, resting
+tap SAVE
+wait 100
+expect intro_armed 0
+expect save_lit 0
+tap SAVE
+wait 100
+expect intro_armed 1
+said INTRO ON PLAY
+expect save_lit 1
+expect playing 0
+wait 1500
+shot intro-armed.png
+# twice again: disarmed
+tap SAVE
+wait 100
+tap SAVE
+wait 100
+said INTRO OFF
+expect intro_armed 0
+expect save_lit 0
+# twice 600 ms apart: nothing
+wait 600
+tap SAVE
+wait 600
+tap SAVE
+wait 600
+expect intro_armed 0
+# armed, PLAY: the intro, the arming gone; the PLAY after it: none
+tap SAVE
+wait 100
+tap SAVE
+wait 100
+tap PLAY
+wait 200
+expect intro 1
+expect bar 0
+expect intro_armed 0
+tap PLAY
+wait 100
+tap PLAY
+wait 200
+expect intro 0
+# MIDI's start while playing: from the top, no intro
+midi FA
+wait 200
+expect bar 0
+expect intro 0
+# armed, MIDI's start
+midi FC
+wait 100
+tap SAVE
+wait 100
+tap SAVE
+wait 100
+expect intro_armed 1
+midi FA
+wait 200
+expect intro 1
+expect intro_armed 0
+# MIDI's continue: an intro only when armed
+midi FC
+wait 100
+midi FB
+wait 200
+expect playing 1
+expect intro 0
+midi FC
+wait 100
+tap SAVE
+wait 100
+tap SAVE
+wait 100
+midi FB
+wait 200
+expect intro 1
+expect intro_armed 0
+# GLOBAL: SAVE is saving there, twice too: nothing armed
+tap PLAY
+wait 100
+tap GLO
+wait 100
+tap SAVE
+wait 100
+tap SAVE
+wait 100
+expect intro_armed 0
+# a power-on again; PLAY while the logo is up, no bank: no intro, and none with the bank loaded after it
+voices erase
+reboot
+wait 100
+expect held 1
+tap PLAY
+wait 200
+expect playing 1
+expect intro 0
+tap PLAY
+wait 100
+voices load app/tests/data/voices-test.bin
+expect vox_n 3
+tap PLAY
+wait 200
+expect intro 0
+# a power-on again, the bank on it, PLAY: the intro
+tap PLAY
+wait 100
+reboot
+wait 2400
+expect vox_n 3
+tap PLAY
+wait 200
+expect playing 1
+expect intro 1
+expect bar 0
+# ... and armed with no bank on it: an intro too, without a voice
+tap PLAY
+wait 100
+voices erase
+expect vox_n 0
+# (the simulated power-on keeps the page: back from GLOBAL)
+tap HOME
+wait 100
+tap SAVE
+wait 100
+tap SAVE
+wait 100
+expect intro_armed 1
+tap PLAY
+wait 200
+expect intro 1
