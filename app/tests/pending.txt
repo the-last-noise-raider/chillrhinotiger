@@ -203,3 +203,30 @@ turn K4 1
 wait 10000
 expect mode 1
 expect contrast_pend >44
+
+# AUTO PLAY's tempo (a MIDI clock's too) stays whatever the world: the name waits (green), the BPM does not
+tap HOME
+wait 40
+tap GLO
+wait 40
+tap HOME
+wait 40
+expect page 0
+tap SEQ
+wait 40
+tap SEQ
+wait 40
+tap SEQ
+wait 40
+expect page 4
+turn K1 1
+wait 6000
+expect autoplay 1
+turn PRESET 3
+expect pend_world 1
+expect pend_bpm 0
+wait 5000
+turn K1 -1
+wait 5000
+expect autoplay 0
+expect pend_world 0

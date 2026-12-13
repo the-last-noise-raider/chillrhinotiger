@@ -365,7 +365,7 @@ enum { MSG_MODE = 1, MSG_SHAPE, MSG_KIT };   /* ui.msg_pend */
 static struct {
     char msg[2][32];
     uint32_t msg_until;
-    uint32_t world_until;                /* PRESETS turned: the header's name white till (0: none) */
+    uint32_t world_until;                /* PRESETS turned: resting, the header's name white till (0: none) */
     uint32_t keys, btn;
     uint32_t klit;                       /* the keys lit (the host's checks) */
     uint32_t touched_at;                 /* the hand's latest touch (a key, a button, a knob) */
@@ -892,7 +892,7 @@ static void mode_set(int chill)
     ps_bass_shape(PS_SHAPE_AUTO);
     ps_world(w);
     mode_pend = 1;
-    ui.world_until = plat_ms() + 400u;   /* (the header's name white a moment, as PRESETS does) */
+    ui.world_until = plat_ms() + 400u;   /* (as PRESETS does; playing, the name is in the pending colour) */
 }
 static void mode_frame(void)             /* each frame: a MODE turned, once a world of its plays (resting: at once) */
 {
@@ -1062,7 +1062,7 @@ static void world_step(int32_t d)
         set_dirty = 1;
     }
     ps_world(w);
-    ui.msg_until = 0;                    /* no message: the header's own name changes, white a moment, the BPM stays */
+    ui.msg_until = 0;                    /* no message: the header's own name and BPM say it (pending: in colour) */
     ui.world_until = plat_ms() + 400u;
     ui.redraw = 1;
     if (ann_on()) {
@@ -1828,7 +1828,8 @@ static void draw_battery(int b)
 /* A value set but not yet the music's waits for the beat: the screen shows what was set, in a colour that says how big
  * the change is (green a small one, redder the bigger), so a knob is not turned too far before it takes effect. Each
  * pend_*: 0 nothing waits (and resting nothing does), else 1..100. It is what is set against what plays, asked of the
- * engine: PRESETS (the name and the BPM, till the next bar; 100: 50 BPM off), MODE (100, till the new mode's world
+ * engine: PRESETS (the name and the BPM, till the next bar; 100: 50 BPM off; a tempo that stays, a clock's or AUTO
+ * PLAY's: the name green, the BPM as it is), MODE (100, till the new mode's world
  * plays and its tempo has glided), SAVE's glide (a knob's way still to go, of its range; TEMPO's, 50 BPM), GROOVE's
  * shape and MAIN's kit (till the next bar; always green) */
 static int pend_mag(int32_t delta, int32_t span)
@@ -1841,6 +1842,10 @@ static int mode_waits(void)              /* (the old mode's world still the one 
     return ps_playing() && ps_world_is_chill(ps_world_playing()) != mode_chill();
 }
 static int pend_mode(void) { return mode_waits() || (ps_playing() && ps_tempo_glide()) ? 100 : 0; }
+static int tempo_stays(void)             /* a MIDI clock's or AUTO PLAY's: the same whatever the world and TEMPO */
+{
+    return ps_bpm_with(0) == ps_bpm_with(ps_param(P_TEMPO)->hi);
+}
 static int pend_world(void)              /* the header's world name */
 {
     int w = ps_world_now(), was = ps_world_playing(), m;
@@ -1848,7 +1853,7 @@ static int pend_world(void)              /* the header's world name */
         return 0;
     if (pend_mode())
         return 100;
-    m = pend_mag(ps_world_bpm(w) - ps_world_bpm(was), 50);
+    m = tempo_stays() ? 0 : pend_mag(ps_world_bpm(w) - ps_world_bpm(was), 50);
     return m ? m : 1;                    /* (the same tempo: another world all the same) */
 }
 static int gliding(int p)                /* SAVE's glide has it on its way */
@@ -1858,7 +1863,7 @@ static int gliding(int p)                /* SAVE's glide has it on its way */
 static int pend_bpm(void)                /* the header's tempo */
 {
     int w = ps_world_now(), was = ps_world_playing(), m, t;
-    if (!ps_playing())
+    if (!ps_playing() || tempo_stays())
         return 0;
     if (pend_mode())
         return 100;
