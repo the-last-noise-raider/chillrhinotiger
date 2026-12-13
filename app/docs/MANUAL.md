@@ -867,7 +867,7 @@ fairly dry and does more as the clip goes on, most over its last words:
 | STUTTER | Its first syllable three times, swaying ever wider. |
 | MELT | Lower still, the longest hall, a slow phaser. |
 
-Every clip is sent into the echo, more as it goes; its last 0.7 seconds are thrown into it whole, and the echo holds
+Every clip is sent into the echo, more as it goes; its last 0.7 seconds are thrown into it at twice the voice's strength, and the echo holds
 them on (FEEDBACK at least 70 until a bar after).
 
 **Room for the voice.** While a clip plays the atmosphere drops to about a third and the line and the events to half,

@@ -180,8 +180,8 @@ int vox_store(uint32_t len, uint32_t crc, int (*fetch)(uint32_t off, uint8_t *ds
  * All: nothing under ~120 Hz; its peaks held down (4:1 over 0.2, in 0.5 ms, out 120 ms), then VS_GAIN up and what
  * still gets past rounded off under 0.8 (the words even: the master's limiter leaves the music be), and with ATMOS's
  * LEVEL (70: as measured) (over an intro's music, measured: its rms as the music's there, its peaks
- * no higher); the echo takes VS_SEND of that, times a share growing from 0.10 to 0.50 (a throw: over 50 ms to all of
- * the voice, VS_THROW, for its last 0.7 s, the echo's feedback at least 0.70 from there until a bar after). Its hall: four lines at
+ * no higher); the echo takes VS_SEND of that, times a share growing from 0.10 to 0.50 (a throw: over 50 ms to the
+ * voice VS_THROW times over, for its last 0.7 s, the echo's feedback at least 0.70 from there until a bar after). Its hall: four lines at
  * a quarter of the rate (12 KiB in the pool), about 4 s;
  * it rings on after the clip, then the player rests (nothing of it in the mix: as without a voice). A clip's last 20 ms
  * faded out (one ending in the middle of its wave: no click). STOP, MODE, a world changing, the defaults: a clip
