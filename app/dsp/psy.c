@@ -1834,7 +1834,6 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
 #endif
         }
         section_bar(w, bar);
-        vp_bar();                      /* (an intro's clips) */
     }
     ag_step();                         /* AUTO PLAY's hands */
     {   /* STUTTER: the music repeated, a quarter, then an eighth, a sixteenth, a 32nd of it (the buffer's, fx.c) */
@@ -1912,6 +1911,8 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
         s.cue_seen = cue_n;
         enter_intro((uint32_t)intro_len);
     }
+    if (t == 0u)
+        vp_beat(beat);                 /* (an intro's clips) */
     if (t == 0u && beat == 3u && fx.gap_req) {   /* GAP (a black key): this bar's last beat silent */
         fx.gap_req = 0;
         s.gap = 1;
@@ -2763,6 +2764,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
         s.intro_seen = intro_n;
         vp_new_set();                  /* (the clips heard: none) */
         vp.n_intro = 0;                /* (an intro's clips counted anew: one stopped before it not counted on) */
+        vp.planned = vp.pre = 0;
         if (playing && play_intro > 0) {   /* asked for (PLAY armed or its first, AUTO's set): in an intro */
             enter_intro((uint32_t)play_intro);
             s.sec_bar = 0xFFFFFFFFu;   /* (its bar 0 the set's: the first bar's section_bar counts it up to 0) */

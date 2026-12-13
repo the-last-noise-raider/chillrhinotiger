@@ -216,7 +216,7 @@ int vox_choose(int group, uint32_t *used, uint8_t *last_fx, int *tail, int *fx);
                                         * each; last_fx[VOX_MAX + 1]: each clip's last treatment, then the last of all.
                                         * *tail: its last words alone (heard before); *fx its treatment (1..6) */
 void ps_voice_play(int clip, int tail, int fx);   /* a clip now (tail: its last words alone; fx 1..6, else any but
-                                        * the last); an intro plays its own from its second bar */
+                                        * the last); an intro plays its own, ending where its last bar begins */
 void ps_voice_stop(void);              /* gone in 20 ms (the defaults) */
 int ps_voice_busy(void);               /* 1: a clip playing */
 void ps_voice_pick(int v);             /* BUILD's VOICE: 0 AUTO, 1.. a clip */

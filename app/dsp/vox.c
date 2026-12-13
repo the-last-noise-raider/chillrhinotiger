@@ -165,7 +165,9 @@ int vox_store(uint32_t len, uint32_t crc, int (*fetch)(uint32_t off, uint8_t *ds
 }
 
 /* ------------------------------------------------------------------------------------------- the player --- *
- * An intro's clip, from its second bar (a second one after it while two bars or more are left; no third), read at
+ * An intro's clips: two back to back where there is room, else one, placed so the last ends where the intro's last
+ * bar begins (which the effects and the riser then have to themselves), from its third bar at the earliest (one too
+ * long for that room: from the third bar, over the line). Read at
  * its rate times its treatment's (linear between two decoded samples), with one of six treatments, as psy's voices
  * are treated (long halls, throws into the echo, a lower voice, sweeps): each a few of these together:
  *   DEEP     a tone lower (0.90), a long hall, the last words thrown into the echo
@@ -227,6 +229,13 @@ static struct {
     uint32_t used, repeats, ride_off;  /* the set's clips heard (a bit each); AUTO's heard again; (the host's: bars of an
                                         * intro, from its second, the atmos's ride not at rest) */
     uint8_t clip_fx[VOX_MAX + 1];      /* each clip's last treatment, then the last of all (vox_choose) */
+    uint8_t planned, pre;              /* the plan made; the next clip a beat off (the music makes room already) */
+    int8_t plan_c[2], plan_pick;       /* the intro's clips, VOICE as they were chosen for, the world, each one's */
+    uint8_t plan_world, plan_fx[2], plan_tail[2];   /* treatment and whether its last words alone */
+    float duck;                        /* how far the music has made room, 0..1 */
+    int duck_start;                    /* (the host's: the atmos's gain x100 as the latest clip began) */
+    int at_bar, left;                  /* (the host's: the intro's bar the latest clip began in; beats x100 from its
+                                        * end to the intro's last bar) */
 } vp = {.clip = -1, .last_fx = 0, .rb_blk = -1, .rng = 0x5EEDu};
 static volatile int8_t vreq_clip = -1, vreq_fx, vreq_tail, vpick;   /* the UI's: a clip to play; BUILD's VOICE */
 static volatile uint8_t vreq_stop, vreq_newset;
@@ -293,6 +302,16 @@ static float vp_back(uint32_t i)       /* the clip's decoded sample i, a block a
     return (float)vp.rb[i % VOX_BLOCK] * vp.d.g;
 }
 
+#define VP_REV_N 7200u                 /* GHOST's backwards part: 0.6 s at 12 kHz, or half of the clip */
+#define VP_STUT_N 1800u                /* STUTTER's first 150 ms, twice more */
+static uint32_t vp_rev_n(const vt_t *t, uint32_t len) { return !t->rev ? 0u : len / 2u < VP_REV_N ? len / 2u : VP_REV_N; }
+static uint32_t vp_total(const vt_t *t, uint32_t len)   /* the samples a clip's len plays as, its extras with it */
+{
+    return len + vp_rev_n(t, len) + (t->stut ? 2u * VP_STUT_N : 0u);
+}
+
+#define VP_DUCK_ATM 0.68f              /* the atmos under the voice: x0.32 */
+#define VP_DUCK_OTHER 0.5f             /* the line, the events and their sends into the echo: x0.5 */
 static void vp_start(int clip, int tail, int fx)   /* (the render's) */
 {
     const vt_t *t;
@@ -311,14 +330,14 @@ static void vp_start(int clip, int tail, int fx)   /* (the render's) */
     len = vox.c[clip].nsamp - vp.start;
     vp.pos = vp.start;
     vp.rev = t->rev;
-    vp.rev_n = t->rev ? (len / 2u < 7200u ? len / 2u : 7200u) : 0u;   /* (0.6 s, or half of it) */
+    vp.rev_n = vp_rev_n(t, len);
     vp.rb_blk = -1;
     vp.reps = 0;
     vp.x0 = vp.x1 = vp.o0 = vp.o1 = 0.0f;
     vp.ph = 1.0f;
     vp.step = (float)vox.c[clip].rate / PS_SR * t->rate;
     vp.u = 0.0f;
-    vp.du = vp.step / (float)(len + vp.rev_n + (t->stut ? 3600u : 0u));
+    vp.du = vp.step / (float)vp_total(t, len);
     vp.env = 0.0f;
     vp.chill = (uint8_t)chill_on;
     vp.thr_g = 0.0f;
@@ -334,6 +353,9 @@ static void vp_start(int clip, int tail, int fx)   /* (the render's) */
     vp.on = 1;
     vp.act = 1;
     vp.starts++;
+#ifdef PLAT_HOST
+    vp.duck_start = (int)((1.0f - VP_DUCK_ATM * vp.duck) * 100.0f + 0.5f);
+#endif
     vp.ring_left = (uint32_t)(5.0f * PS_SR);
 }
 
@@ -342,7 +364,7 @@ static void vp_end(void)               /* (the render's) a clip playing gone in 
 {
     if (vp.on)
         vp.n_intro = 2u;
-    vp.on = 0;
+    vp.on = vp.pre = 0;
 }
 
 static void vp_poll(void)              /* a block: the UI's asks; ATMOS's LEVEL */
@@ -362,30 +384,97 @@ static void vp_poll(void)              /* a block: the UI's asks; ATMOS's LEVEL 
     }
 }
 
-static void vp_bar(void)               /* a bar begins: an intro's clips */
+static float vp_beats(uint32_t k)      /* the plan's clip k: its beats at the tempo now */
 {
-    int c, tail = 0, vfx = 0;
+    int c = vp.plan_c[k];
+    const vt_t *t = &VT[vp.plan_fx[k]];
+    uint32_t len = vox.c[c].nsamp - (vp.plan_tail[k] ? vox.c[c].tail : 0u);
+    return (float)vp_total(t, len) / ((float)vox.c[c].rate * t->rate) * m.bpm / 60.0f;
+}
+
+static void vp_plan(void)              /* the clips this intro has still to bring and their treatments, chosen on copies:
+                                        * nothing marked till one begins (vp_take) */
+{
+    uint32_t used = vp.used, k;
+    uint8_t last_fx[VOX_MAX + 1];
+    int last = vp.last_fx;
+    for (k = 0; k <= VOX_MAX; k++)
+        last_fx[k] = vp.clip_fx[k];
+    for (k = vp.n_intro; k < 2u; k++) {
+        int tail = 0, f = 0, c;
+        if (vpick > 0) {               /* VOICE: this one, each time a treatment not the last */
+            c = vpick - 1 < vox.n ? vpick - 1 : 0;
+            f = vx_fx(last, 0);
+        } else                         /* AUTO: the world's group's not heard first (vox_choose) */
+            c = vox_choose(W[world].vg, &used, last_fx, &tail, &f);
+        vp.plan_c[k] = (int8_t)c;
+        vp.plan_fx[k] = (uint8_t)f;
+        vp.plan_tail[k] = (uint8_t)tail;
+        last = f;
+    }
+    vp.planned = 1;
+    vp.plan_world = (uint8_t)world;
+    vp.plan_pick = vpick;
+}
+
+/* the next clip of the plan: to begin at beat `at` of the intro? At the latest one from which it still ends by `end`
+ * (the first: with the second behind it on the next beat, while both fit) */
+static int vp_due(int at, int end)
+{
+    float room = (float)(end - at), need;
+    if (!vp.n_intro) {
+        float one = vp_beats(0), two = -fm_floorf(-(one + 0.05f)) + vp_beats(1);
+        need = two <= room ? two : one;
+    } else {
+        need = vp_beats(1);
+        if (need > room)               /* (the tempo gone up: no room for a second any more) */
+            return 0;
+    }
+    return need > room - 1.0f;
+}
+
+static void vp_take(void)              /* the plan's next clip begins: marked now */
+{
+    uint32_t k = vp.n_intro;
+    int c = vp.plan_c[k];
+    if (vp.plan_pick <= 0) {
+        vp.used |= 1u << c;
+        vp.clip_fx[c] = vp.clip_fx[VOX_MAX] = vp.plan_fx[k];
+        vp.repeats += vp.plan_tail[k];
+    }
+    vp_start(c, vp.plan_tail[k], vp.plan_fx[k]);
+    vp.n_intro++;
+    vp.at_bar = (int)s.sec_bar + 1;
+}
+
+#define VP_FIRST 8                     /* the earliest beat of an intro a clip begins at: its third bar's first */
+static void vp_beat(uint32_t beat)     /* a beat begins: an intro's clips */
+{
+    int now, end, k;
+    vp.pre = 0;
     if (!s.intro) {                    /* (counted anew outside one: a break that becomes one in its first bar too) */
         vp.n_intro = 0;
+        vp.planned = 0;
         return;
     }
 #ifdef PLAT_HOST
-    if (s.sec_bar >= 1u && fx.auto_atm < 0.995f)
+    if (!beat && s.sec_bar >= 1u && fx.auto_atm < 0.995f)
         vp.ride_off++;
 #endif
-    if (!vox.n || !playing)
+    if (!vox.n || !playing || vp.on || vp.n_intro >= 2u)
         return;
-    if ((s.sec_bar == 1u && vp.n_intro == 0u) ||
-        (vp.n_intro == 1u && !vp.on && s.sec_bar >= 2u && s.sec_len >= s.sec_bar + 2u)) {
-        if (vpick > 0)                 /* VOICE: this one, a treatment not the last */
-            c = vpick - 1 < vox.n ? vpick - 1 : 0;
-        else {                         /* AUTO: the world's group's not heard first (vox_choose) */
-            c = vox_choose(W[world].vg, &vp.used, vp.clip_fx, &tail, &vfx);
-            vp.repeats += (uint32_t)tail;
+    if (!vp.planned || vp.plan_world != (uint8_t)world || vp.plan_pick != vpick)
+        vp_plan();                     /* (a new world, or VOICE turned: the clips still to come chosen anew) */
+    now = (int)(s.sec_bar * 4u + beat);
+    end = ((int)s.sec_len - 1) * 4;    /* where its last bar begins */
+    for (k = 0; k < 2; k++)            /* this beat, or the next (the music making room already) */
+        if (now + k >= VP_FIRST && now + k < end && vp_due(now + k, end)) {
+            if (k)
+                vp.pre = 1;
+            else
+                vp_take();
+            break;
         }
-        vp_start(c, tail, vfx);
-        vp.n_intro++;
-    }
 }
 
 static float vp_hall(float x, float *l, float *r)   /* the hall: x in, at a quarter of the rate; its l and r out */
@@ -439,12 +528,18 @@ static float vp_decoded(void)          /* the next decoded sample in the clip's 
         vox_seek(&vp.d, vp.clip, vp.start);
         vp.pos = vp.start;
     }
-    if (t->stut && vp.reps < 2u && vp.pos >= vp.start + 1800u) {   /* STUTTER: its first 150 ms again */
+    if (t->stut && vp.reps < 2u && vp.pos >= vp.start + VP_STUT_N) {   /* STUTTER: its first 150 ms again */
         vp.reps++;
         vox_seek(&vp.d, vp.clip, vp.start);
         vp.pos = vp.start;
     }
     if (!vox_next(&vp.d, &f)) {        /* (its end: 0 from here) */
+#ifdef PLAT_HOST
+        if (vp.on)
+            vp.left = s.intro ? ((int)(s.sec_len - 1u) * (int)TPBAR -
+                                 (int)(s.sec_bar * TPBAR + (s.tick - 1u) % TPBAR)) * 100 / (int)TPB
+                              : -9999;
+#endif
         vp.on = 0;
         return 0.0f;
     }
@@ -455,8 +550,8 @@ static float vp_decoded(void)          /* the next decoded sample in the clip's 
         uint32_t k = vp.pos - vp.start;
         if (k < 24u)
             f *= (float)k / 24.0f;
-        else if (vp.reps < 2u && k > 1776u)
-            f *= (float)(1800u - k) / 24.0f;
+        else if (vp.reps < 2u && k > VP_STUT_N - 24u)
+            f *= (float)(VP_STUT_N - k) / 24.0f;
     }
     return f;
 }
@@ -562,7 +657,10 @@ int ps_host_voice(int which)           /* (the host's: 0 on, 1 clip, 2 fx, 3 tai
 {
     int v = which == 0 ? vp.on : which == 1 ? vp.clip + 1 : which == 2 ? vp.fx : which == 3 ? vp.tail
           : which == 4 ? (int)vp.starts : which == 7 ? (int)(vp.jump * 1000.0f + 0.5f) : which == 8 ? (int)vp.repeats
-          : which == 9 ? (int)vp.ride_off : (int)(vp.peak * 100.0f + 0.5f);
+          : which == 9 ? (int)vp.ride_off : which == 10 ? vp.at_bar : which == 11 ? vp.left : which == 12 ? (int)vp.used
+          : which == 13 ? (int)((1.0f - VP_DUCK_ATM * vp.duck) * 100.0f + 0.5f)
+          : which == 14 ? (int)((1.0f - VP_DUCK_OTHER * vp.duck) * 100.0f + 0.5f) : which == 15 ? vp.duck_start
+          : (int)(vp.peak * 100.0f + 0.5f);
     if (which == 6)
         vp.peak = vp.jump = 0.0f;
     return v;

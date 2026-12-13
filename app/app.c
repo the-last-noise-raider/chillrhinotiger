@@ -758,6 +758,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         }
         return 1;
     }
+    if (!strcmp(cmd, "introlen")) {       /* the next intro's bars, as AUTO PLAY asks them: introlen N */
+        ps_intro_len(atoi(a));
+        return 1;
+    }
     if (!strcmp(cmd, "voicepeak") && !strcmp(a, "reset")) {   /* the voice's highest from here (voice_peak) */
         ps_host_voice(6);
         return 1;
@@ -2833,6 +2837,18 @@ int app_expect(const char *what, int *got)
         *got = ps_host_voice(5);
     else if (!strcmp(what, "voice_jump"))    /* its largest step from a frame to the next since then, x1000 (a click) */
         *got = ps_host_voice(7);
+    else if (!strcmp(what, "voice_bar"))     /* the intro's bar (from 1) its latest clip began in */
+        *got = ps_host_voice(10);
+    else if (!strcmp(what, "voice_left"))    /* beats x100 from the latest clip's end to the intro's last bar */
+        *got = ps_host_voice(11);
+    else if (!strcmp(what, "voice_used"))    /* VOICE AUTO's clips marked, a bit each */
+        *got = ps_host_voice(12);
+    else if (!strcmp(what, "voice_duck"))    /* the atmos's gain under the voice now, x100 (100: not ducked) */
+        *got = ps_host_voice(13);
+    else if (!strcmp(what, "voice_duck_other"))   /* the line's and the events' */
+        *got = ps_host_voice(14);
+    else if (!strcmp(what, "voice_duck_start"))   /* the atmos's as the latest clip began */
+        *got = ps_host_voice(15);
     else if (!strcmp(what, "intro"))         /* 1: in an intro */
         *got = ps_intro();
     else if (!strcmp(what, "atm_gain"))      /* the atmos's lift in an intro, x100 (100: none) */
