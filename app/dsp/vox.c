@@ -180,8 +180,8 @@ int vox_store(uint32_t len, uint32_t crc, int (*fetch)(uint32_t off, uint8_t *ds
  * All: nothing under ~120 Hz; its peaks held down (4:1 over 0.2, in 0.5 ms, out 120 ms), then VS_GAIN up and what
  * still gets past rounded off under 0.8 (the words even: the master's limiter leaves the music be), and with ATMOS's
  * LEVEL (70: as measured) (over an intro's music, measured: its rms as the music's there, its peaks
- * no higher); the echo takes VS_SEND of that, times a share growing from 0.10 to 0.50 (a throw: rising over 50 ms to
- * whole for its last 0.7 s, the echo's feedback at least 0.70 from there until a bar after). Its hall: four lines at
+ * no higher); the echo takes VS_SEND of that, times a share growing from 0.10 to 0.50 (a throw: over 50 ms to all of
+ * the voice, VS_THROW, for its last 0.7 s, the echo's feedback at least 0.70 from there until a bar after). Its hall: four lines at
  * a quarter of the rate (12 KiB in the pool), about 4 s;
  * it rings on after the clip, then the player rests (nothing of it in the mix: as without a voice). A clip's last 20 ms
  * faded out (one ending in the middle of its wave: no click). STOP, MODE, a world changing, the defaults: a clip
@@ -196,6 +196,8 @@ static int16_t vg_ring[VG_N];
 #define VG_GRAIN 480.0f
 #define VS_GAIN 2.6f                   /* the voice's, after its compressor */
 #define VS_SEND 0.25f                  /* (of that) into the echo, as before the compressor: no hotter */
+#define VS_THROW 2.0f                  /* (of it) the last words thrown: all of the voice twice over, to be heard over
+                                        * the intro's music as it comes back */
 enum { VT_DEEP = 1, VT_RADIO, VT_GHOST, VT_OCTAVE, VT_STUTTER, VT_MELT, VT_N };
 static const char *const VT_NAME[VT_N] = {"", "DEEP", "RADIO", "GHOST", "OCTAVE", "STUTTER", "MELT"};
 /* a treatment: its rate; its hall, phaser, the phaser's and swaying's rate (Hz) and swaying, each from where it
@@ -241,10 +243,12 @@ static struct {
     float send, hall, dry, band, phs, hz, pan, oct;   /* the treatment as it is now (vp_move) */
     float tail0, tail_k;               /* where the last words begin (a sample); 1 over their samples */
     uint32_t fb_left;                  /* samples the echo's feedback is still lifted (a throw's) */
+#ifdef PLAT_HOST
     int duck_start;                    /* (the host's: the atmos's gain x100 as the latest clip began) */
     double sum_v, sum_a;               /* (the host's: the voice's and the atmos's squares while clips played) */
     int at_bar, left;                  /* (the host's: the intro's bar the latest clip began in; beats x100 from its
                                         * end to the intro's last bar) */
+#endif
 } vp = {.clip = -1, .last_fx = 0, .rb_blk = -1, .rng = 0x5EEDu};
 static volatile int8_t vreq_clip = -1, vreq_fx, vreq_tail, vpick;   /* the UI's: a clip to play; BUILD's VOICE */
 static volatile uint8_t vreq_stop, vreq_newset;
@@ -456,7 +460,9 @@ static void vp_take(void)              /* the plan's next clip begins: marked no
     }
     vp_start(c, vp.plan_tail[k], vp.plan_fx[k]);
     vp.n_intro++;
+#ifdef PLAT_HOST
     vp.at_bar = (int)s.sec_bar + 1;
+#endif
 }
 
 #define VP_FIRST 8                     /* the earliest beat of an intro a clip begins at: its third bar's first */
@@ -683,7 +689,7 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
         else if (vp.fb_left)
             vp.fb_left--;
     }
-    out = v * VS_SEND * (vp.send + (1.0f - vp.send) * vp.thr_g);
+    out = v * (VS_SEND * vp.send * (1.0f - vp.thr_g) + VS_THROW * vp.thr_g);
 #ifdef PLAT_HOST
     vp.peak = fm_maxf(vp.peak, fm_maxf(fm_fabsf(*ol), fm_fabsf(*or_)));
     vp.jump = fm_maxf(vp.jump, fm_fabsf(*ol - vp.last_l));
@@ -701,21 +707,36 @@ int ps_voice_busy(void) { return vp.on; }
 void ps_voice_pick(int v) { vpick = (int8_t)(v < 0 ? 0 : v > vox.n ? vox.n : v); }
 int ps_voice_pick_now(void) { return vpick > vox.n ? vox.n : vpick; }
 const char *ps_voice_fx_name(int fx) { return fx > 0 && fx < VT_N ? VT_NAME[fx] : ""; }
-int ps_host_voice(int which)           /* (the host's: 0 on, 1 clip, 2 fx, 3 tail, 4 starts, 5 peak x100, 6 their reset,
-                                        * 7 the largest step x1000) */
+#ifdef PLAT_HOST
+static int vp_host(int which)          /* 10 the intro's bar the latest clip began in, 11 beats x100 from its end to the
+                                        * last bar, 12 the clips marked, 13 14 the duck's gains x100 (atmos, the
+                                        * others), 15 the atmos's as the latest began, 16..23 the treatment now x100
+                                        * (send, hall, dry, band, phaser, rate, pan, octave), 24 voice over atmos, dB x10 */
 {
+    const float now[8] = {vp.send + (1.0f - vp.send) * vp.thr_g, vp.hall, vp.dry, vp.band, vp.phs, vp.hz, vp.pan, vp.oct};
+    if (which >= 16 && which < 24)
+        return (int)(100.0f * now[which - 16] + 0.5f);
+    return which == 10 ? vp.at_bar : which == 11 ? vp.left : which == 12 ? (int)vp.used
+         : which == 13 ? (int)((1.0f - VP_DUCK_ATM * vp.duck) * 100.0f + 0.5f)
+         : which == 14 ? (int)((1.0f - VP_DUCK_OTHER * vp.duck) * 100.0f + 0.5f) : which == 15 ? vp.duck_start
+         : vp.sum_v > 0.0 && vp.sum_a > 0.0 ? (int)(100.0f * __builtin_log10f((float)(vp.sum_v / vp.sum_a))) : 0;
+}
+#endif
+int ps_host_voice(int which)           /* (the host's: 0 on, 1 clip, 2 fx, 3 tail, 4 starts, 5 peak x100, 6 their reset,
+                                        * 7 the largest step x1000; 10 on: vp_host) */
+{
+#ifdef PLAT_HOST
+    if (which >= 10)
+        return vp_host(which);
+#endif
     int v = which == 0 ? vp.on : which == 1 ? vp.clip + 1 : which == 2 ? vp.fx : which == 3 ? vp.tail
           : which == 4 ? (int)vp.starts : which == 7 ? (int)(vp.jump * 1000.0f + 0.5f) : which == 8 ? (int)vp.repeats
-          : which == 9 ? (int)vp.ride_off : which == 10 ? vp.at_bar : which == 11 ? vp.left : which == 12 ? (int)vp.used
-          : which == 13 ? (int)((1.0f - VP_DUCK_ATM * vp.duck) * 100.0f + 0.5f)
-          : which == 14 ? (int)((1.0f - VP_DUCK_OTHER * vp.duck) * 100.0f + 0.5f) : which == 15 ? vp.duck_start
-          : which >= 16 ? (int)(100.0f * (which == 16 ? vp.send + (1.0f - vp.send) * vp.thr_g : which == 17 ? vp.hall : which == 18 ? vp.dry
-                                          : which == 19 ? vp.band : which == 20 ? vp.phs : which == 21 ? vp.hz
-                                          : which == 22 ? vp.pan : vp.oct) + 0.5f)
-          : (int)(vp.peak * 100.0f + 0.5f);
-    if (which == 24)
-        v = vp.sum_v > 0.0 && vp.sum_a > 0.0 ? (int)(100.0f * __builtin_log10f((float)(vp.sum_v / vp.sum_a))) : 0;
-    if (which == 6)
-        vp.peak = vp.jump = 0.0f, vp.sum_v = vp.sum_a = 0.0;
+          : which == 9 ? (int)vp.ride_off : (int)(vp.peak * 100.0f + 0.5f);
+    if (which == 6) {
+        vp.peak = vp.jump = 0.0f;
+#ifdef PLAT_HOST
+        vp.sum_v = vp.sum_a = 0.0;
+#endif
+    }
     return v;
 }

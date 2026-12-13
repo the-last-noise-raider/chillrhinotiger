@@ -2675,7 +2675,9 @@ static void coefs(const world_t *w)    /* as a block begins: what changes slowly
                                                      * x0.57 .. x1.74; TRIPLET: rising; SINK: falling an octave) */
                                (s.bk == PS_BUILD_TRIP ? fm_exp2f(1.3f * bp) : s.bk == PS_BUILD_SINK ? fm_exp2f(-bp) : 1.0f) / PS_SR);
     cf.z_f = 2.0f * fm_sinf(3.14159265f * 300.0f *   /* 300 Hz to 6.8 kHz (SINK: down) */
-                            fm_exp2f(4.5f * (s.bk == PS_BUILD_SINK && s.sec == SEC_BUILD ? 1.0f - bp : riser_p())) / PS_SR);
+                            fm_exp2f(4.5f * (s.bk == PS_BUILD_SINK && s.sec == SEC_BUILD   /* (after an intro: from where
+                                        * its rise had the riser) */
+                                             ? (1.0f - s.carry * (1.0f - RISE_P)) * (1.0f - bp) : riser_p())) / PS_SR);
     cf.lp_f = 2.0f * fm_sinf(3.14159265f * 6000.0f * fm_exp2f(-4.3f * bp) / PS_SR);   /* SINK: 6 kHz down to ~300 Hz */
     for (i = 0; i < 3; i++)
         cf.a_inc[i] = note_hz(m.root + s.lift + IV[m.dark > 0.3f][i]) / PS_SR;

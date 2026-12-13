@@ -70,3 +70,25 @@ wait 2500
 expect section 2
 expect riser <20
 expect atm_colour <75
+# SINK's riser falls: after an intro from where the intro's rise had it, no jump up (BUILD's K1 to SINK)
+tap PLAY
+wait 100
+turn K1 6
+wait 30
+tap SAVE
+wait 100
+tap SAVE
+wait 100
+tap PLAY
+wait 38200
+expect intro 1
+expect riser_f >220
+expect riser_f <300
+wait 250
+expect section 2
+expect riser >31
+expect riser_f >220
+expect riser_f <300
+wait 6000
+expect section 2
+expect riser_f <150
