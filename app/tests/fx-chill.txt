@@ -1,4 +1,4 @@
-# CHILL's effects (ECHO, the white keys): their own on the keys of 1/8T, FLANGE, WASH, RISER and STAIRS (3/16,
+# CHILL's effects (ECHO, the white keys): their own on the keys of 1/4T (3/16; the second and fourth swapped), FLANGE, WASH, RISER and STAIRS (3/16,
 # PHASER, PAN, SPRING, SLOW; 1/4T's 3/32: chill-fx2); GATE as in PSY; PSY's as they were. MODE turned lets every effect held go. Recorded: fx-chill-*.wav
 wait 30
 turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
@@ -12,10 +12,10 @@ tap FX
 wait 40
 expect page 15
 # 3/16: a dotted eighth again and again (18 ticks), from the next sixteenth
-key w3 down 90
+key w1 down 90
 wait 800
 expect fx_slice 18
-key w3 up
+key w1 up
 wait 500
 # PAN (WASH's key): what is above the kick and the bass swaying left and right, a round a bar; half a bar on, the
 # other side; let go, back in the middle
@@ -92,7 +92,7 @@ wait 100
 # MODE turned with a key held: let go
 key w1 down 90
 wait 300
-expect fx_held 2
+expect fx_held 8                           # (the second white key: 3/16, the grid's fourth effect)
 tap GLO
 wait 40
 turn K4 -1

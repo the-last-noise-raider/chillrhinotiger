@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
-# CHILL's second white key on ECHO: 3/32 instead of 1/4T (Andi: the quarter-triplet sounded odd at the slow tempos),
+# CHILL's fourth white key on ECHO: 3/32 (the second and the fourth swapped, Andi: the second has 3/16). 3/32 instead of 1/4T (Andi: the quarter-triplet sounded odd at the slow tempos),
 # a dotted 32nd again and again (9 ticks), from the next sixteenth, falling across the beat as 3/16 does at twice its
 # speed. PSY's as it was (1/4T, 16 ticks, from the next beat)
 wait 30
@@ -14,10 +14,17 @@ expect fx_chill 1
 tap FX
 wait 40
 expect page 15
-key w1 down 90
+key w3 down 90
 wait 800
 expect fx_slice 9
 expect fx_cur 1
+key w3 up
+wait 500
+expect fx_cur -1
+key w1 down 90                          # the second: 3/16
+wait 800
+expect fx_slice 18
+expect fx_cur 3
 key w1 up
 wait 500
 expect fx_cur -1

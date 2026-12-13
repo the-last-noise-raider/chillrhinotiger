@@ -28,10 +28,11 @@ enum { FX_R4, FX_R4T, FX_R8, FX_R8T, FX_LOW, FX_HIGH, FX_FLANGE, FX_BAND,
        FX_AUTO = FX_N };               /* (the buffer's own: a STUTTER build's repeat, auto_slice; under a key's) */
 static const char *const FX_NAME[FX_N] = {"1/4", "1/4T", "1/8", "1/8T", "LOW", "HIGH", "FLANGE", "BAND",
                                           "WASH", "DUB", "FREEZE", "REVERSE", "TAPE", "RISER", "STAIRS", "GATE"};
-/* CHILL's (ChillRhinoTiger: psy.c chill_on), on the same keys and of the same kind (a buffer's stays a buffer's):
- *   3/32     a dotted 32nd again and again, from the next sixteenth (1/4T's key: the quarter-triplet sounded odd so
- *            slow; 3/16 at twice its speed, across the beat as it is)
- *   3/16     a dotted eighth again and again, from the next sixteenth (1/8T's key)
+/* CHILL's (ChillRhinoTiger: psy.c chill_on), of the same kind (a buffer's stays a buffer's) and on the same keys,
+ * but for the first two, which the grid swaps (app.c fx_at):
+ *   3/32     a dotted 32nd again and again, from the next sixteenth (1/4T's effect: the quarter-triplet sounded odd so
+ *            slow; 3/16 at twice its speed, across the beat as it is), on 1/8T's key
+ *   3/16     a dotted eighth again and again, from the next sixteenth (1/8T's effect), on 1/4T's key
  *   PHASER   notches sweeping, what is above the kick and the bass (FLANGE's)
  *   PAN      what is above the kick and the bass swaying left and right, a round a bar, as long as held (WASH's)
  *   SPRING   a spring reverb, a clang as it is pressed (RISER's)
