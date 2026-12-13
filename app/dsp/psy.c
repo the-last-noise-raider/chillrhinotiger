@@ -257,6 +257,8 @@ static const ps_param_t PAR[P_NPARAMS] = {
     {"DENSITY", 0, 100, 50}, {"MUTATE", 0, 100, 50}, {"JUMP", 0, 100, 50}, {"HOLD", 0, 100, 30},
     {"TONE", 0, 100, 40}, {"DECAY", 0, 100, 35}, {"MOD", 0, 100, 0}, {"DRIVE", 0, 100, 50},
     {"RIFF", 0, 100, 50}, {"SWAP", 0, 100, 40}, {"DENSITY", 0, 100, 50}, {"MUTATE", 0, 100, 50},
+    {"SEND", 0, 100, 0}, {"SEND", 0, 100, 0},
+    {"PATTERN", 0, 15, 0}, {"LEVEL", 0, 100, 0}, {"TUNE", -12, 12, 0}, {"DENSITY", 0, 100, 50},
 };
 static const uint8_t BREAK_BARS[5] = {0, 4, 8, 16, 32};   /* P_BREAK_LEN (0: the world's) */
 static const uint8_t BUILD_BARS[3] = {2, 4, 8};           /* P_BUILD_LEN */
@@ -540,6 +542,11 @@ static float hp2(hp2_t *h, float x, float a)
     return y2;
 }
 static hp2_t echo_hp;                  /* the echo's input */
+/* the kick's and the bass's into it at SEND 100, of what is heard of them. The kick's as the percussion's (0.4 of its
+ * two sides together, so 0.8 of a sound in the middle). The bass's eight times that: HP150 takes its fundamental away
+ * (about 19 dB at 50 Hz), and at the percussion's its echo was lost under it (some 30 to 40 dB down) */
+#define KICK_INTO 0.8f
+#define BASS_INTO 6.4f
 /* SMEAR: three all-passes a side in the echo's loop, each repeat through them again (lengths prime, the sides apart) */
 #define AP_N 6
 static const uint16_t AP_LEN[AP_N] = {142, 379, 607, 163, 401, 641};
@@ -958,7 +965,7 @@ int ps_host_mtg(int which)
 static float host_step;                /* (the host's checks) the largest step of the output since its reset */
 static float host_fb;                  /* (so too) the echo's feedback as the last block had it (DUB, FREEZE) */
 static int host_cr_bits, host_cr_hold; /* (so too) the crusher as the last block had it: bits, samples held (0: off) */
-static float host_echo_peak;           /* (so too) the held loop's highest since its reset */
+static float host_echo_peak;           /* (so too) the echo's loop, its highest since its reset */
 int ps_host_fb(void) { return (int)(host_fb * 100.0f + 0.5f); }
 int ps_host_crush(int which) { return which ? host_cr_hold : host_cr_bits; }
 int ps_host_echo_peak(int reset)
@@ -2793,6 +2800,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
     float *g = s.g, kick_g, bass_g, perc_g, ev_g, line_g, send_g, ret_g;
     float pk[NPART] = {0};             /* the parts' peaks this block (the meters) */
     float perc_send = 0.4f * (float)par[P_PERC_SEND] / 100.0f, line_send = (float)par[P_LINE_SEND] / 50.0f;
+    float kick_send, bass_send;          /* (set below, once CHILL is as this block has it) */
     float fb = (float)par[P_ECHO_FB] / 100.0f, tone = 0.12f + 0.46f * (float)par[P_ECHO_TONE] / 100.0f;
     uint32_t i;
     float e_fade = 1.0f, e_step;       /* the echo's return as CHILL is turned: down to 0 over the block (else 1) */
@@ -2858,6 +2866,9 @@ void ps_render(float *outl, float *outr, uint32_t n)
     } else if (want_chill != chill_on && /* CHILL turned: this block the echo's return fades out first (no click); */
                (!playing || s.tick == 0u || ext_bpm > 0.0f || ps_world_is_chill(world) == want_chill))
         chill_fade = 1;                  /* (while it plays, as a world of that mode is heard: after MODE's glide) */
+    /* MIX's sends of the kick and the bass: CHILL's only, as the render has it (PSY: none, whatever is kept) */
+    kick_send = chill_on ? KICK_INTO * (float)par[P_KICK_SEND] / 100.0f : 0.0f;
+    bass_send = chill_on ? BASS_INTO * (float)par[P_BASS_SEND] / 100.0f : 0.0f;
     e_step = chill_fade ? 1.0f / (float)n : 0.0f;
     tempo(w);
     if (!playing) {                    /* resting: no STUTTER's repeat going on */
@@ -3034,6 +3045,10 @@ void ps_render(float *outl, float *outr, uint32_t n)
             el = ebl[i];                   /* the events: a block late, from the second core */
             er = ebr[i];
             send = 0.5f * (el + er) * ev_g * send_g * pg[PART_EVENTS] + perc_g * (l + r) * perc_send;
+            if (kick_send > 0.0f)      /* (post-mute, as all of them; at 0 nothing added: as before) */
+                send += kick_g * pg[PART_KICK] * s_kick * kick_send;
+            if (bass_send > 0.0f)
+                send += bass_g * pg[PART_BASS] * s_bass * bass_send;
             el *= pg[PART_EVENTS];
             er *= pg[PART_EVENTS];
             {   /* the line: softer in a break, and more of it into the echo */
@@ -3140,10 +3155,10 @@ void ps_render(float *outl, float *outr, uint32_t n)
                         wl = s.cr_h[0];
                         wr = s.cr_h[1];
                     }
-#ifdef PLAT_HOST
-                    host_echo_peak = fm_maxf(host_echo_peak, fm_maxf(fm_fabsf(wl), fm_fabsf(wr)));
-#endif
                 }
+#ifdef PLAT_HOST
+                host_echo_peak = fm_maxf(host_echo_peak, fm_maxf(fm_fabsf(wl), fm_fabsf(wr)));
+#endif
                 if (fx_on(FX_FREEZE)) {   /* FREEZE: for one echo's time what is above the kick and the
                                                     * bass (the sample before's) taken in, both sides as they are,
                                                     * its ends ~2 ms slopes (the loop's seam: no click); then the echo
