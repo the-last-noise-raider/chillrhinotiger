@@ -1204,6 +1204,12 @@ static const char *const FX_ROW[4] = {"REPEAT", "FILTER", "SPACE", "MOTION"};
 
 static int grid_mode(void);
 
+static int fx_at(int place)              /* the effect on the grid's place (white key): CHILL has 3/16 on the second and
+                                          * 3/32 on the fourth, the two swapped (AUTO PLAY goes by the effects) */
+{
+    return mode_chill() && (place == 1 || place == 3) ? 4 - place : place;
+}
+
 static void key_down(int k, int vel)
 {
     if (!grid_mode()) {
@@ -1213,7 +1219,7 @@ static void key_down(int k, int vel)
         return;
     }
     if (!key_black(k)) {
-        int id = key_place(k);
+        int id = fx_at(key_place(k));
         pf.role[k] = ROLE_FX;
         pf.fx_held |= (uint16_t)(1u << id);
         hd_hand_fx();
@@ -1270,7 +1276,7 @@ static void key_up(int k)
     if (pf.role[k] == ROLE_EVENT)
         ps_key(k, 0, 0);
     else if (pf.role[k] == ROLE_FX) {
-        int id = key_place(k);
+        int id = fx_at(key_place(k));
         pf.fx_held &= (uint16_t)~(1u << id);
         ps_fx(id, 0);
     } else {
@@ -2063,7 +2069,7 @@ static void draw_grid(void)
         int32_t y = 6 + r * 24;
         cv_text(8, y + 4, &FONT_XS, FX_ROW[r], part_txt(LANE_HUE[r], 220));
         for (c = 0; c < 4; c++) {
-            int id = (int)(r * 4 + c), on = (pf.fx_held | (unsigned)ps_stat(9)) >> id & 1u;   /* (or AUTO PLAY's) */
+            int id = fx_at((int)(r * 4 + c)), on = (pf.fx_held | (unsigned)ps_stat(9)) >> id & 1u;   /* (or AUTO PLAY's) */
             int32_t x = 56 + c * 46, tw = text_w(&FONT_XS, ps_fx_name(id));
             cv_rect(x, y, 44, 18, on && light ? part_txt(LANE_HUE[r] + c * 40, 255)   /* (light: deep, the paper's name on it) */
                                               : part_col(LANE_HUE[r] + c * 40, on ? 255 : c == 0 ? 105 : 60));
