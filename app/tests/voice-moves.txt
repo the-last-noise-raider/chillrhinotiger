@@ -1,0 +1,110 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# The treatments move through their clip (vox.c's vp_move): each starts fairly dry and does more towards its end and
+# its last words (TONE A: the second half). All: the share into the echo from 0.10 to 0.25, 0.25 more over the last
+# words, the last 0.7 s thrown whole (1.0), and the echo's feedback at 0.70 from the throw until a bar after it.
+# DEEP's hall 0.2 to 0.8 (by the square); RADIO's band open by 0.6 of the way, its phaser 0.2 to 0.8 over the last
+# words; GHOST's hall 0.4 to 0.8, its swaying 0 to 0.8 and 0.25 to 1 Hz over the last words; OCTAVE's octave 0 to
+# 0.8, hall 0.2 to 0.6, phaser 0.1 to 1 Hz; STUTTER's swaying 0.2 to 0.8, hall 0.1 to 0.5; MELT's hall 0.4 to 0.9,
+# phaser 0.15 to 0.6. voice_send, voice_hall, voice_dry, voice_band, voice_phs, voice_hz (the phaser's and the
+# swaying's rate), voice_pan, voice_oct: x100, as the voice has them now. (MOSS TEMPLE, 100 BPM: a bar 2.4 s.)
+wait 2400
+tap PLAY
+wait 100
+tap PLAY
+wait 100
+voices load app/tests/data/voices-test.bin
+tap PLAY
+wait 1000
+expect echo_fb <70
+# DEEP (2.2 s)
+voice play 1 1
+wait 100
+expect voice_send >9
+expect voice_send <14
+expect voice_hall >19
+expect voice_hall <23
+expect voice_dry >92
+expect voice_dry <95
+wait 1000
+expect voice_hall >30
+expect voice_hall <40
+expect echo_fb <70
+wait 900
+expect voice_send >99
+expect voice_hall >64
+expect voice_dry <81
+expect echo_fb >69
+expect echo_fb <71
+wait 700
+expect voice_on 0
+expect echo_fb >69
+wait 2400
+expect echo_fb <70
+# RADIO (2.0 s): the throw for every one
+voice play 1 2
+wait 100
+expect voice_band <15
+expect voice_phs >19
+expect voice_phs <24
+wait 1400
+expect voice_band 100
+wait 300
+expect voice_phs >60
+expect voice_send >99
+wait 2600
+# GHOST (2.6 s, its first 0.6 s backwards)
+voice play 1 3
+wait 100
+expect voice_hall >39
+expect voice_hall <44
+expect voice_pan <3
+expect voice_hz >23
+expect voice_hz <28
+wait 2300
+expect voice_pan >55
+expect voice_hz >75
+expect voice_hall >70
+expect voice_send >99
+wait 2600
+# OCTAVE (2.0 s)
+voice play 1 4
+wait 100
+expect voice_oct <8
+expect voice_hall >19
+expect voice_hall <23
+expect voice_hz <18
+wait 1700
+expect voice_oct >65
+expect voice_hall >52
+expect voice_hz >85
+expect voice_send >99
+wait 2600
+# STUTTER (2.3 s)
+voice play 1 5
+wait 100
+expect voice_pan >19
+expect voice_pan <26
+expect voice_hall >9
+expect voice_hall <14
+wait 2000
+expect voice_pan >70
+expect voice_hall >42
+expect voice_send >99
+wait 2600
+# MELT (2.35 s)
+voice play 1 6
+wait 100
+expect voice_hall >39
+expect voice_hall <44
+expect voice_phs >14
+expect voice_phs <19
+wait 2050
+expect voice_hall >82
+expect voice_phs >52
+expect voice_send >99
+expect echo_fb >69
+# STOP in the throw: the feedback the knob's again at once
+tap PLAY
+wait 100
+expect echo_fb <70

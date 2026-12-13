@@ -2849,6 +2849,22 @@ int app_expect(const char *what, int *got)
         *got = ps_host_voice(14);
     else if (!strcmp(what, "voice_duck_start"))   /* the atmos's as the latest clip began */
         *got = ps_host_voice(15);
+    else if (!strcmp(what, "voice_send"))          /* its share into the echo, x100 */
+        *got = ps_host_voice(16);
+    else if (!strcmp(what, "voice_hall"))          /* its hall, x100 */
+        *got = ps_host_voice(17);
+    else if (!strcmp(what, "voice_dry"))           /* its dry level, x100 */
+        *got = ps_host_voice(18);
+    else if (!strcmp(what, "voice_band"))          /* RADIO's band, how open, x100 */
+        *got = ps_host_voice(19);
+    else if (!strcmp(what, "voice_phs"))           /* its phaser's share, x100 */
+        *got = ps_host_voice(20);
+    else if (!strcmp(what, "voice_hz"))            /* the phaser's and the swaying's rate, x100 */
+        *got = ps_host_voice(21);
+    else if (!strcmp(what, "voice_pan"))           /* its swaying, x100 */
+        *got = ps_host_voice(22);
+    else if (!strcmp(what, "voice_oct"))           /* its octave under, x100 */
+        *got = ps_host_voice(23);
     else if (!strcmp(what, "intro"))         /* 1: in an intro */
         *got = ps_intro();
     else if (!strcmp(what, "atm_gain"))      /* the atmos's lift in an intro, x100 (100: none) */

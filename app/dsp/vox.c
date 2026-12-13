@@ -170,17 +170,19 @@ int vox_store(uint32_t len, uint32_t crc, int (*fetch)(uint32_t off, uint8_t *ds
  * long for that room: from the third bar, over the line). Read at
  * its rate times its treatment's (linear between two decoded samples), with one of six treatments, as psy's voices
  * are treated (long halls, throws into the echo, a lower voice, sweeps): each a few of these together:
- *   DEEP     a tone lower (0.90), a long hall, the last words thrown into the echo
- *   RADIO    a band (900 Hz, narrow) opening to the whole as it goes, a phaser, thrown
- *   GHOST    its first 0.6 s backwards first, swelling in, then as it is; a long hall, swaying left and right
- *   OCTAVE   an octave under it too (two grains), a hall, a phaser
- *   STUTTER  its first 150 ms three times, thrown, swaying
+ * Each starts fairly dry and does more as the clip goes and more again over its last words (vp_move):
+ *   DEEP     a tone lower (0.90), its hall growing long
+ *   RADIO    a band (900 Hz, narrow) opening to the whole, a phaser growing over the last words
+ *   GHOST    its first 0.6 s backwards first, swelling in, then as it is; a hall, swaying ever wider and faster
+ *   OCTAVE   an octave under it coming up (two grains), a hall, a phaser ever faster
+ *   STUTTER  its first 150 ms three times, swaying ever wider
  *   MELT     lower still (0.85), the longest hall, a slow phaser
  * All: nothing under ~120 Hz; its peaks held down (4:1 over 0.2, in 0.5 ms, out 120 ms), then VS_GAIN up and what
  * still gets past rounded off under 0.8 (the words even: the master's limiter leaves the music be), and with ATMOS's
  * LEVEL (70: as measured) (over an intro's music, measured: its rms as the music's there, its peaks
- * no higher); the echo takes VS_SEND of that (a throw: rising over 50 ms to whole for
- * its last 0.4 s). Its hall: four lines at a quarter of the rate (12 KiB in the pool), about 4 s;
+ * no higher); the echo takes VS_SEND of that, times a share growing from 0.10 to 0.50 (a throw: rising over 50 ms to
+ * whole for its last 0.7 s, the echo's feedback at least 0.70 from there until a bar after). Its hall: four lines at
+ * a quarter of the rate (12 KiB in the pool), about 4 s;
  * it rings on after the clip, then the player rests (nothing of it in the mix: as without a voice). A clip's last 20 ms
  * faded out (one ending in the middle of its wave: no click). STOP, MODE, a world changing, the defaults: a clip
  * playing gone in 20 ms, and no clip after it in that intro. Its own random numbers (the music's stay as they were). */
@@ -196,15 +198,18 @@ static int16_t vg_ring[VG_N];
 #define VS_SEND 0.25f                  /* (of that) into the echo, as before the compressor: no hotter */
 enum { VT_DEEP = 1, VT_RADIO, VT_GHOST, VT_OCTAVE, VT_STUTTER, VT_MELT, VT_N };
 static const char *const VT_NAME[VT_N] = {"", "DEEP", "RADIO", "GHOST", "OCTAVE", "STUTTER", "MELT"};
-typedef struct { float rate, hall, thr, oct, phs, phs_hz, band, pan; uint8_t rev, stut; } vt_t;
+/* a treatment: its rate; its hall, phaser, the phaser's and swaying's rate (Hz) and swaying, each from where it
+ * begins (fairly dry) to where it ends (vp_move says over what); its octave under at the end; a band that opens;
+ * its first part backwards; its first 150 ms repeated */
+typedef struct { float rate, hall0, hall1, oct, phs0, phs1, hz0, hz1, pan0, pan1; uint8_t band, rev, stut; } vt_t;
 static const vt_t VT[VT_N] = {
-    {1.00f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0},
-    {0.90f, 0.6f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0},   /* DEEP */
-    {1.00f, 0.25f, 1.0f, 0.0f, 0.5f, 0.3f, 1.0f, 0.0f, 0, 0},  /* RADIO */
-    {1.00f, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.7f, 1, 0},   /* GHOST */
-    {1.00f, 0.5f, 0.0f, 0.7f, 0.5f, 0.3f, 0.0f, 0.0f, 0, 0},   /* OCTAVE */
-    {1.00f, 0.3f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.6f, 0, 1},   /* STUTTER */
-    {0.85f, 0.8f, 0.0f, 0.0f, 0.35f, 0.12f, 0.0f, 0.0f, 0, 0}, /* MELT */
+    {1.00f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0, 0},
+    {0.90f, 0.2f, 0.8f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0, 0},       /* DEEP */
+    {1.00f, 0.25f, 0.25f, 0.0f, 0.2f, 0.8f, 0.3f, 0.3f, 0.0f, 0.0f, 1, 0, 0},     /* RADIO */
+    {1.00f, 0.4f, 0.8f, 0.0f, 0.0f, 0.0f, 0.25f, 1.0f, 0.0f, 0.8f, 0, 1, 0},      /* GHOST */
+    {1.00f, 0.2f, 0.6f, 0.8f, 0.5f, 0.5f, 0.1f, 1.0f, 0.0f, 0.0f, 0, 0, 0},       /* OCTAVE */
+    {1.00f, 0.1f, 0.5f, 0.0f, 0.0f, 0.0f, 0.25f, 0.25f, 0.2f, 0.8f, 0, 0, 1},     /* STUTTER */
+    {0.85f, 0.4f, 0.9f, 0.0f, 0.15f, 0.6f, 0.12f, 0.12f, 0.0f, 0.0f, 0, 0, 0},    /* MELT */
 };
 static struct {
     uint8_t act;                       /* the player busy: a clip, or its hall ringing on */
@@ -233,6 +238,9 @@ static struct {
     int8_t plan_c[2], plan_pick;       /* the intro's clips, VOICE as they were chosen for, the world, each one's */
     uint8_t plan_world, plan_fx[2], plan_tail[2];   /* treatment and whether its last words alone */
     float duck;                        /* how far the music has made room, 0..1 */
+    float send, hall, dry, band, phs, hz, pan, oct;   /* the treatment as it is now (vp_move) */
+    float tail0, tail_k;               /* where the last words begin (a sample); 1 over their samples */
+    uint32_t fb_left;                  /* samples the echo's feedback is still lifted (a throw's) */
     int duck_start;                    /* (the host's: the atmos's gain x100 as the latest clip began) */
     int at_bar, left;                  /* (the host's: the intro's bar the latest clip began in; beats x100 from its
                                         * end to the intro's last bar) */
@@ -341,6 +349,8 @@ static void vp_start(int clip, int tail, int fx)   /* (the render's) */
     vp.env = 0.0f;
     vp.chill = (uint8_t)chill_on;
     vp.thr_g = 0.0f;
+    vp.tail0 = (float)vox.c[clip].tail;
+    vp.tail_k = 1.0f / (float)(vox.c[clip].nsamp - vox.c[clip].tail);
     if (!vp.act) {                     /* (from rest: the hall cleared) */
         uint32_t k;
         for (k = 0; k < VR_N; k++)
@@ -365,6 +375,7 @@ static void vp_end(void)               /* (the render's) a clip playing gone in 
     if (vp.on)
         vp.n_intro = 2u;
     vp.on = vp.pre = 0;
+    vp.fb_left = 0;                    /* (the feedback the knob's again) */
 }
 
 static void vp_poll(void)              /* a block: the UI's asks; ATMOS's LEVEL */
@@ -570,6 +581,22 @@ static float vp_decoded(void)          /* the next decoded sample in the clip's 
     return f;
 }
 
+static void vp_move(void)              /* the treatment at how far through the clip is (u) and its last words (e) */
+{
+    const vt_t *t = &VT[vp.fx];
+    float u = vp.u, e = vp.rev ? 0.0f : fm_clampf(((float)vp.pos - vp.tail0) * vp.tail_k, 0.0f, 1.0f);
+    float late = vp.fx == VT_GHOST ? e : u, at;   /* (GHOST's swaying: over its last words) */
+    vp.hall = t->hall0 + (t->hall1 - t->hall0) * (vp.fx == VT_DEEP ? u * u : u);
+    vp.dry = 1.0f - 0.3f * vp.hall;
+    at = vp.fx == VT_RADIO ? e : u;    /* (RADIO's phaser too) */
+    vp.phs = t->phs0 + (t->phs1 - t->phs0) * at;
+    vp.hz = t->hz0 + (t->hz1 - t->hz0) * late;
+    vp.pan = t->pan0 + (t->pan1 - t->pan0) * late;
+    vp.oct = t->oct * u;
+    vp.band = t->band ? fm_minf(u * (1.0f / 0.6f), 1.0f) : 1.0f;
+    vp.send = 0.10f + 0.15f * u + 0.25f * e;
+}
+
 static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l and r; -> its share into the echo */
 {
     const vt_t *t = &VT[vp.fx];
@@ -601,24 +628,25 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
             }
             vp.u = fm_minf(vp.u + vp.du / vp.step, 1.0f);
         }
+        vp_move();
         v = vp.x0 + (vp.x1 - vp.x0) * vp.ph;
         if (t->oct > 0.0f)
             o = vp.o0 + (vp.o1 - vp.o0) * vp.ph;
-        v += o * t->oct;
+        v += o * vp.oct;
         vp.hp_y = 0.983f * (vp.hp_y + v - vp.hp_x);   /* (nothing under ~120 Hz) */
         vp.hp_x = v;
         v = vp.hp_y;
-        if (t->band > 0.0f) {          /* RADIO: a band at 900 Hz opening to the whole */
+        if (t->band) {                 /* RADIO: a band at 900 Hz opening to the whole */
             float f = 2.0f * fm_sin_pi(3.14159265f * 900.0f / PS_SR), hi = v - vp.bp_lo - 0.25f * vp.bp_bd;
             vp.bp_bd += f * hi;
             vp.bp_lo += f * vp.bp_bd;
-            v = vp.bp_bd * (1.0f - vp.u) * 1.6f + v * vp.u;
+            v = vp.bp_bd * (1.0f - vp.band) * 1.6f + v * vp.band;
         }
-        if (t->phs > 0.0f || t->pan > 0.0f) {
-            vp.lfo_p += (t->phs_hz > 0.0f ? t->phs_hz : 0.25f) / PS_SR;
+        if (vp.hz > 0.0f) {
+            vp.lfo_p += vp.hz / PS_SR;
             vp.lfo_p -= fm_floorf(vp.lfo_p);
         }
-        if (t->phs > 0.0f) {           /* the phaser: four all-passes swept, a little fed back */
+        if (t->phs1 > 0.0f) {           /* the phaser: four all-passes swept, a little fed back */
             float a = 0.35f + 0.45f * fm_sin_turns(vp.lfo_p), x = v + 0.4f * vp.ap_fb, y;
             uint32_t i;
             for (i = 0; i < 4u; i++) {
@@ -627,10 +655,10 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
                 x = y;
             }
             vp.ap_fb = x;
-            v = v * (1.0f - 0.5f * t->phs) + x * 0.5f * t->phs;
+            v = v * (1.0f - 0.5f * vp.phs) + x * 0.5f * vp.phs;
         }
-        if (t->pan > 0.0f) {           /* swaying, a round in 4 s */
-            float p = 0.5f + 0.5f * t->pan * fm_sin_turns(vp.lfo_p);
+        if (t->pan1 > 0.0f) {          /* swaying */
+            float p = 0.5f + 0.5f * vp.pan * fm_sin_turns(vp.lfo_p);
             gl = fm_sin_pi(1.5707963f * (1.0f - p));
             gr = fm_sin_pi(1.5707963f * p);
         }
@@ -643,12 +671,18 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
         v = 0.8f * fm_tanhf(v * (VS_GAIN / 0.8f)) * vp.env * vp.lvl;   /* (what gets past: under 0.8) */
     } else
         v = 0.0f;
-    vp_hall(v * t->hall, &hl, &hr);
-    *ol = v * gl * (1.0f - 0.4f * t->hall) + hl * 0.5f;
-    *or_ = v * gr * (1.0f - 0.4f * t->hall) + hr * 0.5f;
-    vp.thr_g += ((t->thr > 0.0f && vp.on && vp.u > 1.0f - 0.4f * PS_SR * vp.du ? t->thr : 0.0f) - vp.thr_g) *
-                (1.0f / (0.05f * PS_SR));   /* (thrown: its last 0.4 s into the echo whole, rising over 50 ms) */
-    out = v * VS_SEND * (0.15f + vp.thr_g);
+    vp_hall(v * vp.hall, &hl, &hr);
+    *ol = v * gl * vp.dry + hl * 0.5f;
+    *or_ = v * gr * vp.dry + hr * 0.5f;
+    {   /* thrown: its last 0.7 s into the echo whole, rising over 50 ms; the feedback up from there, a bar past it */
+        int throwing = vp.on && vp.u > 1.0f - 0.7f * PS_SR * vp.du;
+        vp.thr_g = fm_clampf(vp.thr_g + (throwing ? 1.0f : -1.0f) / (0.05f * PS_SR), 0.0f, 1.0f);
+        if (throwing)
+            vp.fb_left = (uint32_t)(4.0f * (float)TPB * s.tick_len);
+        else if (vp.fb_left)
+            vp.fb_left--;
+    }
+    out = v * VS_SEND * (vp.send + (1.0f - vp.send) * vp.thr_g);
 #ifdef PLAT_HOST
     vp.peak = fm_maxf(vp.peak, fm_maxf(fm_fabsf(*ol), fm_fabsf(*or_)));
     vp.jump = fm_maxf(vp.jump, fm_fabsf(*ol - vp.last_l));
@@ -674,6 +708,9 @@ int ps_host_voice(int which)           /* (the host's: 0 on, 1 clip, 2 fx, 3 tai
           : which == 9 ? (int)vp.ride_off : which == 10 ? vp.at_bar : which == 11 ? vp.left : which == 12 ? (int)vp.used
           : which == 13 ? (int)((1.0f - VP_DUCK_ATM * vp.duck) * 100.0f + 0.5f)
           : which == 14 ? (int)((1.0f - VP_DUCK_OTHER * vp.duck) * 100.0f + 0.5f) : which == 15 ? vp.duck_start
+          : which >= 16 ? (int)(100.0f * (which == 16 ? vp.send + (1.0f - vp.send) * vp.thr_g : which == 17 ? vp.hall : which == 18 ? vp.dry
+                                          : which == 19 ? vp.band : which == 20 ? vp.phs : which == 21 ? vp.hz
+                                          : which == 22 ? vp.pan : vp.oct) + 0.5f)
           : (int)(vp.peak * 100.0f + 0.5f);
     if (which == 6)
         vp.peak = vp.jump = 0.0f;

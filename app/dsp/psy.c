@@ -2765,6 +2765,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
         vp_new_set();                  /* (the clips heard: none) */
         vp.n_intro = 0;                /* (an intro's clips counted anew: one stopped before it not counted on) */
         vp.planned = vp.pre = 0;
+        vp.fb_left = 0;
         if (playing && play_intro > 0) {   /* asked for (PLAY armed or its first, AUTO's set): in an intro */
             enter_intro((uint32_t)play_intro);
             s.sec_bar = 0xFFFFFFFFu;   /* (its bar 0 the set's: the first bar's section_bar counts it up to 0) */
@@ -2818,6 +2819,8 @@ void ps_render(float *outl, float *outr, uint32_t n)
         send_g = 0.0f;
     }
     frz = fx_on(FX_FREEZE);
+    if (vp.fb_left && !frz)             /* a voice's throw: the echo holding it on, a bar past it */
+        fb = fm_maxf(fb, 0.7f);
     {   /* an intro's mix by degrees: over a bar into it, and out again */
         float st = (float)n * fm_maxf(m.bpm, PS_BPM_MIN) / (240.0f * PS_SR);
         s.intro_g = s.intro ? fm_minf(s.intro_g + st, 1.0f) : fm_maxf(s.intro_g - st, 0.0f);
