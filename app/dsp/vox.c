@@ -477,6 +477,20 @@ static void vp_beat(uint32_t beat)     /* a beat begins: an intro's clips */
         }
 }
 
+/* the music making room, a frame: down (150 ms) while a clip plays and from a beat before it, back (700 ms) after; ->
+ * the atmos's gain and the others', both 1 exactly once back (the mix as without a voice) */
+static void vp_duck(float *atm, float *other)
+{
+    int down = vp.on || vp.pre;
+    if (down || vp.duck > 0.0f) {
+        vp.duck += ((down ? 1.0f : 0.0f) - vp.duck) * (down ? 1.0f / (0.15f * PS_SR) : 1.0f / (0.7f * PS_SR));
+        if (!down && vp.duck < 0.001f)
+            vp.duck = 0.0f;
+    }
+    *atm = 1.0f - VP_DUCK_ATM * vp.duck;
+    *other = 1.0f - VP_DUCK_OTHER * vp.duck;
+}
+
 static float vp_hall(float x, float *l, float *r)   /* the hall: x in, at a quarter of the rate; its l and r out */
 {
     vp.vr_acc += x;

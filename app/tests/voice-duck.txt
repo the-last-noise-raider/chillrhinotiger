@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# The music makes room for the voice (vox.c's duck): while a clip plays the atmos at 0.32, the line and the events
+# (their sends into the echo too) at 0.5, the echo's return as it is; down with 150 ms from a beat before the voice,
+# back with 700 ms. voice_duck: the atmos's gain now, x100; voice_duck_other: the line's and the events';
+# voice_duck_start: the atmos's as the latest clip began. (MOSS TEMPLE, 100 BPM, a beat 0.6 s; TONE A twice: the
+# first from 30 to 31.2 s after PLAY, its treatment's, the second over by 36 s.)
+wait 2400
+listen
+voices load app/tests/data/voices-test.bin
+voice pick 1
+tap PLAY
+wait 4820
+expect intro 1
+expect voice_duck 100
+expect voice_duck_other 100
+wait 24000
+expect voice_starts 0
+expect voice_duck 100
+# the first clip on: the music down, and already as it began
+wait 2900
+expect voice_on 1
+expect voice_duck >31
+expect voice_duck <35
+expect voice_duck_other >49
+expect voice_duck_other <53
+expect voice_duck_start <45
+# the second
+wait 3500
+expect voice_on 1
+expect voice_duck <45
+# over: back by degrees
+wait 1400
+expect voice_on 0
+expect voice_duck >55
+expect voice_duck <97
+wait 6000
+expect voice_duck 100
+expect voice_duck_other 100
+# a clip by hand in the groove, then STOP and PLAY: nothing left over
+wait 9600
+voice play 1 1
+wait 800
+expect voice_duck <36
+tap PLAY
+wait 6000
+tap PLAY
+wait 500
+expect voice_duck 100

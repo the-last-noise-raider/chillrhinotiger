@@ -2942,7 +2942,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
         {
             float s_kick = kick(dt), s_bass = bass(w, dt), c, l = 0.0f, r = 0.0f, el = 0.0f, er = 0.0f, send, xl, xr;
             float al = 0.0f, ar = 0.0f, ll = 0.0f, lr = 0.0f, n = noise(), *pg = s.part_g, ml, mr;
-            float ecap = ECHO_CAP(chill_on);
+            float ecap = ECHO_CAP(chill_on), duck_atm, duck_other;
             float dt_e = fm_minf(s.tick_len * (float)ECHO_TICKS[(unsigned)par[P_ECHO_TIME] < 6u ? par[P_ECHO_TIME] : 0], ecap), ef;
             uint32_t d;
             int k;
@@ -2968,13 +2968,14 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 s.p_lp[0] = s.p_lp[1] = 0.0f;
             l *= pg[PART_PERC];
             r *= pg[PART_PERC];
+            vp_duck(&duck_atm, &duck_other);   /* (under an intro's voice: the atmos, the line, the events) */
             el = ebl[i];                   /* the events: a block late, from the second core */
             er = ebr[i];
-            send = 0.5f * (el + er) * ev_g * send_g * pg[PART_EVENTS] + perc_g * (l + r) * perc_send;
-            el *= pg[PART_EVENTS];
-            er *= pg[PART_EVENTS];
+            send = 0.5f * (el + er) * ev_g * send_g * pg[PART_EVENTS] * duck_other + perc_g * (l + r) * perc_send;
+            el *= pg[PART_EVENTS] * duck_other;
+            er *= pg[PART_EVENTS] * duck_other;
             {   /* the line: softer in a break, and more of it into the echo */
-                float lg = line_g * pg[PART_LINE] * (s.sec == SEC_BREAK ? (s.intro ? 0.3f : 0.6f) : 1.0f);
+                float lg = line_g * pg[PART_LINE] * (s.sec == SEC_BREAK ? (s.intro ? 0.3f : 0.6f) : 1.0f) * duck_other;
                 send += ln_render(w, dt, &ll, &lr) * lg * (s.sec == SEC_MAIN ? 0.5f : 1.2f) * line_send;
                 if (LNB.t >= 0.0f) {   /* B (LINE 2) */
                     ln_par_t bp;
@@ -2993,9 +2994,9 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 pk[PART_PERC] = fm_maxf(pk[PART_PERC], perc_g * fm_maxf(fm_fabsf(l), fm_fabsf(r)));
                 pk[PART_EVENTS] = fm_maxf(pk[PART_EVENTS], ev_g * fm_maxf(fm_fabsf(el), fm_fabsf(er)));
                 pk[PART_LINE] = fm_maxf(pk[PART_LINE], fm_maxf(fm_fabsf(ll), fm_fabsf(lr)));
-                send += perc_g * riser(n, &l, &r) * 0.5f + abw[i] * a;
-                al = abl[i] * a * atm_lift;
-                ar = abr[i] * a * atm_lift;
+                send += perc_g * riser(n, &l, &r) * 0.5f + abw[i] * a * duck_atm;
+                al = abl[i] * a * atm_lift * duck_atm;
+                ar = abr[i] * a * atm_lift * duck_atm;
                 pk[PART_ATMOS] = fm_maxf(pk[PART_ATMOS], fm_maxf(fm_fabsf(al), fm_fabsf(ar)));
             }
             if (vp.act) {              /* an intro's voice (vox.c): beside the atmos, its throws into the echo */
