@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# After an intro the build is one bar, a quiet dub one (no roll, no riser, whatever BUILD's knobs say), then the drop.
+# A build not from an intro is as ever. (MOSS TEMPLE, 100 BPM: a bar 2.4 s; the intro armed, from PLAY: its build's
+# bar 38.4 to 40.8 s with 16 bars, 19.2 to 21.6 s with 8, as AUTO asks mid-set.)
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
+# (BUILD's length at its longest and ROLL: neither touches an intro's)
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+expect page 3
+turn K1 1
+wait 30
+turn K3 2
+wait 30
+tap SAVE
+wait 100
+tap SAVE
+wait 100
+tap PLAY
+wait 38200
+expect intro 1
+expect section 1
+wait 400
+expect section 2
+expect intro 0
+expect bars 1
+expect riser 0
+wait 2000
+expect section 2
+expect riser 0
+wait 300
+expect section 0
+# 8 bars (cued while playing, from the next bar's start at 43.2 s: its build's bar from 62.4 s)
+wait 1000
+introlen 8
+tap SAVE
+wait 100
+tap SAVE
+wait 19000
+expect intro 1
+expect section 1
+wait 1800
+expect section 2
+expect bars 1
+expect riser 0
+wait 1200
+expect section 2
+wait 1200
+expect section 0
+# a build cued from the groove: BUILD's length (8 bars), its riser
+wait 2000
+tap ARP
+wait 9000
+expect section 2
+expect bars 8
+expect riser >3

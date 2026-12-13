@@ -236,15 +236,13 @@ static struct {
     uint32_t used, repeats, ride_off;  /* the set's clips heard (a bit each); AUTO's heard again; (the host's: bars of an
                                         * intro, from its second, the atmos's ride not at rest) */
     uint8_t clip_fx[VOX_MAX + 1];      /* each clip's last treatment, then the last of all (vox_choose) */
-    uint8_t planned, pre;              /* the plan made; the next clip a beat off (the music makes room already) */
+    uint8_t planned;                   /* the plan made */
     int8_t plan_c[2], plan_pick;       /* the intro's clips, VOICE as they were chosen for, the world, each one's */
     uint8_t plan_world, plan_fx[2], plan_tail[2];   /* treatment and whether its last words alone */
-    float duck;                        /* how far the music has made room, 0..1 */
     float send, hall, dry, band, phs, hz, pan, oct;   /* the treatment as it is now (vp_move) */
     float tail0, tail_k;               /* where the last words begin (a sample); 1 over their samples */
     uint32_t fb_left;                  /* samples the echo's feedback is still lifted (a throw's) */
 #ifdef PLAT_HOST
-    int duck_start;                    /* (the host's: the atmos's gain x100 as the latest clip began) */
     double sum_v, sum_a;               /* (the host's: the voice's and the atmos's squares while clips played) */
     int at_bar, left;                  /* (the host's: the intro's bar the latest clip began in; beats x100 from its
                                         * end to the intro's last bar) */
@@ -323,8 +321,6 @@ static uint32_t vp_total(const vt_t *t, uint32_t len)   /* the samples a clip's 
     return len + vp_rev_n(t, len) + (t->stut ? 2u * VP_STUT_N : 0u);
 }
 
-#define VP_DUCK_ATM 0.68f              /* the atmos under the voice: x0.32 */
-#define VP_DUCK_OTHER 0.5f             /* the line, the events and their sends into the echo: x0.5 */
 static void vp_start(int clip, int tail, int fx)   /* (the render's) */
 {
     const vt_t *t;
@@ -368,9 +364,6 @@ static void vp_start(int clip, int tail, int fx)   /* (the render's) */
     vp.on = 1;
     vp.act = 1;
     vp.starts++;
-#ifdef PLAT_HOST
-    vp.duck_start = (int)((1.0f - VP_DUCK_ATM * vp.duck) * 100.0f + 0.5f);
-#endif
     vp.ring_left = (uint32_t)(5.0f * PS_SR);
 }
 
@@ -379,7 +372,7 @@ static void vp_end(void)               /* (the render's) a clip playing gone in 
 {
     if (vp.on)
         vp.n_intro = 2u;
-    vp.on = vp.pre = 0;
+    vp.on = 0;
     vp.fb_left = 0;                    /* (the feedback the knob's again) */
 }
 
@@ -468,8 +461,7 @@ static void vp_take(void)              /* the plan's next clip begins: marked no
 #define VP_FIRST 8                     /* the earliest beat of an intro a clip begins at: its third bar's first */
 static void vp_beat(uint32_t beat)     /* a beat begins: an intro's clips */
 {
-    int now, end, k;
-    vp.pre = 0;
+    int now, end;
     if (!s.intro) {                    /* (counted anew outside one: a break that becomes one in its first bar too) */
         vp.n_intro = 0;
         vp.planned = 0;
@@ -485,28 +477,8 @@ static void vp_beat(uint32_t beat)     /* a beat begins: an intro's clips */
         vp_plan();                     /* (a new world, or VOICE turned: the clips still to come chosen anew) */
     now = (int)(s.sec_bar * 4u + beat);
     end = ((int)s.sec_len - 1) * 4;    /* where its last bar begins */
-    for (k = 0; k < 2; k++)            /* this beat, or the next (the music making room already) */
-        if (now + k >= VP_FIRST && now + k < end && vp_due(now + k, end)) {
-            if (k)
-                vp.pre = 1;
-            else
-                vp_take();
-            break;
-        }
-}
-
-/* the music making room, a frame: down (150 ms) while a clip plays and from a beat before it, back (700 ms) after; ->
- * the atmos's gain and the others', both 1 exactly once back (the mix as without a voice) */
-static void vp_duck(float *atm, float *other)
-{
-    int down = vp.on || vp.pre;
-    if (down || vp.duck > 0.0f) {
-        vp.duck += ((down ? 1.0f : 0.0f) - vp.duck) * (down ? 1.0f / (0.15f * PS_SR) : 1.0f / (0.7f * PS_SR));
-        if (!down && vp.duck < 0.001f)
-            vp.duck = 0.0f;
-    }
-    *atm = 1.0f - VP_DUCK_ATM * vp.duck;
-    *other = 1.0f - VP_DUCK_OTHER * vp.duck;
+    if (now >= VP_FIRST && now < end && vp_due(now, end))
+        vp_take();
 }
 
 static float vp_hall(float x, float *l, float *r)   /* the hall: x in, at a quarter of the rate; its l and r out */
@@ -717,8 +689,6 @@ static int vp_host(int which)          /* 10 the intro's bar the latest clip beg
     if (which >= 16 && which < 24)
         return (int)(100.0f * now[which - 16] + 0.5f);
     return which == 10 ? vp.at_bar : which == 11 ? vp.left : which == 12 ? (int)vp.used
-         : which == 13 ? (int)((1.0f - VP_DUCK_ATM * vp.duck) * 100.0f + 0.5f)
-         : which == 14 ? (int)((1.0f - VP_DUCK_OTHER * vp.duck) * 100.0f + 0.5f) : which == 15 ? vp.duck_start
          : vp.sum_v > 0.0 && vp.sum_a > 0.0 ? (int)(100.0f * __builtin_log10f((float)(vp.sum_v / vp.sum_a))) : 0;
 }
 #endif

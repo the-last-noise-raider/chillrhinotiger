@@ -405,8 +405,8 @@ static struct {
     float lp_g, lp_u[2][2];            /* SINK's low-pass over the upper: its share (glides), its states */
     uint32_t cue_seen, drop_seen, build_seen, intro_seen;
     uint8_t intro;                     /* this break an intro (PS_CUE_INTRO): deeper, its clips */
-    float intro_g;                     /* the intro's mix, 0..1, gliding over a bar (the atmos's lift, its ride at rest) */
-    float carry;                       /* a build from an intro: how far the intro's rise had come (0..1; else 0) */
+    uint8_t ib;                        /* a build from an intro: one quiet bar */
+    float intro_g;                     /* the intro's mix, 0..1, gliding over a bar (AUTO PLAY's ride at rest) */
     uint8_t fill_beat;                 /* this beat a fill (cued by a black key) */
     float part_g[NPART];               /* the parts' gains, gliding to their mutes */
     float x_t;                         /* the crash's age (s, < 0 silent) */
@@ -509,7 +509,7 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 static int ev_density_now(const world_t *w)
 {
     float k = (float)par[P_EV_DENSITY] / 50.0f * (1.0f + 0.6f * m.energy) *
-              (s.sec == SEC_BREAK ? (s.intro ? 0.15f : 0.5f) : 1.0f);   /* (an intro's: fewer still) */
+              (s.sec == SEC_BREAK ? (s.intro ? 0.15f : 0.5f) : s.ib ? 0.15f : 1.0f);   /* (an intro's: fewer still) */
     return clampi((int)((float)w->ev_density * k + 0.5f), 0, 24);
 }
 static int ev_runs_now(const world_t *w)
@@ -1335,7 +1335,6 @@ void ps_intro_len(int bars) { intro_len = bars < 4 ? 4 : bars > 32 ? 32 : bars; 
 void ps_play_intro(int bars) { play_intro = bars < 0 ? 0 : bars > 32 ? 32 : bars; }
 int ps_intros(void) { return (int)intros_n; }
 int ps_intro(void) { return s.intro; }
-int ps_intro_gain(void) { return (int)(100.0f + 50.0f * s.intro_g + 0.5f); }
 int ps_section(void) { return s.sec; }
 int ps_stat(int which)
 {
@@ -1609,6 +1608,8 @@ static void perc_step(const world_t *w, uint32_t t, uint32_t beat, uint32_t bar,
     uint32_t six = t / 6u;             /* the sixteenth in the beat */
     static const float HAT_V[4] = {0.55f, 0.80f, 0.0f, 1.0f};
     float hats = (float)par[P_HATS] / 50.0f;
+    if (s.ib)                          /* (an intro's build: no percussion) */
+        return;
     if (s.sec == SEC_BUILD && !build_grooves()) {
         build_step(t, beat);
         return;
@@ -1707,7 +1708,7 @@ static int fill_now(uint32_t bar, uint32_t beat)   /* this beat a fill's (the ba
 static void enter(int sec, uint32_t len)
 {
     s.intro = 0;                       /* (an intro: enter_intro, after) */
-    s.carry = 0.0f;                    /* (a build from one: enter_build, after) */
+    s.ib = 0;                          /* (a build from one: enter_build, after) */
     s.sec = (uint8_t)sec;
     s.sec_bar = 0;
     s.sec_len = len;
@@ -1729,6 +1730,14 @@ static void enter_build(const world_t *w)   /* a build: BUILD's bars, its kind (
                                              * last one again) */
 {
     int k = build_want;
+    if (s.intro) {                     /* from an intro: one bar, quiet and dubby, no roll, no riser, no ending of
+                                        * its own, whatever BUILD says */
+        enter(SEC_BUILD, 1u);
+        s.ib = 1;
+        s.bk = s.be = 0u;
+        ps_ui.build_kind = ps_ui.build_end = 0;
+        return;
+    }
     if (k == PS_BUILD_AUTO) {
         uint32_t sum = 0, r, i;
         for (i = 0; i < PS_NBUILD - 1u; i++)
@@ -1754,11 +1763,8 @@ static void enter_build(const world_t *w)   /* a build: BUILD's bars, its kind (
     ps_ui.build_end = (int8_t)k;
     float u = vary_u(s.builds++, 0xB111u);   /* its length swayed: longer as the rest (p/2), shorter a third as often */
     int d = u < VARY_P / 6.0f ? -1 : u >= 0.5f * VARY_P && u < VARY_P ? 1 : 0;
-    float c = s.intro ? fm_clampf(0.25f * (float)((int)s.sec_bar + 4 - (int)s.sec_len), 0.0f, 1.0f) : 0.0f;   /* (an
-                                        * intro's rise, as far as its bars had come) */
     enter(SEC_BUILD, BUILD_BARS[clampi(par[P_BUILD_LEN] + d, 0, 2)] +
                      (k == PS_BUILD_FAKE));   /* (FAKE: its false drop's bar) */
-    s.carry = c;
 }
 
 static void drop(uint32_t bar)         /* on this bar's first tick: the groove again, a shade other */
@@ -2345,30 +2351,12 @@ static float build_progress(void)      /* 0..1 through a build's bars (FAKE's la
                               : 0.0f;
 }
 
-static float intro_q(void)             /* 0..1 over an intro's last four bars (before them, outside one: 0) */
-{
-    uint32_t tk = s.tick ? s.tick - 1u : 0u;
-    if (!s.intro || s.sec_bar == 0xFFFFFFFFu || s.sec_bar + 4u < s.sec_len)
-        return 0.0f;
-    return fm_minf(0.25f * ((float)(s.sec_bar + 4u - s.sec_len) + (float)(tk % TPBAR) / (float)TPBAR), 1.0f);
-}
-
-#define RISE_P 0.5916f                 /* (a build's progress with its riser at 0.35: its square root) */
-static float riser_p(void)             /* the riser's way, 0..1: a build's progress (on from where an intro's rise left
-                                        * it), an intro's last bars (else 0) */
-{
-    float c = RISE_P * (s.sec == SEC_BUILD ? s.carry : intro_q());
-    return s.sec == SEC_BUILD ? c + (1.0f - c) * build_progress() : c;
-}
-
 static float riser(float n, float *l, float *r)
 {
-    float p = riser_p(), target = 0.0f, f, x;
+    float p = build_progress(), target = 0.0f, f, x;
     uint32_t beat = (s.tick ? s.tick - 1u : 0u) / TPB % 4u;
-    if (s.sec == SEC_BUILD && !(build_breath(beat) && (s.be != PS_END_VOID || beat == 3u)) && !build_fake())
-        target = p * p;   /* (VOID's: on through its bar, but its last beat) */
-    else if (s.intro)
-        target = p * p;
+    if (s.sec == SEC_BUILD && !s.ib && !(build_breath(beat) && (s.be != PS_END_VOID || beat == 3u)) && !build_fake())
+        target = p * p;   /* (VOID's: on through its bar, but its last beat; an intro's build: none) */
     s.z_g += (target - s.z_g) * (target > s.z_g ? 0.0005f : 0.004f);
     if (s.z_g < 0.0003f)
         return 0.0f;
@@ -2618,12 +2606,10 @@ static void atm_snap(const world_t *w, uint32_t tick, float next)
 {
     float lvl = (float)par[P_ATMOS_LEVEL] / 70.0f;
     int k;
-    atj.target = playing ? (s.sec == SEC_MAIN ? w->atmos : 1.0f) * lvl * fx.auto_atm : 0.0f;   /* (resting: it fades
-                                                                                                * away) */
-    {   /* it opens as the build rises, and over an intro's last bars, its build keeping what that had opened */
-        float open = build_progress(), in = s.sec == SEC_BUILD ? s.carry : intro_q();
-        atj.colour = (float)par[P_ATMOS_COLOUR] / 100.0f + 0.4f * (in > open ? in : open);
-    }
+    atj.target = playing ? (s.sec == SEC_MAIN || s.intro || s.ib ? w->atmos : 1.0f) * lvl * fx.auto_atm : 0.0f;
+    /* (resting: it fades away. An intro and its build's bar: the world's own level, the groove's) */
+    atj.colour = (float)par[P_ATMOS_COLOUR] / 100.0f + 0.4f * (s.ib ? 0.0f : build_progress());   /* it opens as the
+                                        * build rises */
     atj.depth = (float)par[P_ATMOS_DEPTH] / 50.0f;
     atj.air = (float)par[P_ATMOS_AIR] / 100.0f;
     atj.wash = (float)par[P_ATMOS_WASH] / 100.0f;
@@ -2640,7 +2626,11 @@ static void atm_snap(const world_t *w, uint32_t tick, float next)
 }
 
 #ifdef PLAT_HOST
-int ps_host_rise(int which) { return (int)((which == 0 ? s.z_g * 100.0f : which == 1 ? cf.z_f * 1000.0f : atj.colour * 100.0f) + 0.5f); }
+int ps_host_rise(int which)
+{
+    return (int)((which == 0 ? s.z_g * 100.0f : which == 1 ? cf.z_f * 1000.0f : which == 2 ? atj.colour * 100.0f
+                                                                          : atj.target * 100.0f) + 0.5f);
+}
 #endif
 
 /* a block the jobs made, looked over: a value not a number or far out of bounds (the second core misreads on some
@@ -2733,9 +2723,7 @@ static void coefs(const world_t *w)    /* as a block begins: what changes slowly
                                                      * x0.57 .. x1.74; TRIPLET: rising; SINK: falling an octave) */
                                (s.bk == PS_BUILD_TRIP ? fm_exp2f(1.3f * bp) : s.bk == PS_BUILD_SINK ? fm_exp2f(-bp) : 1.0f) / PS_SR);
     cf.z_f = 2.0f * fm_sinf(3.14159265f * 300.0f *   /* 300 Hz to 6.8 kHz (SINK: down) */
-                            fm_exp2f(4.5f * (s.bk == PS_BUILD_SINK && s.sec == SEC_BUILD   /* (after an intro: from where
-                                        * its rise had the riser) */
-                                             ? (1.0f - s.carry * (1.0f - RISE_P)) * (1.0f - bp) : riser_p())) / PS_SR);
+                            fm_exp2f(4.5f * (s.bk == PS_BUILD_SINK && s.sec == SEC_BUILD ? 1.0f - bp : bp)) / PS_SR);
     cf.lp_f = 2.0f * fm_sinf(3.14159265f * 6000.0f * fm_exp2f(-4.3f * bp) / PS_SR);   /* SINK: 6 kHz down to ~300 Hz */
     for (i = 0; i < 3; i++)
         cf.a_inc[i] = note_hz(m.root + s.lift + IV[m.dark > 0.3f][i]) / PS_SR;
@@ -2830,7 +2818,6 @@ void ps_render(float *outl, float *outr, uint32_t n)
     float fb = (float)par[P_ECHO_FB] / 100.0f, tone = 0.12f + 0.46f * (float)par[P_ECHO_TONE] / 100.0f;
     uint32_t i;
     float e_fade = 1.0f, e_step;       /* the echo's return as CHILL is turned: down to 0 over the block (else 1) */
-    float atm_lift;                    /* the atmos's in an intro: up to 1.5 (else 1, exactly) */
     int frz, cr_lim;                   /* FREEZE on; FEEDBACK over 95: the loop held (the render's echo, below) */
     float cr_lv;                       /* (over 100: the crusher's levels a unit) */
     uint32_t cr_hold;                  /* (its samples held; 0: none) */
@@ -2855,7 +2842,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
         s.intro_seen = intro_n;
         vp_new_set();                  /* (the clips heard: none) */
         vp.n_intro = 0;                /* (an intro's clips counted anew: one stopped before it not counted on) */
-        vp.planned = vp.pre = 0;
+        vp.planned = 0;
         vp.fb_left = 0;
         if (playing && play_intro > 0) {   /* asked for (PLAY armed or its first, AUTO's set): in an intro */
             enter_intro((uint32_t)play_intro);
@@ -2917,7 +2904,6 @@ void ps_render(float *outl, float *outr, uint32_t n)
     {   /* an intro's mix by degrees: over a bar into it, and out again */
         float st = (float)n * fm_maxf(m.bpm, PS_BPM_MIN) / (240.0f * PS_SR);
         s.intro_g = s.intro ? fm_minf(s.intro_g + st, 1.0f) : fm_maxf(s.intro_g - st, 0.0f);
-        atm_lift = 1.0f + 0.5f * s.intro_g;
     }
     vp_poll();                         /* (the UI's asks of the voice) */
     {   /* FEEDBACK over 100: the crusher, 0 (just over) to 1 (120): 12 bits down to 4 (its levels halving as it goes:
@@ -3043,7 +3029,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
         {
             float s_kick = kick(dt), s_bass = bass(w, dt), c, l = 0.0f, r = 0.0f, el = 0.0f, er = 0.0f, send, xl, xr;
             float al = 0.0f, ar = 0.0f, ll = 0.0f, lr = 0.0f, n = noise(), *pg = s.part_g, ml, mr;
-            float ecap = ECHO_CAP(chill_on), duck_atm, duck_other;
+            float ecap = ECHO_CAP(chill_on);
             float dt_e = fm_minf(s.tick_len * (float)ECHO_TICKS[(unsigned)par[P_ECHO_TIME] < 6u ? par[P_ECHO_TIME] : 0], ecap), ef;
             uint32_t d;
             int k;
@@ -3069,14 +3055,13 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 s.p_lp[0] = s.p_lp[1] = 0.0f;
             l *= pg[PART_PERC];
             r *= pg[PART_PERC];
-            vp_duck(&duck_atm, &duck_other);   /* (under an intro's voice: the atmos, the line, the events) */
             el = ebl[i];                   /* the events: a block late, from the second core */
             er = ebr[i];
-            send = 0.5f * (el + er) * ev_g * send_g * pg[PART_EVENTS] * duck_other + perc_g * (l + r) * perc_send;
-            el *= pg[PART_EVENTS] * duck_other;
-            er *= pg[PART_EVENTS] * duck_other;
+            send = 0.5f * (el + er) * ev_g * send_g * pg[PART_EVENTS] + perc_g * (l + r) * perc_send;
+            el *= pg[PART_EVENTS];
+            er *= pg[PART_EVENTS];
             {   /* the line: softer in a break, and more of it into the echo */
-                float lg = line_g * pg[PART_LINE] * (s.sec == SEC_BREAK ? (s.intro ? 0.3f : 0.6f) : 1.0f) * duck_other;
+                float lg = line_g * pg[PART_LINE] * (s.sec == SEC_BREAK ? (s.intro ? 0.3f : 0.6f) : s.ib ? 0.3f : 1.0f);
                 send += ln_render(w, dt, &ll, &lr) * lg * (s.sec == SEC_MAIN ? 0.5f : 1.2f) * line_send;
                 if (LNB.t >= 0.0f) {   /* B (LINE 2) */
                     ln_par_t bp;
@@ -3095,9 +3080,9 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 pk[PART_PERC] = fm_maxf(pk[PART_PERC], perc_g * fm_maxf(fm_fabsf(l), fm_fabsf(r)));
                 pk[PART_EVENTS] = fm_maxf(pk[PART_EVENTS], ev_g * fm_maxf(fm_fabsf(el), fm_fabsf(er)));
                 pk[PART_LINE] = fm_maxf(pk[PART_LINE], fm_maxf(fm_fabsf(ll), fm_fabsf(lr)));
-                send += perc_g * riser(n, &l, &r) * 0.5f + abw[i] * a * duck_atm;
-                al = abl[i] * a * atm_lift * duck_atm;
-                ar = abr[i] * a * atm_lift * duck_atm;
+                send += perc_g * riser(n, &l, &r) * 0.5f + abw[i] * a;
+                al = abl[i] * a;
+                ar = abr[i] * a;
                 pk[PART_ATMOS] = fm_maxf(pk[PART_ATMOS], fm_maxf(fm_fabsf(al), fm_fabsf(ar)));
             }
             if (vp.act) {              /* an intro's voice (vox.c): beside the atmos, its throws into the echo */

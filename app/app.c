@@ -3032,12 +3032,10 @@ int app_expect(const char *what, int *got)
         *got = ps_host_voice(24);
     else if (!strcmp(what, "voice_used"))    /* VOICE AUTO's clips marked, a bit each */
         *got = ps_host_voice(12);
-    else if (!strcmp(what, "voice_duck"))    /* the atmos's gain under the voice now, x100 (100: not ducked) */
-        *got = ps_host_voice(13);
-    else if (!strcmp(what, "voice_duck_other"))   /* the line's and the events' */
-        *got = ps_host_voice(14);
-    else if (!strcmp(what, "voice_duck_start"))   /* the atmos's as the latest clip began */
-        *got = ps_host_voice(15);
+    else if (!strcmp(what, "atm_level"))     /* the atmos's level's target, x100 */
+        *got = ps_host_rise(3);
+    else if (!strcmp(what, "bars"))          /* the section's length in bars (a build's, an intro's; else 0) */
+        *got = ps_ui.sec_len;
     else if (!strcmp(what, "voice_send"))          /* its share into the echo, x100 */
         *got = ps_host_voice(16);
     else if (!strcmp(what, "voice_hall"))          /* its hall, x100 */
@@ -3062,8 +3060,6 @@ int app_expect(const char *what, int *got)
         *got = ps_host_rise(2);
     else if (!strcmp(what, "intro"))         /* 1: in an intro */
         *got = ps_intro();
-    else if (!strcmp(what, "atm_gain"))      /* the atmos's lift in an intro, x100 (100: none) */
-        *got = ps_intro_gain();
     else if (!strcmp(what, "tempo_own"))     /* the tempo the world's own: TEMPO at 0, no set's or clock's */
         *got = set.par[P_TEMPO] == 0 && ps_get(P_TEMPO) == 0 && ps_bpm() == ps_world_bpm(ps_world_now());
     else if (!strcmp(what, "bpm_now"))       /* the tempo as it is now (a MODE turn's glide: on its way) */
