@@ -3036,6 +3036,10 @@ void ps_render(float *outl, float *outr, uint32_t n)
             if (vp.act) {              /* an intro's voice (vox.c): beside the atmos, its throws into the echo */
                 float vl, vr;
                 send += vp_frame(&vl, &vr);
+#ifdef PLAT_HOST
+                if (vp.on)
+                    vp.sum_v += (double)(vl * vl + vr * vr), vp.sum_a += (double)(al * al + ar * ar);
+#endif
                 al += vl;
                 ar += vr;
             }

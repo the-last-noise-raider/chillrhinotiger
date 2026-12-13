@@ -3,12 +3,14 @@
 # The music makes room for the voice (vox.c's duck): while a clip plays the atmos at 0.32, the line and the events
 # (their sends into the echo too) at 0.5, the echo's return as it is; down with 150 ms from a beat before the voice,
 # back with 700 ms. voice_duck: the atmos's gain now, x100; voice_duck_other: the line's and the events';
-# voice_duck_start: the atmos's as the latest clip began. (MOSS TEMPLE, 100 BPM, a beat 0.6 s; TONE A twice: the
+# voice_duck_start: the atmos's as the latest clip began; voice_over: the voice's RMS over the atmos's while clips
+# played (since "voicepeak reset"), dB x10. (MOSS TEMPLE, 100 BPM, a beat 0.6 s; TONE A twice: the
 # first from 30 to 31.2 s after PLAY, its treatment's, the second over by 36 s.)
 wait 2400
 listen
 voices load app/tests/data/voices-test.bin
 voice pick 1
+voicepeak reset
 tap PLAY
 wait 4820
 expect intro 1
@@ -32,6 +34,8 @@ expect voice_duck <45
 # over: back by degrees
 wait 1400
 expect voice_on 0
+# (the voice over the atmos while it spoke, dB x10: clearly over it)
+expect voice_over >80
 expect voice_duck >55
 expect voice_duck <97
 wait 6000

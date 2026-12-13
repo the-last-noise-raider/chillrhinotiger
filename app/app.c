@@ -2844,6 +2844,8 @@ int app_expect(const char *what, int *got)
         *got = ps_host_voice(10);
     else if (!strcmp(what, "voice_left"))    /* beats x100 from the latest clip's end to the intro's last bar */
         *got = ps_host_voice(11);
+    else if (!strcmp(what, "voice_over"))    /* the voice's RMS over the atmos's while clips played, dB x10 */
+        *got = ps_host_voice(24);
     else if (!strcmp(what, "voice_used"))    /* VOICE AUTO's clips marked, a bit each */
         *got = ps_host_voice(12);
     else if (!strcmp(what, "voice_duck"))    /* the atmos's gain under the voice now, x100 (100: not ducked) */

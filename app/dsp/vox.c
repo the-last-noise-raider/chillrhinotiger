@@ -242,6 +242,7 @@ static struct {
     float tail0, tail_k;               /* where the last words begin (a sample); 1 over their samples */
     uint32_t fb_left;                  /* samples the echo's feedback is still lifted (a throw's) */
     int duck_start;                    /* (the host's: the atmos's gain x100 as the latest clip began) */
+    double sum_v, sum_a;               /* (the host's: the voice's and the atmos's squares while clips played) */
     int at_bar, left;                  /* (the host's: the intro's bar the latest clip began in; beats x100 from its
                                         * end to the intro's last bar) */
 } vp = {.clip = -1, .last_fx = 0, .rb_blk = -1, .rng = 0x5EEDu};
@@ -712,7 +713,9 @@ int ps_host_voice(int which)           /* (the host's: 0 on, 1 clip, 2 fx, 3 tai
                                           : which == 19 ? vp.band : which == 20 ? vp.phs : which == 21 ? vp.hz
                                           : which == 22 ? vp.pan : vp.oct) + 0.5f)
           : (int)(vp.peak * 100.0f + 0.5f);
+    if (which == 24)
+        v = vp.sum_v > 0.0 && vp.sum_a > 0.0 ? (int)(100.0f * __builtin_log10f((float)(vp.sum_v / vp.sum_a))) : 0;
     if (which == 6)
-        vp.peak = vp.jump = 0.0f;
+        vp.peak = vp.jump = 0.0f, vp.sum_v = vp.sum_a = 0.0;
     return v;
 }
