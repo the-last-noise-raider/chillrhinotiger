@@ -536,11 +536,11 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 /* FUNK's swing: the ticks of each eighth's first sixteenth longer, its second's shorter by as much (the beat, the
  * eighth and every even sixteenth where they were). A TRIPLET build: none */
 static float swing_now(void) { return s.sec == SEC_BUILD && s.bk == PS_BUILD_TRIP ? 0.0f : m.swing; }
-static float tick_at(uint32_t tick, float len)   /* tick's length in samples, of the tempo's len */
+static float tick_sw(uint32_t tick, float len, float sw)   /* tick's length in samples, of the tempo's len, swung sw */
 {
-    float sw = swing_now();
     return sw == 0.0f ? len : len * (tick % 12u < 6u ? 1.0f + sw : 1.0f - sw);
 }
+static float tick_at(uint32_t tick, float len) { return tick_sw(tick, len, swing_now()); }
 static float ticks_in(uint32_t tick, uint32_t span)   /* span ticks from tick, in tempo's ticks (straight: span) */
 {
     float sw = swing_now(), n = (float)span;
@@ -2534,6 +2534,7 @@ typedef struct {
     float rate, more, inc[3];          /* MOTION's (cf.a_rate, cf.a_more), the chord's notes (cf.a_inc) */
     float next, tick_len;              /* the ticks (PULSE): the next's in samples, their length (the jobs count on) */
     float f;                           /* the air's band (as the block begins) */
+    float swing;                       /* (FUNK's: the ticks') */
     uint32_t tick;                     /* the tick sounding */
     int type, shed, playing;
 } atm_job_t;
@@ -2611,7 +2612,7 @@ static void atmos_range(uint32_t which, uint32_t a, uint32_t b)
         float wob, al = 0.0f, ar = 0.0f, kk, x, n;
         if (j->playing) {              /* the ticks as the render counts them (PULSE's pattern) */
             if (nx <= 0.0f) {
-                nx += tick_at(tick, j->tick_len);
+                nx += tick_sw(tick, j->tick_len, j->swing);
                 tick++;
             }
             nx -= 1.0f;
@@ -2767,6 +2768,7 @@ static void atm_snap(const world_t *w, uint32_t tick, float next)
         atj.inc[k] = cf.a_inc[k];
     atj.next = next;
     atj.tick_len = s.tick_len;
+    atj.swing = swing_now();
     atj.tick = tick;
     atj.type = s.type[PART_ATMOS];
     atj.shed = shed;
