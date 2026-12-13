@@ -19,7 +19,7 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
 - **A light screen in CHILL**, each colour chosen again to read well on it. PSY keeps RhinoTiger's dark one.
 - **Effects of its own in CHILL.** On the ECHO page six keys play other effects: 3/32 instead of 1/4T, 3/16 instead of 1/8T, PHASER instead
   of FLANGE, PAN instead of WASH, SPRING instead of RISER, SLOW instead of STAIRS. AUTO PLAY uses them there. With a
-  white key held, the third black key throws on 5/16 instead of 1/8T. HALF halves even a groove in half time or dub:
+  white key held, the third black key throws on 3/32 instead of 1/8T. HALF halves even a groove in half time or dub:
   it stretches it over two bars.
 - **You see what is still to come.** A value that waits for the beat (a new world, MODE, SAVE's glide, the bass's
   shape, the kit) shows what you set, green for a small change and redder the bigger, until the music has it.
