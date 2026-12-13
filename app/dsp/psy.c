@@ -283,8 +283,23 @@ int ps_get(int p) { return par[(unsigned)p % P_NPARAMS]; }
 /* The knobs the music reads only now and then (SIT OUT: a phrase's start; the MUTATEs: every 4 bars; RIFF, SWAP: a
  * phrase; MORPH: a drop, 32 bars; BREAKS, GAP: 32 bars; the lengths: a break's, a build's start): as last read, for
  * the screen (set, not yet taken). Every value is taken on a start's first tick */
-static volatile int16_t par_used[P_NPARAMS];
-static int par_take(int p) { return par_used[p] = par[p]; }
+static const uint8_t LATE[11] = {P_SITOUT, P_MORPH, P_BREAKS, P_GAP, P_BREAK_LEN, P_BUILD_LEN, P_LINE_MUTATE,
+                                 P_RF_MUTATE, P_LA_MUTATE, P_LA_RIFF, P_LA_SWAP};
+static volatile int16_t par_used[sizeof LATE];
+static int late_at(int p)              /* knob p's place in LATE, or -1 */
+{
+    int i;
+    for (i = (int)sizeof LATE - 1; i >= 0 && LATE[i] != p; i--)
+        ;
+    return i;
+}
+static int par_take(int p)             /* (p one of LATE's) */
+{
+    int i = late_at(p), v = par[p];
+    if (i >= 0)
+        par_used[i] = (int16_t)v;
+    return v;
+}
 static volatile int16_t par_at[P_NPARAMS];   /* ps_set_at_bar's: values waiting for a bar's first tick (SAVE's glide's
                                               * stepped knobs, on its last one) */
 static volatile uint8_t par_at_on[P_NPARAMS], par_at_any;
@@ -1308,17 +1323,9 @@ void ps_chill(int on) { want_chill = on != 0; }
 void ps_restart(void) { restart_n++; }
 void ps_ext_bpm(float bpm) { ext_bpm = bpm; }
 int ps_playing(void) { return playing; }
-int ps_late(int p)                     /* knob p is one of those (every other: at once, or within a bar) */
-{
-    switch (p) {
-    case P_SITOUT: case P_MORPH: case P_BREAKS: case P_GAP: case P_BREAK_LEN: case P_BUILD_LEN:
-    case P_LINE_MUTATE: case P_RF_MUTATE: case P_LA_MUTATE: case P_LA_RIFF: case P_LA_SWAP:
-        return 1;
-    }
-    return 0;
-}
+int ps_late(int p) { return late_at(p) >= 0; }   /* one of LATE's (every other: at once, or within a bar) */
 /* a late knob as the music last took it (stopped, or no tick yet: as set) */
-int ps_taken(int p) { return playing && s.tick && ps_late(p) ? par_used[p] : ps_get(p); }
+int ps_taken(int p) { return playing && s.tick && ps_late(p) ? par_used[late_at(p)] : ps_get(p); }
 int ps_build_kind_taken(void) { return playing && s.tick ? build_used : build_want; }
 int ps_build_end_taken(void) { return playing && s.tick ? end_used : end_want; }
 int ps_bar(void) { return (int)(s.tick / TPBAR); }
@@ -1907,8 +1914,8 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
     uint32_t kf;
     if (s.tick == 0u) {                /* a start: nothing waits */
         unsigned k;
-        for (k = 0; k < P_NPARAMS; k++)
-            par_used[k] = par[k];
+        for (k = 0; k < sizeof LATE; k++)
+            par_used[k] = par[LATE[k]];
         build_used = build_want;
         end_used = end_want;
         vpick_used = vpick;

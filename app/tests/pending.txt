@@ -482,3 +482,29 @@ press PLAY
 release PLAY
 wait 3000
 expect pend_knob 0                         # (a start takes all)
+
+# PSY: the late knobs marked as in CHILL
+reboot
+wait 30
+tap GLO
+wait 30
+turn K4 -1
+expect mode 0
+tap HOME
+wait 2370
+press PLAY
+release PLAY
+wait 2600
+tap LFO
+wait 40
+tap LFO
+wait 40
+expect page 11
+turn K4 25 20
+expect pend_k4 100
+expect look_k4 7
+expect look_msg 7
+turn K1 5 20
+expect pend_k1 20
+wait 30000
+expect pend_knob 0
