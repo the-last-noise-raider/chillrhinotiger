@@ -1,0 +1,205 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# A value set but not yet the music's (it waits for the beat) is shown in another colour, green for a small change and
+# redder the bigger: PRESETS (the header's name and BPM, till the next bar), SAVE's glide (the knobs, till they are
+# there), MODE (till its tempo has glided), GROOVE's shape and MAIN's kit (till the next bar; always green).
+# pend_*: 0 nothing waits, else 1..100 how big the change is (1 green .. 100 red); pend_knob: the page's largest
+wait 2400
+press PLAY
+release PLAY
+wait 6000
+expect playing 1
+expect mode 1
+expect pend_world 0
+expect pend_bpm 0
+expect pend_knob 0
+expect pend_shape 0
+expect pend_kit 0
+
+# PRESETS a step: a small change, gone with the bar
+turn PRESET 1
+expect pend_world >0
+expect pend_world <50
+wait 4000
+expect pend_world 0
+expect pend_bpm 0
+# further off in the tempos: redder
+turn PRESET 5
+expect pend_world >30
+expect pend_bpm >30
+wait 4000
+expect pend_world 0
+expect pend_bpm 0
+# resting: nothing waits for a beat
+tap PLAY
+wait 300
+expect playing 0
+turn PRESET -5
+wait 40
+expect pend_world 0
+expect pend_bpm 0
+press PLAY
+release PLAY
+wait 6000
+expect playing 1
+
+# TEMPO's own knob is the music's at once
+tap HOME
+wait 40
+expect page 1
+turn K1 5
+expect pend_knob 0
+expect pend_bpm 0
+# GROOVE's TEMPO knob says a BPM: PRESETS pending, it too, with the new world's
+turn K1 -5
+wait 1500
+turn PRESET 1
+expect pend_knob >0
+expect shown_tempo 116
+wait 5000
+expect pend_knob 0
+expect shown_tempo 116
+turn PRESET -1
+wait 5000
+# GROOVE's shape: from the next bar; turned back before it, nothing waits
+turn ALGO 1
+expect pend_shape 1
+wait 4000
+expect pend_shape 0
+turn ALGO 1
+turn ALGO -1
+expect pend_shape 0
+# MAIN's kit: from the next bar
+tap HOME
+wait 40
+expect page 0
+wait 200                                   # (off the bar line: the turn must not take it at once)
+turn ALGO 1
+expect pend_kit 1
+wait 4000
+expect pend_kit 0
+
+# SAVE held: the knobs glide back. ENERGY a little off, then far off (wide: it glides, the colour with it)
+turn K1 5
+expect param0 60
+expect pend_knob 0
+tap GLO
+wait 40
+press SAVE
+wait 1600
+release SAVE
+wait 40
+expect glide 1
+tap HOME
+wait 40
+expect page 0
+expect pend_knob >0
+expect pend_knob <11
+wait 8000
+expect glide 0
+expect pend_knob 0
+turn K1 25
+expect param0 100
+tap GLO
+wait 40
+press SAVE
+wait 1600
+release SAVE
+wait 40
+tap HOME
+wait 40
+expect pend_knob >30
+wait 8000
+expect pend_knob 0
+# ROOT (stepped: on the bar after next, the whole change till then): a semitone, then five
+tap HOME
+wait 40
+expect page 1
+turn K2 1
+tap GLO
+wait 40
+press SAVE
+wait 1600
+release SAVE
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+expect page 1
+expect pend_knob >0
+expect pend_knob <20
+wait 8000
+expect pend_knob 0
+expect shown_root 5
+turn K2 5
+expect pend_knob 0
+expect shown_root 10
+tap GLO
+wait 40
+press SAVE
+wait 1600
+release SAVE
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+expect pend_knob >40
+expect shown_root 5                       # (where it goes, not the note still sounding)
+# turned meanwhile: the hand's, nothing waits
+turn K2 1
+expect pend_knob 0
+wait 8000
+
+# TEMPO far off, SAVE held: the header's BPM glides back with it, in its colour
+tap GLO
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+expect page 1
+turn K1 -20
+expect pend_bpm 0
+tap GLO
+wait 40
+press SAVE
+wait 1600
+release SAVE
+wait 40
+expect pend_world 0
+expect pend_bpm >20
+tap HOME
+wait 40
+tap HOME
+wait 40
+expect page 1
+expect pend_knob >20
+expect shown_tempo 108
+wait 8000
+expect pend_bpm 0
+expect shown_tempo 108
+
+# MODE: the biggest change, red till the new world plays and its tempo has glided
+tap GLO
+wait 40
+turn K4 -1
+expect mode 0
+expect pend_knob 100
+expect pend_world 100
+expect pend_bpm 100
+wait 1700                                  # the new mode's world plays now, the tempo still on its way
+expect pend_world 0
+expect pend_bpm 100
+expect pend_knob 100
+wait 8300
+expect pend_knob 0
+expect pend_world 0
+expect pend_bpm 0
+
+# the pending colours read on both grounds (contrast x10, the least over the changes), in PSY and CHILL
+expect contrast_pend >44
+turn K4 1
+wait 10000
+expect mode 1
+expect contrast_pend >44

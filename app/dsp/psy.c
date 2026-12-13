@@ -878,6 +878,12 @@ static volatile int end_want;          /* PS_END_* (AUTO: any but the last) */
 static volatile int echo_kind;         /* PS_ECHO_* */
 void ps_bass_shape(int k) { shape_want = k >= 0 && k < PS_NSHAPE ? k : PS_SHAPE_AUTO; }
 int ps_bass_shape_now(void) { return shape_want; }
+int ps_shape_pending(void) { return shape_want != s.shape_was; }
+int ps_kit_pending(void)               /* (turns there and back again: nothing; back with none before: nothing) */
+{
+    int net = (int)(kit_fwd - kit.fwd_seen) - (int)(kit_back - kit.back_seen);
+    return net > 0 || (net < 0 && kit.depth);
+}
 static uint32_t bass_pat(uint32_t rb);
 int ps_bar_shape(void)
 {
@@ -1277,11 +1283,12 @@ void ps_restart(void) { restart_n++; }
 void ps_ext_bpm(float bpm) { ext_bpm = bpm; }
 int ps_playing(void) { return playing; }
 int ps_bar(void) { return (int)(s.tick / TPBAR); }
-int ps_bpm(void)
+int ps_bpm_with(int tempo)
 {
-    float e = ext_bpm, a = auto_bpm, b = e > 0.0f ? e : a > 0.0f ? a : W[want_world].bpm + (float)par[P_TEMPO];
+    float e = ext_bpm, a = auto_bpm, b = e > 0.0f ? e : a > 0.0f ? a : W[want_world].bpm + (float)tempo;
     return (int)(fm_maxf(b, PS_BPM_MIN) + 0.5f);   /* (never under the floor) */
 }
+int ps_bpm(void) { return ps_bpm_with(par[P_TEMPO]); }
 int ps_root(void) { return auto_root ? auto_root : W[want_world].root + par[P_ROOT]; }
 int ps_bpm_now(void) { return mtg.on ? (int)(m.bpm + 0.5f) : ps_bpm(); }
 int ps_tempo_glide(void) { return mtg.on; }
