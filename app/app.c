@@ -859,10 +859,11 @@ static int knob_step(uint32_t since, int32_t d, int range)
     return step;
 }
 
-/* MODE turned: the mode's world (the last played in it) from the next bar, the bass's shape AUTO; as that world
- * begins (resting: at once), TEMPO back to 0 and AUTO PLAY, if it played, on again in the mode, planned anew. Till
- * then the music goes on as it was (a set's: its tempo, its knobs, kept) */
-static uint8_t mode_pend, mode_au;       /* (a turn waiting for its world; AUTO PLAY to go on then) */
+/* MODE turned: the mode's world (the last played in it), the bass's shape AUTO. While it plays: from the next bar the
+ * tempo glides to that world's over two bars while the old world goes on (psy.c mtg), then the new world begins; resting:
+ * at once. TEMPO back to 0 as the glide begins (turned during it: kept), AUTO PLAY, if it played, on again in the mode,
+ * planned anew, as the glide ends. Till the glide the music goes on as it was (a set's: its tempo, its knobs, kept) */
+static uint8_t mode_pend, mode_au;       /* (a turn waiting: 1 for its glide, 2 for its world; AUTO PLAY to go on) */
 static void mode_set(int chill)
 {
     int w;
@@ -883,8 +884,7 @@ static void mode_set(int chill)
                 ps_fx(id, 0);
         pf.fx_held = 0;
     }
-    ps_chill(chill);                     /* (its effects and its echo at once) */
-    par_fit();
+    ps_chill(chill);                     /* (its effects and its echo: with its world, psy.c) */
     w = last_world[chill != 0];
     set.world = (uint8_t)w;
     ps_bass_shape(PS_SHAPE_AUTO);
@@ -892,14 +892,25 @@ static void mode_set(int chill)
     mode_pend = 1;
     ui.world_until = plat_ms() + 400u;   /* (the header's name white a moment, as PRESETS does) */
 }
-static void mode_frame(void)             /* each frame: a MODE turned, once a world of its plays (resting: at once) */
+static void mode_frame(void)             /* each frame: a MODE turned, its glide begun, then over (resting: at once) */
 {
-    if (!mode_pend || (ps_playing() && ps_world_is_chill(ps_world_playing()) != mode_chill()))
+    int there, glide;
+    if (!mode_pend)
+        return;
+    glide = ps_tempo_glide();            /* (before the world: the render ends it as its world begins) */
+    there = !ps_playing() || ps_world_is_chill(ps_world_playing()) == mode_chill();
+    if (!there && !glide)                /* (before its bar: as it was) */
+        return;
+    if (mode_pend == 1) {
+        mode_pend = 2;
+        kg.mv[P_TEMPO] = 0;              /* (SAVE's glide: TEMPO the new world's at once) */
+        set.par[P_TEMPO] = 0;
+        ps_set(P_TEMPO, 0);
+    }
+    if (!there || glide)
         return;
     mode_pend = 0;
-    kg.mv[P_TEMPO] = 0;                  /* (SAVE's glide: TEMPO the new world's at once) */
-    set.par[P_TEMPO] = 0;
-    ps_set(P_TEMPO, 0);
+    par_fit();                           /* (the mode's ranges: only now, the old world's echo time kept till then) */
     if (mode_au) {
         mode_au = 0;
         au_start();
@@ -2809,7 +2820,7 @@ int app_expect(const char *what, int *got)
         *got = set.par[P_TEMPO] == 0 && ps_get(P_TEMPO) == 0 && ps_bpm() == ps_world_bpm(ps_world_now());
     else if (!strcmp(what, "bpm_now"))       /* the tempo as it is now (a MODE turn's glide: on its way) */
         *got = ps_bpm_now();
-    else if (!strcmp(what, "tempo_glide"))   /* a MODE turn's tempo gliding over the new world's first bar */
+    else if (!strcmp(what, "tempo_glide"))   /* a MODE turn's tempo gliding over two bars */
         *got = ps_tempo_glide();
     else if (!strcmp(what, "tempo_glides"))  /* (host) MODE turns' tempo glides begun */
         *got = ps_host_mtg(0);

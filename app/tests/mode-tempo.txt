@@ -114,6 +114,8 @@ expect fx_chill 0
 expect bpm_now 152
 expect tempo_glides 4
 expect tempo_jump <20
+# (the glides so far: the kick's length never changed while it sounded; a TEMPO knob or a clock may, as before)
+expect kick_jumps 0
 # TEMPO: the old world's till the glide begins, 0 then; turned during the glide, it stays
 expect page 0
 tap HOME
@@ -151,6 +153,27 @@ wait 300
 expect world_playing 2
 expect bpm_now 152
 expect tempo_glides 6
+# turned, back and turned again within one glide, then another world of the mode picked: never a step in the tempo
+mode_world 8
+expect tempo_jump <100000
+expect mode_flip 1
+wait 2500
+expect mode_flip 1
+wait 1000
+expect mode_flip 1
+wait 500
+expect tempo_glide 1
+expect world_playing 2
+turn PRESET 1               # (SLOW TIDE, 108)
+wait 9000
+expect tempo_glide 0
+expect world_playing 9
+expect bpm_now 108
+expect fx_chill 1
+expect tempo_jump <20
+expect mode_flip 1
+wait 7000
+expect world_playing 2
 # AUTO PLAY: off at the turn, on again as the new world begins (not before)
 tap SEQ
 wait 30
@@ -179,4 +202,6 @@ wait 30
 expect tempo_glide 0
 clock 144 25
 expect tempo_glide 0
-expect tempo_glides 8
+expect world_playing >7
+expect fx_chill 1
+expect tempo_glides 12

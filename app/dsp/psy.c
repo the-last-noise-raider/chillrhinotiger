@@ -307,11 +307,12 @@ ps_ui_t ps_ui;
 static volatile int want_world, want_play;
 static volatile int want_chill;          /* CHILL (ps_chill): its effects (fx.c) and its echo at half the rate */
 static int chill_on;                     /* (the render's: as it took it, the echo cleared then) */
-static struct { float from; uint32_t t0; uint8_t on; } mtg;   /* a MODE turn's tempo: from the old world's, over the
-                                        * new world's first bar (t0 its first tick), to the new one's (mods) */
+static struct { float from; uint32_t t0, t1; uint8_t on, to; } mtg;   /* a MODE turn's glide: the tempo from `from` (at
+                                        * tick t0) to world `to`'s (by tick t1, a bar's first), the old world heard on
+                                        * till then (mods, ps_render) */
 #ifdef PLAT_HOST
 static int host_mtg_n;                 /* (the host's checks) MODE turns' glides begun */
-static float host_mtg_mid;             /* (so too) the last one's tempo halfway through its bar (0: not there yet) */
+static float host_mtg_mid;             /* (so too) the last one's tempo halfway through (0: not there yet) */
 static int host_mtg_bars;              /* (so too) the bars it went before the new world began */
 static float host_bpm_was, host_bpm_jump;   /* (so too) the tempo's largest step from a block to the next, playing */
 #endif
@@ -1295,7 +1296,12 @@ int ps_bpm(void)
     return (int)(fm_maxf(b, PS_BPM_MIN) + 0.5f);   /* (never under the floor) */
 }
 int ps_root(void) { return auto_root ? auto_root : W[want_world].root + par[P_ROOT]; }
-int ps_bpm_now(void) { return mtg.on ? (int)(m.bpm + 0.5f) : ps_bpm(); }
+/* a MODE turned while it plays, its glide not begun: the next bar's (no clock; not as PLAY begins) */
+static int mtg_due(void)
+{
+    return playing && ext_bpm <= 0.0f && s.tick > 0u && ps_world_is_chill(want_world) != ps_world_is_chill(world);
+}
+int ps_bpm_now(void) { return mtg.on || mtg_due() ? (int)(m.bpm + 0.5f) : ps_bpm(); }
 int ps_tempo_glide(void) { return mtg.on; }
 void ps_auto_bpm(float bpm) { auto_bpm = bpm; }
 void ps_auto_root(int note) { auto_root = note; }
@@ -1387,6 +1393,19 @@ const char *ps_rhythm_name(int k)
                                        /* (CHILL: 5/16 on 1/8T's key, events.c key_iv) */
 }
 
+static void mtg_begin(void)            /* a glide from the tempo now to want_world's: two bars and on to a bar's first */
+{
+    mtg.from = m.bpm;
+    mtg.t0 = s.tick;
+    mtg.t1 = (s.tick + 3u * TPBAR - 1u) / TPBAR * TPBAR;
+    mtg.to = (uint8_t)want_world;
+    mtg.on = 1;
+#ifdef PLAT_HOST
+    host_mtg_n++;
+    host_mtg_mid = 0.0f;
+#endif
+}
+
 static void mods(const world_t *w)     /* the macros and the moved tempo and root, as a block begins */
 {
     m.energy = (float)(par[P_ENERGY] - 50) / 50.0f;
@@ -1395,13 +1414,23 @@ static void mods(const world_t *w)     /* the macros and the moved tempo and roo
     m.drift = (float)par[P_DRIFT] / 100.0f;
     m.root = auto_root ? auto_root : w->root + par[P_ROOT];
     {
-        float b = auto_bpm > 0.0f ? auto_bpm : w->bpm + (float)par[P_TEMPO];
-        if (mtg.on) {                  /* a MODE turn: on its way from the old world's tempo (a clock's: at once) */
-            float f = (float)(s.tick - mtg.t0) / (float)TPBAR;
-            if (f >= 1.0f || ext_bpm > 0.0f || !playing)
-                mtg.on = 0;
-            else
+        int to = want_world;
+        float b = auto_bpm > 0.0f ? auto_bpm : (mtg.on ? W[to].bpm : w->bpm) + (float)par[P_TEMPO];
+        if (mtg.on && (ext_bpm > 0.0f || !playing))
+            mtg.on = 0;                /* (a clock's tempo, a stop: at once) */
+        if (mtg.on) {                  /* a MODE turn: on its way from the old world's tempo */
+            float f;
+            if (to != mtg.to) {        /* another world meanwhile: on from the tempo now (MODE turned: two bars anew) */
+                if (ps_world_is_chill(to) != ps_world_is_chill(mtg.to))
+                    mtg_begin();
+                else
+                    mtg.from = m.bpm, mtg.t0 = s.tick, mtg.to = (uint8_t)to;
+            }
+            f = s.tick >= mtg.t1 ? 1.0f : (float)(s.tick - mtg.t0) / (float)(mtg.t1 - mtg.t0);
+            if (f < 1.0f)
                 b = mtg.from + (b - mtg.from) * f;
+            else if (to == world)      /* (there, and its world heard: else held till the bar's first) */
+                mtg.on = 0;
 #ifdef PLAT_HOST
             if (mtg.on && f >= 0.5f && host_mtg_mid == 0.0f)
                 host_mtg_mid = b;
@@ -1892,7 +1921,12 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
         bass_rests = 1;
     ev_step(w, t, rb, (uint32_t)((s.tick - s.origin * TPBAR) / 6u), (bar < 4u && !s.drops) || s.sec == SEC_BUILD);
     ln_step(w, t, bar, rb, (uint32_t)((s.tick - s.origin * TPBAR) / 6u));
-    if (t == 0u && beat == 0u && rb % 8u == 0u && groove) {   /* a phrase: the bass's shape, now and then another */
+    if (t == 0u && beat == 0u && rb % 8u == 0u && groove && mtg.on) {   /* a phrase in a MODE turn's glide: the old
+                                        * world's shape on, no bar of triplets, turn or twist drawn */
+        s.trip_at = 255;
+        s.turn = 0;
+        s.kf = KF_NONE;
+    } else if (t == 0u && beat == 0u && rb % 8u == 0u && groove) {   /* a phrase: the bass's shape, now and then another */
         uint32_t r = rnd() % 100u, g = w->gallop, o = g + w->off, h = o + w->half, d = h + w->dub;
         s.pat = (uint8_t)(rb == 0u ? first_pat(w) : r < g ? 1 : r < o ? 3 : r < h ? 4 : r < d ? 5 : 0);
         r = rnd() % 100u;              /* a bar of triplets: the half's end, the 4th bar or the 8th */
@@ -2792,6 +2826,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
         s.trip_at = 255;
         s.turn = 0;
         s.kf = KF_NONE;
+        mtg.on = 0;
         ev.pending = 0;                /* (keys pressed while resting are not thrown in a heap) */
         take.n = take.arm = take.rec = 0;   /* (the keys' loop gone) */
         stage = 0;
@@ -2813,8 +2848,9 @@ void ps_render(float *outl, float *outr, uint32_t n)
         s.e_lp[0] = s.e_lp[1] = s.eh_prev[0] = s.eh_prev[1] = 0.0f;
         s.eh_lp[0][0] = s.eh_lp[0][1] = s.eh_lp[1][0] = s.eh_lp[1][1] = 0.0f;
         s.echo_d = 0.0f;               /* (taken anew, at once, below) */
-    } else if (want_chill != chill_on)   /* CHILL turned: this block the echo's return fades out first (no click) */
-        chill_fade = 1;
+    } else if (want_chill != chill_on && /* CHILL turned: this block the echo's return fades out first (no click); */
+               (!playing || s.tick == 0u || ext_bpm > 0.0f || ps_world_is_chill(world) == want_chill))
+        chill_fade = 1;                  /* (while it plays, as a world of that mode is heard: after MODE's glide) */
     e_step = chill_fade ? 1.0f / (float)n : 0.0f;
     tempo(w);
     if (!playing) {                    /* resting: no STUTTER's repeat going on */
@@ -2913,29 +2949,30 @@ void ps_render(float *outl, float *outr, uint32_t n)
                     tempo(w);
                 }
                 if (s.tick % TPBAR == 0u && want_world != world) {   /* a world changes as a bar begins */
-                    vp_end();          /* (a voice playing: gone, and the intro's voice with it) */
-                    if (ps_world_is_chill(want_world) != ps_world_is_chill(world)) {   /* (into the other MODE's: no
-                                        * shape of a phrase from these, the kit's or a bar of triplets; no dice) */
-                        s.kit_bars = 0;
-                        s.trip_at = 255;
-                        mtg.from = m.bpm;      /* (the tempo too: over this bar, from the old world's) */
-                        mtg.t0 = s.tick;
-                        mtg.on = ext_bpm <= 0.0f && s.tick > 0u;   /* (not as PLAY begins: from the
-                                        * world the engine held then, which never played) */
+                    int to = want_world;
+                    int other = ps_world_is_chill(to) != ps_world_is_chill(world);
+                    /* MODE turned while it plays: the tempo first, over two bars, the old world on (a MIDI clock: none;
+                     * as PLAY begins: none, the world the engine held never played) */
+                    int glide = other && s.tick > 0u && ext_bpm <= 0.0f;
+                    if (glide && (!mtg.on || ps_world_is_chill(mtg.to) != ps_world_is_chill(to)))
+                        mtg_begin();
+                    if (!glide || s.tick >= mtg.t1) {
+                        vp_end();      /* (a voice playing: gone, and the intro's voice with it) */
+                        if (other) {   /* (into the other MODE's: no shape of a phrase from these, the kit's or a bar of
+                                        * triplets; no dice) */
+                            s.kit_bars = 0;
+                            s.trip_at = 255;
+                            if (shape_want == PS_SHAPE_AUTO)
+                                s.pat = (uint8_t)first_pat(&W[to]);
+                        }
 #ifdef PLAT_HOST
-                        host_mtg_n += mtg.on;
-                        host_mtg_mid = 0.0f;
+                        if (glide)
+                            host_mtg_bars = (int)((s.tick - mtg.t0) / TPBAR);
 #endif
-                        if (shape_want == PS_SHAPE_AUTO)
-                            s.pat = (uint8_t)first_pat(&W[want_world]);
+                        world = to;
+                        w = &W[world];
+                        tempo(w);      /* (a glide ends here) */
                     }
-#ifdef PLAT_HOST
-                    if (mtg.on)
-                        host_mtg_bars = (int)((s.tick - mtg.t0) / TPBAR);
-#endif
-                    world = want_world;
-                    w = &W[world];
-                    tempo(w);
                 }
                 if (s.tick % TPBAR == 0u)          /* the kit, as a bar begins */
                     kit_step();
