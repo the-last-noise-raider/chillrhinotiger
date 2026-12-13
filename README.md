@@ -13,6 +13,9 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
   SLOW TIDE, AMBER ORBIT, STILL WATER, FERN CAVE, NIGHT BLOOM, SLOW COMET, CLAY DRUMS, DUST LANTERN), down to 75 BPM, the
   bass in half time or dub. AUTO PLAY plays them too, between 75 and 125 BPM. A turn of MODE while it plays takes two
   bars: the old world plays on while the tempo glides to the new world's, then the new world begins.
+- **FUNK in CHILL.** MAIN's third knob is FUNK there instead of DARK. 0: rounder, longer, plainer. 50: CHILL as it is.
+  Up to 75: a shorter, snappier bass with octave pops and a wah, a wahier line, dorian sounds, a minor ninth chord. Up
+  to 100: swing, ghost claps and, in HALF and DUB, short bass pops between the eighths. PSY's DARK is as it was.
 - **TEMPO's ring** shows only the range a world can reach (from the slowest it may go to 20 above its own).
 - **It starts in STILL WATER, paused.** Always in the slowest world (CHILL), whatever world and mode were saved; knobs,
   Lights and Theme come back as saved. After the logo it waits for PLAY (or MIDI start).
@@ -52,7 +55,7 @@ percussion, line, sounds, atmosphere and breaks; the knobs work inside it (see t
 | --- | --- | --- | --- |
 | STILL WATER | 76 | D | The calmest: a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. The world it starts in. |
 | FERN CAVE | 78 | D# | Deep psydub: mostly DUB, a dark bass and dark hats, low sounds, a rare low line. |
-| NIGHT BLOOM | 82 | E | Dark psybient: mostly HALF, a line creeping by semitones, low sounds. Turn DARK up for its dark chord. |
+| NIGHT BLOOM | 82 | E | Dark psybient: mostly HALF, a line creeping by semitones, low sounds. |
 | SLOW COMET | 86 | F# | Space chill: a bright high line floating with a wah, the atmosphere up, high sounds. |
 | CLAY DRUMS | 90 | G | Organic: a woody clap, long shaker-like hats, a ride, gurgling sounds, a sparse bass, a plucked line. |
 | DUST LANTERN | 94 | F | Downtempo with drive: the roll most of the time, a warm gliding line. |
@@ -104,7 +107,7 @@ it: back it up first.
 | Control | Does |
 |---|---|
 | SELECT | turns through the 16 pages, MAIN to GLOBAL |
-| HOME | MAIN: the four macros Energy, Detail, Dark, Drift; again: GROOVE (Tempo, Root, Fills, Sit out) |
+| HOME | MAIN: the four macros Energy, Detail, Dark (CHILL: FUNK), Drift; again: GROOVE (Tempo, Root, Fills, Sit out) |
 | SEQ | BREAK (Breaks, Length, Gap, Morph); again: BUILD (type, ending, length); again: AUTO (AUTO PLAY, Minutes, Seed, Perform) |
 | SEL | KICK (Tune, Drive, Punch, Decay); again: BASS (Bite, Decay, Length, Drive) |
 | ENV | PERC (Hats, Open, Clap, Tone); again: EVENTS (Density, Runs, Pitch, Spread) |
