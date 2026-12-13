@@ -455,3 +455,39 @@ expect build 3
 cue drop
 wait 3000
 expect section 0
+# AUTO PLAY in CHILL, a quarter of an hour of its set: its builds the mode's too
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+expect page 3
+turn K1 -20
+wait 30
+turn K2 -20
+wait 30
+expect buildset 0
+expect endset 0
+tap GLO
+wait 30
+turn K4 1
+wait 8000
+expect mode 1
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+expect page 4
+turn K2 -4
+wait 30
+expect auto_len 0
+turn K1 1
+wait 3000
+expect autoplay 1
+builds reset
+wait 1500000
+expect builds >2
+expect build_heavy 0
+expect build_loud 0
+expect build_fav >1

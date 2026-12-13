@@ -25,7 +25,8 @@
  * it, the events' loop drawn anew, and the bass a shade other (another of its colours: its ratio, its bite). A cue
  * (SAVE) acts as the next bar begins; a break on its own comes as a 32-bar block begins (how likely: Drift and
  * BREAKS), GAP bars after the last drop at least, and lasts BREAK's bars or the world's (then builds and drops on its
- * own); a cued one waits for a build's cue.
+ * own); a cued one waits for a build's cue. CHILL's builds are its own, relaxed and dubby (psy.h: ps_build_ok; DUB,
+ * STRIP; a quieter riser and crash, the events on).
  *
  * The atmos: a held chord of three notes over the root (fifths and the octave; at high Dark a second and a tritone),
  * each a little apart left and right and lightly frequency-modulated, and a band of noise wandering (Air). Quiet under

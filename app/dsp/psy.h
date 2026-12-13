@@ -158,8 +158,8 @@ int ps_world_root(int w);
 const char *ps_echo_time_name(int v);  /* P_ECHO_TIME's values */
 const char *ps_phase_name(int p, int v);   /* P_BREAKS .. P_GAP's values as the screen says them */
 
-/* the sections: the groove (MAIN), a break (the kick and the bass out, the atmos up), its build (BUILD's bars: a roll
- * and a rising noise), then the drop: everything back on a bar's first beat, a crash, and the bass a shade other than
+/* the sections: the groove (MAIN), a break (the kick and the bass out, the atmos up), its build (BUILD's bars: of one
+ * of the kinds below, a noise rising), then the drop: everything back on a bar's first beat, a crash, and the bass a shade other than
  * before. A cue acts as the next bar begins: PS_CUE_BREAK (from the groove), PS_CUE_BUILD (from the groove or a break:
  * the build, then the drop), PS_CUE_DROP (the drop now). On their own, now and then (Drift and BREAKS), a break comes
  * as a 32-bar block begins, GAP bars after the last drop at least; it lasts BREAK bars (or the world's), its build
