@@ -898,7 +898,8 @@ an octave below, a band closing in, a crush and a chop on the sixteenths. Each t
 
 **The last word's echo.** Every play is sent into the echo, more as it goes, and its last 0.7 seconds are thrown in at
 twice the voice's strength. The very last words are held: the echo is emptied of everything else, its FEEDBACK goes to
-100 and nothing else is fed into it. So the word keeps coming back through the intro's last bar and the build. From
+100, nothing else is fed into it and it comes back a little louder. So the word keeps coming back through the intro's
+last bar and the build. From
 the drop the FEEDBACK goes back to the knob's value over one bar, and the other parts return to the echo with it.
 
 The voice is evened out and sits about as loud as the intro's music. It follows ATMOS's LEVEL on MIX (see 5.15): turn

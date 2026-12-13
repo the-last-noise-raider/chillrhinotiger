@@ -200,6 +200,7 @@ static int16_t vg_ring[VG_N];
 #define VG_GRAIN 480.0f
 #define VS_GAIN 2.6f                   /* the voice's, after its compressor */
 #define VS_SEND 0.25f                  /* (of that) into the echo, as before the compressor: no hotter */
+#define VS_LIFT 0.7f                   /* the echo's return up while the last words are held (about 4.5 dB) */
 #define VS_THROW 2.0f                  /* (of it) the last words thrown: all of the voice twice over, to be heard over
                                         * the intro's music as it comes back */
 enum { VT_DEEP = 1, VT_RADIO, VT_GHOST, VT_OCTAVE, VT_STUTTER, VT_MELT, VT_N };
@@ -770,6 +771,7 @@ static int vp_host(int which)          /* 10 the intro's bar the clip began in, 
     if (which >= 16 && which < 27)
         return (int)(100.0f * now[which - 16] + 0.5f);
     return which == 10 ? vp.at_bar : which == 11 ? vp.left : which == 12 ? (int)vp.used
+         : which == 30 ? (int)((1.0f + VS_LIFT * vp.shut) * 100.0f + 0.5f)
          : which == 27 ? (int)(vp.hold * 100.0f + 0.5f) : which == 28 ? (int)((1.0f - vp.shut) * 100.0f + 0.5f)
          : vp.sum_v > 0.0 && vp.sum_a > 0.0 ? (int)(100.0f * __builtin_log10f((float)(vp.sum_v / vp.sum_a))) : 0;
 }

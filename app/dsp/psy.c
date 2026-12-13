@@ -3262,7 +3262,8 @@ void ps_render(float *outl, float *outr, uint32_t n)
             s.up[0] = ml;              /* (FREEZE takes it in) */
             s.up[1] = mr;
             {   /* FREEZE: the return lifted (fx.c) */
-                float rg = fm_maxf(ret_g, fx.ret_lift) * (e_fade = fm_maxf(0.0f, e_fade - e_step));
+                float rg = fm_maxf(ret_g, fx.ret_lift) * (e_fade = fm_maxf(0.0f, e_fade - e_step)) *
+                           (1.0f + VS_LIFT * vp.shut);   /* (the intro's last words held: heard over the drop) */
                 outl[i] = c + ml + rg * xl;
                 outr[i] = c + mr + rg * xr;
             }
