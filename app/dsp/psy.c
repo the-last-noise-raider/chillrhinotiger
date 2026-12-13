@@ -257,6 +257,8 @@ static const ps_param_t PAR[P_NPARAMS] = {
     {"DENSITY", 0, 100, 50}, {"MUTATE", 0, 100, 50}, {"JUMP", 0, 100, 50}, {"HOLD", 0, 100, 30},
     {"TONE", 0, 100, 40}, {"DECAY", 0, 100, 35}, {"MOD", 0, 100, 0}, {"DRIVE", 0, 100, 50},
     {"RIFF", 0, 100, 50}, {"SWAP", 0, 100, 40}, {"DENSITY", 0, 100, 50}, {"MUTATE", 0, 100, 50},
+    {"SEND", 0, 100, 0}, {"SEND", 0, 100, 0},
+    {"PATTERN", 0, 15, 0}, {"LEVEL", 0, 100, 0}, {"TUNE", -12, 12, 0}, {"DENSITY", 0, 100, 50},
 };
 static const uint8_t BREAK_BARS[5] = {0, 4, 8, 16, 32};   /* P_BREAK_LEN (0: the world's) */
 static const uint8_t BUILD_BARS[3] = {2, 4, 8};           /* P_BUILD_LEN */

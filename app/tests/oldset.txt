@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# Settings saved by older versions are taken: an A's (without LINE 2's four), a 9's, an 8's (without AUTO's two), a 7's (without MORPH too), a B's (without the riff's four), a C's (without LINE 2 SOUND's four), a D's (without LINE SEQ AUTO's four)
+# Settings saved by older versions are taken: an A's (without LINE 2's four), a 9's, an 8's (without AUTO's two), a 7's (without MORPH too), a B's (without the riff's four), a C's (without LINE 2 SOUND's four), a D's (without LINE SEQ AUTO's four), an E's (without the kick's and the bass's sends and the wood four)
 # (switched on: always STILL WATER, 11, whatever world they held)
 # (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
 # play began, the logo's end)   (was: the logo, then the play)
@@ -42,6 +42,12 @@ expect param0 60
 expect param54 40
 expect auto_len 1
 expect perform 50
+expect param71 0
+expect param72 0
+expect param73 0
+expect param74 0
+expect param75 0
+expect param76 50
 wait 3000
 tap HOME
 wait 30
@@ -191,3 +197,35 @@ expect param67 50
 expect param68 40
 expect param69 50
 expect param70 50
+# an E's (without the kick's and the bass's sends and the wood four): all it held kept as it was (its last, LINE SEQ
+# AUTO's, turned first), the new ones at their defaults
+wait 3000
+tap HOME
+wait 30
+tap LFO
+wait 30
+tap LFO
+wait 30
+expect page 11
+expect line_style 0
+turn K4 10
+wait 30
+expect param70 >50
+oldset E
+reboot
+wait 600
+expect world 11
+expect param0 60
+expect auto_len 2
+expect perform 70
+expect param63 >40
+expect param67 50
+expect param68 40
+expect param69 50
+expect param70 >50
+expect param71 0            # (the kick's send)
+expect param72 0            # (the bass's)
+expect param73 0            # (wood: pattern, level, tune, density: no sound yet)
+expect param74 0
+expect param75 0
+expect param76 50
