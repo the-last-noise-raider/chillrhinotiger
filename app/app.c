@@ -68,7 +68,9 @@
  * SAVE and ARP, side by side, the sections (but on GLOBAL, where SAVE keeps the settings): SAVE down, a break from
  * the next bar (in a break or a build: nothing); ARP up, a build from the next bar (from the groove or a break), the
  * drop after it (in a build: the drop at the next bar); ARP held, the drop at the next bar. SAVE lit in a break, ARP
- * quick in a build; either lit while its cue waits.
+ * quick in a build; either lit while its cue waits. SAVE twice within 400 ms: an intro (play_begin below); resting,
+ * it arms one for the next PLAY or MIDI start or continue (SAVE lit), twice again not; the first PLAY or MIDI start
+ * after power-on begins in one by itself, a voice bank on it and AUTO PLAY off.
  * The keys play no notes: each throws an event into the music on the next sixteenth (dsp/events.c); the screen
  * names it at once. On ECHO (FX) they are the performance instead (dsp/fx.c), and the screen
  * shows them: the white keys a grid of sixteen effects, four rows of four (REPEAT, FILTER, SPACE, MOTION; each row's
@@ -136,6 +138,8 @@ static volatile float au_fade = 1.0f;    /* AUTO PLAY's set ending (auto.h) */
 static volatile uint8_t boot_hold;       /* at boot, till the logo goes (or PLAY or MIDI's start, stop or continue):
                                          * the engine held, silent; it rests after (ChillRhinoTiger starts paused:
                                          * PLAY or MIDI's start plays) */
+static uint8_t intro_armed;              /* an intro waiting for the next PLAY (SAVE twice, resting) */
+static uint8_t played;                   /* a PLAY since power-on (the first one: the intro, a voice bank there) */
 static volatile uint32_t cpu_peak;       /* the render's longest block these 3 seconds so far, % of its time */
 static uint32_t cpu_peak_shown, cpu_peak_at;   /* (the last 3 seconds', shown; when they began) */
 static volatile uint32_t shed_n;         /* how often it went lighter since the start */
@@ -319,6 +323,7 @@ void app_init(void)
     last_world[0] = 2;                       /* (PSY's at power-on COLD SIGNAL, as RAM starts: the host's "reboot" keeps it) */
     last_world[mode_chill()] = set.world;
     boot_hold = 1;                           /* (the boot's waits and the logo in silence: app_frame lets it go) */
+    intro_armed = played = 0;
     vox_check();                             /* (the voice bank, if one is there: checked whole) */
     settings_apply();
     ps_play_now(0);                          /* paused from the first (a MODE turned in the logo: at once): PLAY, or
@@ -429,6 +434,8 @@ static struct {
     uint8_t save_wait;                   /* SAVE down on GLOBAL, neither yet */
     uint32_t brk_at;                     /* SAVE's break cued at (again within 400 ms: the intro) */
     uint8_t brk_armed;
+    uint32_t arm_at;                     /* resting, SAVE tapped at (again within 400 ms: the intro armed) */
+    uint8_t arm_tap;                     /* that tap waiting */
     uint8_t kits_seen;                   /* the engine's kits as last said */
     float meter_s[NPART];                /* the mix's meters as drawn (falling back) */
     uint8_t msg_kit;                     /* the message a kit's: its words its parts' types, in their hues (the parts) */
@@ -783,6 +790,8 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     if (!strcmp(cmd, "voice")) {          /* an intro's voice: pick N (BUILD's VOICE), play CLIP FX, tail CLIP FX */
         if (!strcmp(a, "pick"))
             ps_voice_pick(atoi(b));
+        else if (!strcmp(a, "echo"))
+            ps_host_voice_echo(atoi(b));
         else if (!strcmp(a, "play") || !strcmp(a, "tail"))
             ps_voice_play(atoi(b) - 1, a[0] == 't', atoi(c));
         else
@@ -804,6 +813,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             host_vc_clip = vox_choose(atoi(a), &host_vc_used, host_vc_fx, &host_vc_tail, &fx);
             host_vc_fx_same = host_vc_clip >= 0 && before[host_vc_clip] == fx;
         }
+        return 1;
+    }
+    if (!strcmp(cmd, "introlen")) {       /* the next intro's bars, as AUTO PLAY asks them: introlen N */
+        ps_intro_len(atoi(a));
         return 1;
     }
     if (!strcmp(cmd, "voicepeak") && !strcmp(a, "reset")) {   /* the voice's highest from here (voice_peak) */
@@ -982,9 +995,11 @@ static void mode_frame(void)             /* each frame: a MODE turned, its glide
     }
 }
 
-static int save_lit_now(void)            /* SAVE's light: on GLOBAL, unsaved; elsewhere a break (an intro too) cued or on */
+static int save_lit_now(void)            /* SAVE's light: on GLOBAL, unsaved; elsewhere a break (an intro too) cued or on,
+                                          * resting an intro armed */
 {
     return ui.page == PG_GLOBAL ? set_dirty
+         : !ps_playing() ? intro_armed
          : ps_ui.section == SEC_BREAK || ps_ui.cued == PS_CUE_BREAK || ps_ui.cued == PS_CUE_INTRO;
 }
 
@@ -1348,6 +1363,19 @@ static struct {
     uint8_t clocks;
 } md;
 
+/* PLAY or MIDI's start (start 1), or MIDI's continue (0): playing, in an intro when one is armed, or on the first start
+ * after power-on with a voice bank on it and AUTO PLAY off (its sets bring their own, auto.h). The engine's ask only
+ * ever set here, never taken back: a set's own stands */
+#define INTRO_BARS 16
+static void play_begin(int start)
+{
+    if (intro_armed || (start && !played && vox_n() > 0 && !au.on))
+        ps_play_intro(INTRO_BARS);
+    intro_armed = 0;
+    played = 1;
+    ui.arm_tap = 0;
+    ps_play(1);
+}
 static void midi_poll(void)
 {
     uint32_t pkt;
@@ -1378,10 +1406,10 @@ static void midi_poll(void)
             boot_hold = 0;
             if (ps_playing())
                 ps_restart();
-            ps_play(1);
+            play_begin(1);
         } else if (st == 0xFBu) {        /* continue */
             boot_hold = 0;
-            ps_play(1);
+            play_begin(0);
         } else if (st == 0xFCu) {        /* stop */
             boot_hold = 0;
             ps_play(0);
@@ -1484,11 +1512,15 @@ static void input(void)
     }
     if ((down & 1u << B_PLAY) && boot_hold) {   /* the logo still up: PLAY begins it now */
         boot_hold = 0;
-        ps_play(1);
+        play_begin(1);
         app_say("PLAYING", "");
     } else if (down & 1u << B_PLAY) {
-        ps_play(!ps_playing());
-        app_say(ps_playing() ? "RESTING" : "PLAYING", "");   /* (it changes as the next block starts) */
+        int on = !ps_playing();          /* (it changes as the next block starts) */
+        if (on)
+            play_begin(1);
+        else
+            ps_play(0);
+        app_say(on ? "PLAYING" : "RESTING", "");
     }
     if ((down & 1u << B_SAVE) && ui.page == PG_GLOBAL) {   /* GLOBAL: tapped, saved; held, the defaults */
         ui.save_at = plat_ms();
@@ -1508,6 +1540,16 @@ static void input(void)
         } else {
             ui.brk_armed = 0;
             app_say(sec == SEC_BREAK ? "IN A BREAK" : "BUILDING", "ARP: UP");
+        }
+    } else if (down & 1u << B_SAVE) {        /* resting: twice within 400 ms, the intro armed for the next PLAY; twice
+                                              * again, not */
+        if (ui.arm_tap && plat_ms() - ui.arm_at < 400u) {
+            ui.arm_tap = 0;
+            intro_armed ^= 1u;
+            app_say(intro_armed ? "INTRO ON PLAY" : "INTRO OFF", "");
+        } else {
+            ui.arm_tap = 1;
+            ui.arm_at = plat_ms();
         }
     }
     if (ui.save_wait && (btn & 1u << B_SAVE) && plat_ms() - ui.save_at >= 1500u) {
@@ -2248,7 +2290,8 @@ static void draw_lanes(uint32_t now)
             }
         }
     }
-    {   /* the phrase's eight bars; in a break, its bars (eight shown, then counting on); in an intro and a build, theirs */
+    {   /* the phrase's eight bars; in a break, its bars (eight shown, then counting on); in an intro (sixteen, or eight in
+     * AUTO PLAY's) and a build, theirs */
         int sec = ps_ui.section, sb = ps_ui.sec_bar, nb = sec != SEC_MAIN && ps_ui.sec_len ? ps_ui.sec_len : 8,
             inph = sec == SEC_BREAK && !ps_ui.sec_len ? sb % 8 : sb;
         static const char *const SEC_NAME[3] = {"PHRASE", "BREAK", "BUILD"};
@@ -2259,12 +2302,13 @@ static void draw_lanes(uint32_t now)
             cv_rect(62 + i * (168 / nb), now_bar ? 114 : 116, 168 / nb - 4, now_bar ? 6 : 3,
                     mark_col(HUE_MAGENTA + hue.shift - i * HUE_FULL / nb, hue.sat, now_bar ? 255 : 70));
         }
-        if (ps_ui.cued)                      /* a cue waiting for the next bar */
-            cv_text(8, 126, &FONT_XS, ps_ui.cued == PS_CUE_DROP ? "DROP >" : ps_ui.cued == PS_CUE_BUILD ? "BUILD >"
-                                    : ps_ui.cued == PS_CUE_INTRO ? "INTRO >" : "BREAK >", C_FG);
+        int cued = !ps_playing() && intro_armed ? PS_CUE_INTRO : ps_ui.cued;
+        if (cued)                            /* a cue waiting for the next bar; resting, an intro for the next PLAY */
+            cv_text(8, 126, &FONT_XS, cued == PS_CUE_DROP ? "DROP >" : cued == PS_CUE_BUILD ? "BUILD >"
+                                    : cued == PS_CUE_INTRO ? "INTRO >" : "BREAK >", C_FG);
         if (shed_now)                        /* lighter: the render near its time, some of the rest not heard (on one
                                               * core LINE 2 too) */
-            cv_text(ps_ui.cued ? 62 : 8, 126, &FONT_XS, "LIGHTER", C_HI);
+            cv_text(cued ? 62 : 8, 126, &FONT_XS, "LIGHTER", C_HI);
     }
     {   /* a key's event, named at the right; the rhythm a black key holds, named left of it */
         int32_t xr = 236;
@@ -3037,6 +3081,8 @@ int app_expect(const char *what, int *got)
         *got = ps_host_voice(8);
     else if (!strcmp(what, "intro_ride_off"))   /* bars of an intro, from its second, the atmos's ride not at rest */
         *got = ps_host_voice(9);
+    else if (!strcmp(what, "intro_armed"))   /* an intro waiting for the next PLAY */
+        *got = intro_armed;
     else if (!strcmp(what, "save_lit"))      /* SAVE's light (as the lights take it) */
         *got = save_lit_now();
     else if (!strcmp(what, "voice_on"))      /* a clip playing (its hall's tail not counted) */
@@ -3053,10 +3099,58 @@ int app_expect(const char *what, int *got)
         *got = ps_host_voice(5);
     else if (!strcmp(what, "voice_jump"))    /* its largest step from a frame to the next since then, x1000 (a click) */
         *got = ps_host_voice(7);
+    else if (!strcmp(what, "voice_bar"))     /* the intro's bar (from 1) its latest clip began in */
+        *got = ps_host_voice(10);
+    else if (!strcmp(what, "voice_left"))    /* beats x100 from the latest clip's end to the intro's last bar */
+        *got = ps_host_voice(11);
+    else if (!strcmp(what, "voice_over"))    /* the voice's RMS over the atmos's while clips played, dB x10 */
+        *got = ps_host_voice(29);
+    else if (!strcmp(what, "voice_used"))    /* VOICE AUTO's clips marked, a bit each */
+        *got = ps_host_voice(12);
+    else if (!strcmp(what, "atm_level"))     /* the atmos's level's target, x100 */
+        *got = ps_host_rise(3);
+    else if (!strcmp(what, "bars"))          /* the section's length in bars (a build's, an intro's; else 0) */
+        *got = ps_ui.sec_len;
+    else if (!strcmp(what, "voice_pieces"))        /* how often the intro's clip plays */
+        *got = ps_host_voice(13);
+    else if (!strcmp(what, "voice_piece"))         /* how often it has begun */
+        *got = ps_host_voice(14);
+    else if (!strcmp(what, "voice_crush"))         /* its crush, x100 */
+        *got = ps_host_voice(24);
+    else if (!strcmp(what, "voice_chop"))          /* its chop, x100 */
+        *got = ps_host_voice(25);
+    else if (!strcmp(what, "voice_amount"))        /* how far the voice has got, x100 */
+        *got = ps_host_voice(26);
+    else if (!strcmp(what, "voice_lift"))          /* the echo's return, x100 of the knob's */
+        *got = ps_host_voice(30);
+    else if (!strcmp(what, "voice_hold"))          /* the last words' echo held, x100 */
+        *got = ps_host_voice(27);
+    else if (!strcmp(what, "voice_gate"))          /* the others' share into the echo, x100 */
+        *got = ps_host_voice(28);
+    else if (!strcmp(what, "voice_send"))          /* its share into the echo, x100 */
+        *got = ps_host_voice(16);
+    else if (!strcmp(what, "voice_hall"))          /* its hall, x100 */
+        *got = ps_host_voice(17);
+    else if (!strcmp(what, "voice_dry"))           /* its dry level, x100 */
+        *got = ps_host_voice(18);
+    else if (!strcmp(what, "voice_band"))          /* RADIO's band, how open, x100 */
+        *got = ps_host_voice(19);
+    else if (!strcmp(what, "voice_phs"))           /* its phaser's share, x100 */
+        *got = ps_host_voice(20);
+    else if (!strcmp(what, "voice_hz"))            /* the phaser's and the swaying's rate, x100 */
+        *got = ps_host_voice(21);
+    else if (!strcmp(what, "voice_pan"))           /* its swaying, x100 */
+        *got = ps_host_voice(22);
+    else if (!strcmp(what, "voice_oct"))           /* its octave under, x100 */
+        *got = ps_host_voice(23);
+    else if (!strcmp(what, "riser"))         /* the riser's level, x100 */
+        *got = ps_host_rise(0);
+    else if (!strcmp(what, "riser_f"))       /* its band's coefficient, x1000 */
+        *got = ps_host_rise(1);
+    else if (!strcmp(what, "atm_colour"))    /* the atmos's colour as the block had it, x100 */
+        *got = ps_host_rise(2);
     else if (!strcmp(what, "intro"))         /* 1: in an intro */
         *got = ps_intro();
-    else if (!strcmp(what, "atm_gain"))      /* the atmos's lift in an intro, x100 (100: none) */
-        *got = ps_intro_gain();
     else if (!strcmp(what, "tempo_own"))     /* the tempo the world's own: TEMPO at 0, no set's or clock's */
         *got = set.par[P_TEMPO] == 0 && ps_get(P_TEMPO) == 0 && ps_bpm() == ps_world_bpm(ps_world_now());
     else if (!strcmp(what, "bpm_now"))       /* the tempo as it is now (a MODE turn's glide: on its way) */

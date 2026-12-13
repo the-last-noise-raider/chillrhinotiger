@@ -418,7 +418,8 @@ static struct {
     float lp_g, lp_u[2][2];            /* SINK's low-pass over the upper: its share (glides), its states */
     uint32_t cue_seen, drop_seen, build_seen, intro_seen;
     uint8_t intro;                     /* this break an intro (PS_CUE_INTRO): deeper, its clips */
-    float intro_g;                     /* the intro's mix, 0..1, gliding over a bar (the atmos's lift, its ride at rest) */
+    uint8_t ib;                        /* a build from an intro: one quiet bar */
+    float intro_g;                     /* the intro's mix, 0..1, gliding over a bar (AUTO PLAY's ride at rest) */
     uint8_t fill_beat;                 /* this beat a fill (cued by a black key) */
     float part_g[NPART];               /* the parts' gains, gliding to their mutes */
     float x_t;                         /* the crash's age (s, < 0 silent) */
@@ -436,8 +437,8 @@ static struct {
     float a_low, a_band;               /* the air's band-pass */
 } s;
 static volatile uint32_t intro_n;      /* (the intro's cues, so too) */
-static volatile int intro_len = 8;     /* the next intro's bars (ps_intro_len) */
-static volatile int play_intro;        /* PLAY's beginning in an intro of these bars (AUTO's set; a bank on it) */
+static volatile int intro_len = 16;    /* the next intro's bars (ps_intro_len) */
+static volatile int play_intro;        /* PLAY's beginning in an intro of these bars (ps_play_intro) */
 static volatile uint32_t intros_n;     /* intros begun since the start (ps_intros) */
 static volatile uint32_t cue_n, drop_n, build_n;   /* the UI's cues (a break, the drop, a build), counted: the render
                                                     * acts on a change */
@@ -554,7 +555,7 @@ static float ticks_in(uint32_t tick, uint32_t span)   /* span ticks from tick, i
 static int ev_density_now(const world_t *w)
 {
     float k = (float)par[P_EV_DENSITY] / 50.0f * (1.0f + 0.6f * m.energy) *
-              (s.sec == SEC_BREAK ? (s.intro ? 0.15f : 0.5f) : 1.0f);   /* (an intro's: fewer still) */
+              (s.sec == SEC_BREAK ? (s.intro ? 0.15f : 0.5f) : s.ib ? 0.15f : 1.0f);   /* (an intro's: fewer still) */
     return clampi((int)((float)w->ev_density * k + 0.5f), 0, 24);
 }
 static int ev_runs_now(const world_t *w)
@@ -1387,7 +1388,6 @@ void ps_intro_len(int bars) { intro_len = bars < 4 ? 4 : bars > 32 ? 32 : bars; 
 void ps_play_intro(int bars) { play_intro = bars < 0 ? 0 : bars > 32 ? 32 : bars; }
 int ps_intros(void) { return (int)intros_n; }
 int ps_intro(void) { return s.intro; }
-int ps_intro_gain(void) { return (int)(100.0f + 50.0f * s.intro_g + 0.5f); }
 int ps_section(void) { return s.sec; }
 int ps_stat(int which)
 {
@@ -1684,6 +1684,8 @@ static void perc_step(const world_t *w, uint32_t t, uint32_t beat, uint32_t bar,
     uint32_t six = t / 6u;             /* the sixteenth in the beat */
     static const float HAT_V[4] = {0.55f, 0.80f, 0.0f, 1.0f};
     float hats = (float)par[P_HATS] / 50.0f;
+    if (s.ib)                          /* (an intro's build: no percussion) */
+        return;
     if (s.sec == SEC_BUILD && !build_grooves()) {
         build_step(t, beat);
         return;
@@ -1796,6 +1798,7 @@ static int fill_now(uint32_t bar, uint32_t beat)   /* this beat a fill's (the ba
 static void enter(int sec, uint32_t len)
 {
     s.intro = 0;                       /* (an intro: enter_intro, after) */
+    s.ib = 0;                          /* (a build from one: enter_build, after) */
     s.sec = (uint8_t)sec;
     s.sec_bar = 0;
     s.sec_len = len;
@@ -1809,7 +1812,7 @@ static void enter_intro(uint32_t len)  /* an intro: a break, deeper, len bars (t
         enter(SEC_BREAK, len);
     s.sec_len = len;
     s.intro = 1;
-    intro_len = 8;                     /* (AUTO's length: for this one only) */
+    intro_len = 16;                    /* (AUTO's length: for this one only) */
     intros_n++;
 }
 
@@ -1817,6 +1820,14 @@ static void enter_build(const world_t *w)   /* a build: BUILD's bars, its kind (
                                              * last one again) */
 {
     int k = build_want;
+    if (s.intro) {                     /* from an intro: one bar, quiet and dubby, no roll, no riser, no ending of
+                                        * its own, whatever BUILD says */
+        enter(SEC_BUILD, 1u);
+        s.ib = 1;
+        s.bk = s.be = 0u;
+        ps_ui.build_kind = ps_ui.build_end = 0;
+        return;
+    }
     if (k == PS_BUILD_AUTO) {
         uint32_t sum = 0, r, i;
         for (i = 0; i < PS_NBUILD - 1u; i++)
@@ -2022,7 +2033,6 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
 #endif
         }
         section_bar(w, bar);
-        vp_bar();                      /* (an intro's clips) */
     }
     ag_step();                         /* AUTO PLAY's hands */
     {   /* STUTTER: the music repeated, a quarter, then an eighth, a sixteenth, a 32nd of it (the buffer's, fx.c) */
@@ -2105,6 +2115,8 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
         s.cue_seen = cue_n;
         enter_intro((uint32_t)intro_len);
     }
+    if (t == 0u)
+        vp_beat(beat);                 /* (an intro's clips) */
     if (t == 0u && beat == 3u && fx.gap_req) {   /* GAP (a black key): this bar's last beat silent */
         fx.gap_req = 0;
         s.gap = 1;
@@ -2492,7 +2504,8 @@ static void perc(const world_t *w, float dt, float *l, float *r)
     }
 }
 
-/* the build's riser: a band of noise rising over its bars, gone for the breath; returns what goes to the echo */
+/* the build's riser: a band of noise rising over its bars, gone for the breath; returns what goes to the echo. An
+ * intro brings it in over its last four bars, up to where a build has it at 0.35, and its build goes on from there */
 static float build_progress(void)      /* 0..1 through a build's bars (FAKE's last: 1) */
 {
     uint32_t tk = s.tick ? s.tick - 1u : 0u;   /* (the tick sounding: s.tick is the next's) */
@@ -2504,8 +2517,8 @@ static float riser(float n, float *l, float *r)
 {
     float p = build_progress(), target = 0.0f, f, x;
     uint32_t beat = (s.tick ? s.tick - 1u : 0u) / TPB % 4u;
-    if (s.sec == SEC_BUILD && !(build_breath(beat) && (s.be != PS_END_VOID || beat == 3u)) && !build_fake())
-        target = p * p;   /* (VOID's: on through its bar, but its last beat) */
+    if (s.sec == SEC_BUILD && !s.ib && !(build_breath(beat) && (s.be != PS_END_VOID || beat == 3u)) && !build_fake())
+        target = p * p;   /* (VOID's: on through its bar, but its last beat; an intro's build: none) */
     s.z_g += (target - s.z_g) * (target > s.z_g ? 0.0005f : 0.004f);
     if (s.z_g < 0.0003f)
         return 0.0f;
@@ -2756,9 +2769,10 @@ static void atm_snap(const world_t *w, uint32_t tick, float next)
 {
     float lvl = (float)par[P_ATMOS_LEVEL] / 70.0f;
     int k;
-    atj.target = playing ? (s.sec == SEC_MAIN ? w->atmos : 1.0f) * lvl * fx.auto_atm : 0.0f;   /* (resting: it fades
-                                                                                                * away) */
-    atj.colour = (float)par[P_ATMOS_COLOUR] / 100.0f + 0.4f * build_progress();   /* it opens as the build rises */
+    atj.target = playing ? (s.sec == SEC_MAIN || s.intro || s.ib ? w->atmos : 1.0f) * lvl * fx.auto_atm : 0.0f;
+    /* (resting: it fades away. An intro and its build's bar: the world's own level, the groove's) */
+    atj.colour = (float)par[P_ATMOS_COLOUR] / 100.0f + 0.4f * (s.ib ? 0.0f : build_progress());   /* it opens as the
+                                        * build rises */
     atj.depth = (float)par[P_ATMOS_DEPTH] / 50.0f;
     atj.air = (float)par[P_ATMOS_AIR] / 100.0f;
     atj.wash = (float)par[P_ATMOS_WASH] / 100.0f;
@@ -2774,6 +2788,14 @@ static void atm_snap(const world_t *w, uint32_t tick, float next)
     atj.shed = shed;
     atj.playing = playing;
 }
+
+#ifdef PLAT_HOST
+int ps_host_rise(int which)
+{
+    return (int)((which == 0 ? s.z_g * 100.0f : which == 1 ? cf.z_f * 1000.0f : which == 2 ? atj.colour * 100.0f
+                                                                          : atj.target * 100.0f) + 0.5f);
+}
+#endif
 
 /* a block the jobs made, looked over: a value not a number or far out of bounds (the second core misreads on some
  * FM-1s) and that part's block is silence, the part begun again */
@@ -2973,7 +2995,6 @@ void ps_render(float *outl, float *outr, uint32_t n)
     float fb = (float)par[P_ECHO_FB] / 100.0f, tone = 0.12f + 0.46f * (float)par[P_ECHO_TONE] / 100.0f;
     uint32_t i;
     float e_fade = 1.0f, e_step;       /* the echo's return as CHILL is turned: down to 0 over the block (else 1) */
-    float atm_lift;                    /* the atmos's in an intro: up to 1.5 (else 1, exactly) */
     int frz, cr_lim;                   /* FREEZE on; FEEDBACK over 95: the loop held (the render's echo, below) */
     float cr_lv;                       /* (over 100: the crusher's levels a unit) */
     uint32_t cr_hold;                  /* (its samples held; 0: none) */
@@ -2998,7 +3019,11 @@ void ps_render(float *outl, float *outr, uint32_t n)
         s.intro_seen = intro_n;
         vp_new_set();                  /* (the clips heard: none) */
         vp.n_intro = 0;                /* (an intro's clips counted anew: one stopped before it not counted on) */
-        if (playing && play_intro > 0 && vox.n) {   /* AUTO's set from its beginning: in an intro */
+        vp.planned = 0;
+        vp.fb_left = 0;
+        vp.hold = vp.shut = vp.cut = 0.0f;
+        vp.flush = 0;
+        if (playing && play_intro > 0) {   /* asked for (PLAY armed or its first, AUTO's set): in an intro */
             enter_intro((uint32_t)play_intro);
             s.sec_bar = 0xFFFFFFFFu;   /* (its bar 0 the set's: the first bar's section_bar counts it up to 0) */
         }
@@ -3056,10 +3081,12 @@ void ps_render(float *outl, float *outr, uint32_t n)
         send_g = 0.0f;
     }
     frz = fx_on(FX_FREEZE);
+    if (vp.fb_left && !frz)             /* a voice's throw: the echo holding it on, a bar past it */
+        fb = fm_maxf(fb, 0.7f);
+    fb = vp_hold(fb, n, frz);         /* the intro's last words: held */
     {   /* an intro's mix by degrees: over a bar into it, and out again */
         float st = (float)n * fm_maxf(m.bpm, PS_BPM_MIN) / (240.0f * PS_SR);
         s.intro_g = s.intro ? fm_minf(s.intro_g + st, 1.0f) : fm_maxf(s.intro_g - st, 0.0f);
-        atm_lift = 1.0f + 0.5f * s.intro_g;
     }
     vp_poll();                         /* (the UI's asks of the voice) */
     {   /* FEEDBACK over 100: the crusher, 0 (just over) to 1 (120): 12 bits down to 4 (its levels halving as it goes:
@@ -3232,7 +3259,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
             el *= pg[PART_EVENTS];
             er *= pg[PART_EVENTS];
             {   /* the line: softer in a break, and more of it into the echo */
-                float lg = line_g * pg[PART_LINE] * (s.sec == SEC_BREAK ? (s.intro ? 0.3f : 0.6f) : 1.0f);
+                float lg = line_g * pg[PART_LINE] * (s.sec == SEC_BREAK ? (s.intro ? 0.3f : 0.6f) : s.ib ? 0.3f : 1.0f);
                 send += ln_render(w, dt, &ll, &lr) * lg * (s.sec == SEC_MAIN ? 0.5f : 1.2f) * line_send;
                 if (LNB.t >= 0.0f) {   /* B (LINE 2) */
                     ln_par_t bp;
@@ -3252,13 +3279,28 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 pk[PART_EVENTS] = fm_maxf(pk[PART_EVENTS], ev_g * fm_maxf(fm_fabsf(el), fm_fabsf(er)));
                 pk[PART_LINE] = fm_maxf(pk[PART_LINE], fm_maxf(fm_fabsf(ll), fm_fabsf(lr)));
                 send += perc_g * riser(n, &l, &r) * 0.5f + abw[i] * a;
-                al = abl[i] * a * atm_lift;
-                ar = abr[i] * a * atm_lift;
+                al = abl[i] * a;
+                ar = abr[i] * a;
                 pk[PART_ATMOS] = fm_maxf(pk[PART_ATMOS], fm_maxf(fm_fabsf(al), fm_fabsf(ar)));
             }
+            /* the last words held: nothing else into the echo (the loop first emptied: its feedback off for one
+             * echo's time); in and out by degrees, exactly 1 and 0 at rest */
+            vp.shut += (vp.hold - vp.shut) * 0.005f;
+            if (vp.hold <= 0.0f && vp.shut < 0.001f)
+                vp.shut = 0.0f;
+            vp.cut += ((vp.flush ? 1.0f : 0.0f) - vp.cut) * 0.01f;
+            if (vp.flush)
+                vp.flush--;
+            else if (vp.cut < 0.001f)
+                vp.cut = 0.0f;
+            send *= 1.0f - vp.shut;
             if (vp.act) {              /* an intro's voice (vox.c): beside the atmos, its throws into the echo */
                 float vl, vr;
                 send += vp_frame(&vl, &vr);
+#ifdef PLAT_HOST
+                if (vp.on)
+                    vp.sum_v += (double)(vl * vl + vr * vr), vp.sum_a += (double)(al * al + ar * ar);
+#endif
                 al += vl;
                 ar += vr;
             }
@@ -3299,14 +3341,14 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 xr = ((float)echo_buf[1][a0] + ((float)echo_buf[1][a1] - (float)echo_buf[1][a0]) * f) * (1.0f / 32768.0f);
             }
             if (!frz)
-                send = hp2(&echo_hp, send + fx_send, HP150);   /* nothing under 150 Hz into the echo */
+                send = hp2(&echo_hp, send + fx_send * (1.0f - vp.shut), HP150);   /* nothing under 150 Hz into the echo */
             else
                 send = 0.0f;
             {   /* PING-PONG: into the left the right's and the send, into the right the left's; STRAIGHT: each its own,
                  * the send into both. TAPE darker, driven a little; SMEAR blurred */
-                float rt = s.e_route, tn = tone * (1.0f - 0.35f * s.e_tape), wl, wr;
-                s.e_lp[0] += ((xr + (xl - xr) * rt) * fb + send * (0.5f - 0.15f * rt) - s.e_lp[0]) * tn;
-                s.e_lp[1] += ((xl + (xr - xl) * rt) * fb + send * 0.35f * rt - s.e_lp[1]) * tn;
+                float rt = s.e_route, tn = tone * (1.0f - 0.35f * s.e_tape), wl, wr, f = fb * (1.0f - vp.cut);
+                s.e_lp[0] += ((xr + (xl - xr) * rt) * f + send * (0.5f - 0.15f * rt) - s.e_lp[0]) * tn;
+                s.e_lp[1] += ((xl + (xr - xl) * rt) * f + send * 0.35f * rt - s.e_lp[1]) * tn;
                 wl = s.e_lp[0];
                 wr = s.e_lp[1];
                 if (s.e_smear > 0.0005f) {
@@ -3400,7 +3442,8 @@ void ps_render(float *outl, float *outr, uint32_t n)
             s.up[0] = ml;              /* (FREEZE takes it in) */
             s.up[1] = mr;
             {   /* FREEZE: the return lifted (fx.c) */
-                float rg = fm_maxf(ret_g, fx.ret_lift) * (e_fade = fm_maxf(0.0f, e_fade - e_step));
+                float rg = fm_maxf(ret_g, fx.ret_lift) * (e_fade = fm_maxf(0.0f, e_fade - e_step)) *
+                           (1.0f + VS_LIFT * vp.shut);   /* (the intro's last words held: heard over the drop) */
                 outl[i] = c + ml + rg * xl;
                 outr[i] = c + mr + rg * xr;
             }

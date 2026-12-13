@@ -165,20 +165,28 @@ int vox_store(uint32_t len, uint32_t crc, int (*fetch)(uint32_t off, uint8_t *ds
 }
 
 /* ------------------------------------------------------------------------------------------- the player --- *
- * An intro's clip, from its second bar (a second one after it while two bars or more are left; no third), read at
- * its rate times its treatment's (linear between two decoded samples), with one of six treatments, as psy's voices
- * are treated (long halls, throws into the echo, a lower voice, sweeps): each a few of these together:
- *   DEEP     a tone lower (0.90), a long hall, the last words thrown into the echo
- *   RADIO    a band (900 Hz, narrow) opening to the whole as it goes, a phaser, thrown
- *   GHOST    its first 0.6 s backwards first, swelling in, then as it is; a long hall, swaying left and right
- *   OCTAVE   an octave under it too (two grains), a hall, a phaser
- *   STUTTER  its first 150 ms three times, thrown, swaying
- *   MELT     lower still (0.85), the longest hall, a slow phaser
+ * An intro's clip: one, filling about the last five bars before the intro's last bar (which the effects then have to
+ * themselves), from its third bar at the earliest: the whole clip again while that brings the voice nearer five bars,
+ * then its last words (at most four times in all), each on a beat, the last ending where the last bar begins. A longer
+ * one just starts earlier (one too long for the room: from the third bar, over the line). Read at its rate times its
+ * treatment's (linear between two decoded samples), with one of six treatments, as psy's voices are treated. Each
+ * starts nearly dry (the words clear) and piles up as the voice goes, over all its repeats, the most at the end
+ * (vp_move): a hall, then a phaser, a sway, an octave under, a band closing in, a crush and a chop on the sixteenths,
+ * each treatment its own share of each:
+ *   DEEP     a tone lower (0.90), its hall growing long
+ *   RADIO    closing into a narrow band (900 Hz), crushed, the phaser strong
+ *   GHOST    swaying ever wider; its repeats swelling in backwards
+ *   OCTAVE   the octave under it coming up (two grains)
+ *   STUTTER  chopped, swaying
+ *   MELT     lower still (0.85), the longest hall, a slow strong phaser
  * All: nothing under ~120 Hz; its peaks held down (4:1 over 0.2, in 0.5 ms, out 120 ms), then VS_GAIN up and what
  * still gets past rounded off under 0.8 (the words even: the master's limiter leaves the music be), and with ATMOS's
  * LEVEL (70: as measured) (over an intro's music, measured: its rms as the music's there, its peaks
- * no higher); the echo takes VS_SEND of that (a throw: rising over 50 ms to whole for
- * its last 0.4 s). Its hall: four lines at a quarter of the rate (12 KiB in the pool), about 4 s;
+ * no higher); the echo takes VS_SEND of that, times a share growing from 0.10 to 0.50 (a throw: over 50 ms to the
+ * voice VS_THROW times over, for the last 0.7 s of each play, the echo's feedback at least 0.70 from there until a bar
+ * after). The intro's very last words are held (vp_hold): the loop emptied of the rest, then the feedback at 100 and
+ * nothing else fed in until the drop, from there let go over a bar. Its hall: four lines at a quarter of the rate
+ * (12 KiB in the pool), about 4 s;
  * it rings on after the clip, then the player rests (nothing of it in the mix: as without a voice). A clip's last 20 ms
  * faded out (one ending in the middle of its wave: no click). STOP, MODE, a world changing, the defaults: a clip
  * playing gone in 20 ms, and no clip after it in that intro. Its own random numbers (the music's stay as they were). */
@@ -192,23 +200,28 @@ static int16_t vg_ring[VG_N];
 #define VG_GRAIN 480.0f
 #define VS_GAIN 2.6f                   /* the voice's, after its compressor */
 #define VS_SEND 0.25f                  /* (of that) into the echo, as before the compressor: no hotter */
+#define VS_LIFT 0.7f                   /* the echo's return up while the last words are held (about 4.5 dB) */
+#define VS_THROW 2.0f                  /* (of it) the last words thrown: all of the voice twice over, to be heard over
+                                        * the intro's music as it comes back */
 enum { VT_DEEP = 1, VT_RADIO, VT_GHOST, VT_OCTAVE, VT_STUTTER, VT_MELT, VT_N };
 static const char *const VT_NAME[VT_N] = {"", "DEEP", "RADIO", "GHOST", "OCTAVE", "STUTTER", "MELT"};
-typedef struct { float rate, hall, thr, oct, phs, phs_hz, band, pan; uint8_t rev, stut; } vt_t;
+/* a treatment: its rate; how much of each it has at its end (hall, phaser, sway, octave under, the band closing in,
+ * crush, chop: each from nothing, vp_move); its repeats swelling in backwards */
+typedef struct { float rate, hall, phs, pan, oct, band, crush, chop; uint8_t rev; } vt_t;
 static const vt_t VT[VT_N] = {
-    {1.00f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0},
-    {0.90f, 0.6f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0},   /* DEEP */
-    {1.00f, 0.25f, 1.0f, 0.0f, 0.5f, 0.3f, 1.0f, 0.0f, 0, 0},  /* RADIO */
-    {1.00f, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.7f, 1, 0},   /* GHOST */
-    {1.00f, 0.5f, 0.0f, 0.7f, 0.5f, 0.3f, 0.0f, 0.0f, 0, 0},   /* OCTAVE */
-    {1.00f, 0.3f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.6f, 0, 1},   /* STUTTER */
-    {0.85f, 0.8f, 0.0f, 0.0f, 0.35f, 0.12f, 0.0f, 0.0f, 0, 0}, /* MELT */
+    {1.00f, 0.00f, 0.0f, 0.0f, 0.0f, 0.0f, 0.00f, 0.0f, 0},
+    {0.90f, 0.90f, 0.4f, 0.3f, 0.5f, 0.2f, 0.35f, 0.0f, 0},       /* DEEP */
+    {1.00f, 0.50f, 0.8f, 0.4f, 0.3f, 0.8f, 0.70f, 0.3f, 0},       /* RADIO */
+    {1.00f, 0.85f, 0.5f, 0.8f, 0.4f, 0.3f, 0.30f, 0.0f, 1},       /* GHOST */
+    {1.00f, 0.60f, 0.7f, 0.4f, 0.9f, 0.2f, 0.40f, 0.3f, 0},       /* OCTAVE */
+    {1.00f, 0.50f, 0.6f, 0.7f, 0.4f, 0.3f, 0.50f, 0.7f, 0},       /* STUTTER */
+    {0.85f, 0.90f, 0.8f, 0.5f, 0.7f, 0.4f, 0.30f, 0.0f, 0},       /* MELT */
 };
 static struct {
     uint8_t act;                       /* the player busy: a clip, or its hall ringing on */
     uint8_t on;                        /* a clip playing */
     int8_t clip, last_fx;
-    uint8_t fx, tail, chill, rev, reps, n_intro;   /* (rev: its backwards part playing; reps: STUTTER's) */
+    uint8_t fx, tail, chill, rev, n_intro;   /* (rev: its backwards part playing; n_intro: the intro's plays begun) */
     vox_dec_t d;
     uint32_t pos, start, rev_n;        /* the next decoded sample's place; where it began; the backwards part's */
     float x0, x1, o0, o1, ph, step;    /* two decoded samples (and the octave's), between them, the step */
@@ -227,6 +240,25 @@ static struct {
     uint32_t used, repeats, ride_off;  /* the set's clips heard (a bit each); AUTO's heard again; (the host's: bars of an
                                         * intro, from its second, the atmos's ride not at rest) */
     uint8_t clip_fx[VOX_MAX + 1];      /* each clip's last treatment, then the last of all (vox_choose) */
+    uint8_t planned;                   /* the plan made */
+    int8_t plan_c, plan_pick;          /* the intro's clip, VOICE as it was chosen for, the world, its treatment, */
+    uint8_t plan_world, plan_fx, plan_tail;   /* whether its last words alone; */
+    uint8_t plan_n, plan_whole;        /* how often it plays, how often of those whole (then its last words) */
+    float send, hall, dry, band, phs, hz, pan, oct, crush, chop;   /* the treatment as it is now (vp_move) */
+    float amount, a0, a1;              /* how far the voice has got, 0..1; this play's from and to */
+    float cr_h, ch_ph, ch_g;           /* the crush's held sample; the chop's sixteenth and its gain */
+    uint32_t cr_n;                     /* (the crush's samples still to hold) */
+    uint32_t fb_left;                  /* samples the echo's feedback is still lifted (a throw's) */
+    uint8_t last, release;             /* the clip playing brings the intro's last words; the hold being let go */
+    float hold, shut, cut;             /* the last words' echo held (1, then 0 over a bar); the others' way into the
+                                        * echo shut, 0..1; the feedback off while the loop is emptied, 0..1 */
+    uint32_t flush, held;              /* samples of emptying still to come; samples held so far */
+#ifdef PLAT_HOST
+    uint8_t mute;                      /* (the host's: the voice not sent to the echo) */
+    double sum_v, sum_a;               /* (the host's: the voice's and the atmos's squares while clips played) */
+    int at_bar, left;                  /* (the host's: the intro's bar the latest clip began in; beats x100 from its
+                                        * end to the intro's last bar) */
+#endif
 } vp = {.clip = -1, .last_fx = 0, .rb_blk = -1, .rng = 0x5EEDu};
 static volatile int8_t vreq_clip = -1, vreq_fx, vreq_tail, vpick;   /* the UI's: a clip to play; BUILD's VOICE */
 static volatile uint8_t vreq_stop, vreq_newset;
@@ -293,7 +325,12 @@ static float vp_back(uint32_t i)       /* the clip's decoded sample i, a block a
     return (float)vp.rb[i % VOX_BLOCK] * vp.d.g;
 }
 
-static void vp_start(int clip, int tail, int fx)   /* (the render's) */
+#define VP_REV_N 7200u                 /* GHOST's backwards part (on a repeat): 0.6 s at 12 kHz, or half of the clip */
+static uint32_t vp_rev_n(const vt_t *t, uint32_t len, int again)
+{
+    return !t->rev || !again ? 0u : len / 2u < VP_REV_N ? len / 2u : VP_REV_N;
+}
+static void vp_start(int clip, int tail, int fx, int again)   /* (the render's; again: a repeat) */
 {
     const vt_t *t;
     uint32_t len;
@@ -310,18 +347,22 @@ static void vp_start(int clip, int tail, int fx)   /* (the render's) */
     vox_seek(&vp.d, clip, vp.start);
     len = vox.c[clip].nsamp - vp.start;
     vp.pos = vp.start;
-    vp.rev = t->rev;
-    vp.rev_n = t->rev ? (len / 2u < 7200u ? len / 2u : 7200u) : 0u;   /* (0.6 s, or half of it) */
+    vp.rev_n = vp_rev_n(t, len, again);
+    vp.rev = vp.rev_n > 0u;
     vp.rb_blk = -1;
-    vp.reps = 0;
     vp.x0 = vp.x1 = vp.o0 = vp.o1 = 0.0f;
     vp.ph = 1.0f;
     vp.step = (float)vox.c[clip].rate / PS_SR * t->rate;
     vp.u = 0.0f;
-    vp.du = vp.step / (float)(len + vp.rev_n + (t->stut ? 3600u : 0u));
+    vp.du = vp.step / (float)(len + vp.rev_n);
     vp.env = 0.0f;
     vp.chill = (uint8_t)chill_on;
     vp.thr_g = 0.0f;
+    vp.a0 = 0.0f;                      /* (a play by hand: the whole way) */
+    vp.a1 = 1.0f;
+    vp.ch_ph = vp.cr_h = 0.0f;
+    vp.cr_n = 0;
+    vp.ch_g = 1.0f;
     if (!vp.act) {                     /* (from rest: the hall cleared) */
         uint32_t k;
         for (k = 0; k < VR_N; k++)
@@ -333,16 +374,20 @@ static void vp_start(int clip, int tail, int fx)   /* (the render's) */
     }
     vp.on = 1;
     vp.act = 1;
+    vp.last = 0;
     vp.starts++;
     vp.ring_left = (uint32_t)(5.0f * PS_SR);
 }
 
+#define VP_PLAYS 4u                    /* at most, of an intro's clip */
 static void vp_end(void)               /* (the render's) a clip playing gone in 20 ms, and the intro's voice with it: no
                                         * clip after it in this intro (STOP, MODE, a new world, the defaults) */
 {
-    if (vp.on)
-        vp.n_intro = 2u;
-    vp.on = 0;
+    if (vp.on || vp.n_intro)
+        vp.n_intro = VP_PLAYS;
+    vp.on = vp.last = 0;
+    vp.fb_left = 0;                    /* (the feedback the knob's again) */
+    vp.release = 1;                    /* (and a hold: let go over its bar) */
 }
 
 static void vp_poll(void)              /* a block: the UI's asks; ATMOS's LEVEL */
@@ -357,35 +402,132 @@ static void vp_poll(void)              /* a block: the UI's asks; ATMOS's LEVEL 
         vp_new_set();
     }
     if (vreq_clip >= 0) {
-        vp_start(vreq_clip, vreq_tail, vreq_fx);
+        vp_start(vreq_clip, vreq_tail, vreq_fx, 0);
         vreq_clip = -1;
     }
 }
 
-static void vp_bar(void)               /* a bar begins: an intro's clips */
+#define VP_FIRST 8                     /* the earliest beat of an intro a clip begins at: its third bar's first */
+#define VP_AIM 20                      /* the beats an intro's voice aims at (five bars), */
+#define VP_MOST 24                     /* and takes at most with its repeats */
+static float vp_beats(int tail, int again)   /* a play of the planned clip: its beats at the tempo now */
 {
-    int c, tail = 0, vfx = 0;
+    int c = vp.plan_c;
+    const vt_t *t = &VT[vp.plan_fx];
+    uint32_t len = vox.c[c].nsamp - (tail ? vox.c[c].tail : 0u);
+    return (float)(len + vp_rev_n(t, len, again)) / ((float)vox.c[c].rate * t->rate) * m.bpm / 60.0f;
+}
+
+static int vp_up(float beats) { return -(int)fm_floorf(-(beats + 0.05f)); }   /* whole beats it takes */
+
+static void vp_choose(void)            /* the intro's clip and its treatment, chosen on copies: nothing marked till it
+                                        * begins (vp_take) */
+{
+    uint32_t used = vp.used, k;
+    uint8_t last_fx[VOX_MAX + 1];
+    int tail = 0, f = 0, c;
+    for (k = 0; k <= VOX_MAX; k++)
+        last_fx[k] = vp.clip_fx[k];
+    if (vpick > 0) {                   /* VOICE: this one, a treatment not the last */
+        c = vpick - 1 < vox.n ? vpick - 1 : 0;
+        f = vx_fx(vp.last_fx, 0);
+    } else                             /* AUTO: the world's group's not heard first (vox_choose) */
+        c = vox_choose(W[world].vg, &used, last_fx, &tail, &f);
+    vp.plan_c = (int8_t)c;
+    vp.plan_fx = (uint8_t)f;
+    vp.plan_tail = (uint8_t)tail;
+    vp.planned = 1;
+    vp.plan_world = (uint8_t)world;
+    vp.plan_pick = vpick;
+}
+
+static void vp_shape(int room)         /* how often it plays in room beats: the whole again while that brings the voice
+                                        * nearer five bars, then its last words */
+{
+    int cap = room < VP_MOST ? room : VP_MOST, total = vp_up(vp_beats(vp.plan_tail, 0)), tail;
+    vp.plan_n = vp.plan_whole = 1;
+    for (tail = 0; tail < 2; tail++) {
+        int len = vp_up(vp_beats(tail | vp.plan_tail, 1));
+        while (vp.plan_n < VP_PLAYS && total + len <= cap &&
+               fm_fabsf((float)(total + len - VP_AIM)) < fm_fabsf((float)(total - VP_AIM))) {
+            vp.plan_n++;
+            total += len;
+            if (!tail)
+                vp.plan_whole = vp.plan_n;
+        }
+    }
+}
+
+static int vp_play_tail(uint32_t k) { return k < vp.plan_whole ? vp.plan_tail : 1; }
+
+static float vp_need(uint32_t k)       /* beats from the start of play k to the voice's end, the plays on their beats */
+{
+    float need = 0.0f;
+    for (; k + 1u < vp.plan_n; k++)
+        need += (float)vp_up(vp_beats(vp_play_tail(k), k > 0u));
+    return need + vp_beats(vp_play_tail(k), k > 0u);
+}
+
+static void vp_take(void)              /* the next play begins: the clip marked as its first does */
+{
+    uint32_t k = vp.n_intro;
+    int c = vp.plan_c;
+    if (!k && vp.plan_pick <= 0) {
+        vp.used |= 1u << c;
+        vp.clip_fx[c] = vp.clip_fx[VOX_MAX] = vp.plan_fx;
+        vp.repeats += vp.plan_tail;
+    }
+    vp_start(c, vp_play_tail(k), vp.plan_fx, k > 0u);
+    if (vp.plan_n > 1u) {              /* (the way up: the first play most of it, the repeats the rest) */
+        float each = 0.35f / (float)(vp.plan_n - 1u);
+        vp.a0 = k ? 0.65f + (float)(k - 1u) * each : 0.0f;
+        vp.a1 = k ? 0.65f + (float)k * each : 0.65f;
+    }
+    vp.n_intro++;
+    vp.last = vp.n_intro >= vp.plan_n;
+#ifdef PLAT_HOST
+    if (!k)
+        vp.at_bar = (int)s.sec_bar + 1;
+#endif
+}
+
+static void vp_beat(uint32_t beat)     /* a beat begins: an intro's clip */
+{
+    int now, end;
     if (!s.intro) {                    /* (counted anew outside one: a break that becomes one in its first bar too) */
         vp.n_intro = 0;
+        vp.planned = 0;
         return;
     }
 #ifdef PLAT_HOST
-    if (s.sec_bar >= 1u && fx.auto_atm < 0.995f)
+    if (!beat && s.sec_bar >= 1u && fx.auto_atm < 0.995f)
         vp.ride_off++;
 #endif
-    if (!vox.n || !playing)
+    if (!vox.n || !playing || vp.on || vp.n_intro >= VP_PLAYS || (vp.n_intro && vp.n_intro >= vp.plan_n))
         return;
-    if ((s.sec_bar == 1u && vp.n_intro == 0u) ||
-        (vp.n_intro == 1u && !vp.on && s.sec_bar >= 2u && s.sec_len >= s.sec_bar + 2u)) {
-        if (vpick > 0)                 /* VOICE: this one, a treatment not the last */
-            c = vpick - 1 < vox.n ? vpick - 1 : 0;
-        else {                         /* AUTO: the world's group's not heard first (vox_choose) */
-            c = vox_choose(W[world].vg, &vp.used, vp.clip_fx, &tail, &vfx);
-            vp.repeats += (uint32_t)tail;
-        }
-        vp_start(c, tail, vfx);
-        vp.n_intro++;
-    }
+    now = (int)(s.sec_bar * 4u + beat);
+    end = ((int)s.sec_len - 1) * 4;    /* where its last bar begins */
+    if (!vp.n_intro) {
+        if (!vp.planned || vp.plan_world != (uint8_t)world || vp.plan_pick != vpick)
+            vp_choose();               /* (a new world, or VOICE turned: chosen anew) */
+        vp_shape(end - VP_FIRST);
+    } else
+        while (vp.plan_n > vp.n_intro && vp_need(vp.n_intro) > (float)(end - now))
+            vp.plan_n--;               /* (the tempo gone up: a repeat less) */
+    if (vp.n_intro < vp.plan_n && now >= VP_FIRST && now < end && vp_need(vp.n_intro) > (float)(end - now) - 1.0f)
+        vp_take();                     /* (at the latest beat from which it still ends by the line) */
+}
+
+static void vp_next_fits(void)         /* a throw of an intro's play, not its last: no beat left for the next one (the
+                                        * tempo up, a drop cued): these are the last words */
+{
+    float at = (float)(s.sec_bar * 4u) + (float)((s.tick - 1u) % TPBAR) / (float)TPB;
+    float left = 0.7f * m.bpm / 60.0f;
+    if (s.intro && vp.n_intro < vp.plan_n &&
+        (float)(((int)s.sec_len - 1) * 4) + 0.999f - fm_floorf(at + left + 0.999f) >= vp_need(vp.n_intro))
+        return;
+    vp.plan_n = vp.n_intro;
+    vp.last = 1;
 }
 
 static float vp_hall(float x, float *l, float *r)   /* the hall: x in, at a quarter of the rate; its l and r out */
@@ -427,8 +569,7 @@ static float vp_hall(float x, float *l, float *r)   /* the hall: x in, at a quar
 static float vp_decoded(void)          /* the next decoded sample in the clip's order (0 at its end) */
 {
     float f = 0.0f;
-    const vt_t *t = &VT[vp.fx];
-    if (vp.rev) {                      /* GHOST: its first part backwards, swelling in */
+    if (vp.rev) {                      /* GHOST's repeat: its first part backwards, swelling in */
         if (vp.pos < vp.start + vp.rev_n) {
             f = vp_back(vp.start + vp.rev_n - 1u - (vp.pos - vp.start));
             f *= (float)(vp.pos - vp.start) / (float)vp.rev_n;
@@ -439,26 +580,38 @@ static float vp_decoded(void)          /* the next decoded sample in the clip's 
         vox_seek(&vp.d, vp.clip, vp.start);
         vp.pos = vp.start;
     }
-    if (t->stut && vp.reps < 2u && vp.pos >= vp.start + 1800u) {   /* STUTTER: its first 150 ms again */
-        vp.reps++;
-        vox_seek(&vp.d, vp.clip, vp.start);
-        vp.pos = vp.start;
-    }
     if (!vox_next(&vp.d, &f)) {        /* (its end: 0 from here) */
+#ifdef PLAT_HOST
+        if (vp.on)
+            vp.left = s.intro ? ((int)(s.sec_len - 1u) * (int)TPBAR -
+                                 (int)(s.sec_bar * TPBAR + (s.tick - 1u) % TPBAR)) * 100 / (int)TPB
+                              : -9999;
+#endif
         vp.on = 0;
         return 0.0f;
     }
     vp.pos++;
     if (vp.d.end - vp.d.pos < VP_END_N)   /* (its end: faded out) */
         f *= (float)(vp.d.end - vp.d.pos) / (float)VP_END_N;
-    if (t->stut) {                     /* (its seams: 2 ms each side; the third pass, from its start, faded in too) */
-        uint32_t k = vp.pos - vp.start;
-        if (k < 24u)
-            f *= (float)k / 24.0f;
-        else if (vp.reps < 2u && k > 1776u)
-            f *= (float)(1800u - k) / 24.0f;
-    }
     return f;
+}
+
+static float vp_ramp(float a, float on) { return a <= on ? 0.0f : (a - on) / (1.0f - on); }
+
+static void vp_move(void)              /* the treatment at how far the voice has got: the layers one after another */
+{
+    const vt_t *t = &VT[vp.fx];
+    float a = vp.amount = vp.a0 + (vp.a1 - vp.a0) * vp.u;
+    vp.hall = t->hall * vp_ramp(a, 0.08f);
+    vp.dry = 1.0f - 0.3f * vp.hall;
+    vp.phs = t->phs * vp_ramp(a, 0.2f);
+    vp.hz = 0.15f + 1.2f * a * a;      /* (the phaser's and the sway's rate) */
+    vp.pan = t->pan * vp_ramp(a, 0.3f);
+    vp.oct = t->oct * vp_ramp(a, 0.4f);
+    vp.band = 1.0f - t->band * vp_ramp(a, 0.45f);
+    vp.crush = t->crush * vp_ramp(a, 0.6f);
+    vp.chop = t->chop * vp_ramp(a, 0.7f);
+    vp.send = 0.10f + 0.40f * a;
 }
 
 static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l and r; -> its share into the echo */
@@ -474,7 +627,7 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
             vp.ph -= 1.0f;
             vp.x0 = vp.x1;
             vp.x1 = vp_decoded();      /* (stopped: on through its fade, no cut) */
-            if (t->oct > 0.0f) {       /* OCTAVE: the ring, two grains read at half the speed */
+            if (t->oct > 0.0f) {       /* the octave under: the ring, two grains read at half the speed */
                 float d0, d1, w0, w1;
                 uint32_t k;
                 vg_ring[vp.vg_w++ % VG_N] = (int16_t)(fm_clampf(vp.x1, -1.0f, 1.0f) * 32767.0f);   /* (a gain over
@@ -492,24 +645,25 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
             }
             vp.u = fm_minf(vp.u + vp.du / vp.step, 1.0f);
         }
+        vp_move();
         v = vp.x0 + (vp.x1 - vp.x0) * vp.ph;
         if (t->oct > 0.0f)
             o = vp.o0 + (vp.o1 - vp.o0) * vp.ph;
-        v += o * t->oct;
+        v += o * vp.oct;
         vp.hp_y = 0.983f * (vp.hp_y + v - vp.hp_x);   /* (nothing under ~120 Hz) */
         vp.hp_x = v;
         v = vp.hp_y;
-        if (t->band > 0.0f) {          /* RADIO: a band at 900 Hz opening to the whole */
+        {                              /* a band at 900 Hz closing in (its filter running all along) */
             float f = 2.0f * fm_sin_pi(3.14159265f * 900.0f / PS_SR), hi = v - vp.bp_lo - 0.25f * vp.bp_bd;
             vp.bp_bd += f * hi;
             vp.bp_lo += f * vp.bp_bd;
-            v = vp.bp_bd * (1.0f - vp.u) * 1.6f + v * vp.u;
+            v = vp.bp_bd * (1.0f - vp.band) * 1.6f + v * vp.band;
         }
-        if (t->phs > 0.0f || t->pan > 0.0f) {
-            vp.lfo_p += (t->phs_hz > 0.0f ? t->phs_hz : 0.25f) / PS_SR;
+        {
+            vp.lfo_p += vp.hz / PS_SR;
             vp.lfo_p -= fm_floorf(vp.lfo_p);
         }
-        if (t->phs > 0.0f) {           /* the phaser: four all-passes swept, a little fed back */
+        {                              /* the phaser: four all-passes swept, a little fed back */
             float a = 0.35f + 0.45f * fm_sin_turns(vp.lfo_p), x = v + 0.4f * vp.ap_fb, y;
             uint32_t i;
             for (i = 0; i < 4u; i++) {
@@ -518,10 +672,10 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
                 x = y;
             }
             vp.ap_fb = x;
-            v = v * (1.0f - 0.5f * t->phs) + x * 0.5f * t->phs;
+            v = v * (1.0f - 0.5f * vp.phs) + x * 0.5f * vp.phs;
         }
-        if (t->pan > 0.0f) {           /* swaying, a round in 4 s */
-            float p = 0.5f + 0.5f * t->pan * fm_sin_turns(vp.lfo_p);
+        {                              /* swaying */
+            float p = 0.5f + 0.5f * vp.pan * fm_sin_turns(vp.lfo_p);
             gl = fm_sin_pi(1.5707963f * (1.0f - p));
             gr = fm_sin_pi(1.5707963f * p);
         }
@@ -532,14 +686,45 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
                 v *= fm_powf(0.2f / vp.cmp, 0.75f);
         }
         v = 0.8f * fm_tanhf(v * (VS_GAIN / 0.8f)) * vp.env * vp.lvl;   /* (what gets past: under 0.8) */
+        if (vp.crush > 0.0f) {         /* crushed: its levels and its rate fewer */
+            if (!vp.cr_n) {
+                float lv = fm_exp2f(9.0f - 5.0f * vp.crush);
+                vp.cr_h = fm_floorf(v * lv + 0.5f) / lv;
+                vp.cr_n = 1u + (uint32_t)(6.0f * vp.crush);
+            }
+            vp.cr_n--;
+            v += (vp.cr_h - v) * fm_minf(1.5f * vp.crush, 1.0f);
+        }
+        vp.ch_ph += 1.0f / (6.0f * s.tick_len);   /* chopped on the sixteenths, its edges ~2 ms */
+        vp.ch_ph -= fm_floorf(vp.ch_ph);
+        vp.ch_g += ((vp.ch_ph < 0.55f ? 1.0f : 1.0f - vp.chop) - vp.ch_g) * 0.012f;
+        v *= vp.ch_g;
     } else
         v = 0.0f;
-    vp_hall(v * t->hall, &hl, &hr);
-    *ol = v * gl * (1.0f - 0.4f * t->hall) + hl * 0.5f;
-    *or_ = v * gr * (1.0f - 0.4f * t->hall) + hr * 0.5f;
-    vp.thr_g += ((t->thr > 0.0f && vp.on && vp.u > 1.0f - 0.4f * PS_SR * vp.du ? t->thr : 0.0f) - vp.thr_g) *
-                (1.0f / (0.05f * PS_SR));   /* (thrown: its last 0.4 s into the echo whole, rising over 50 ms) */
-    out = v * VS_SEND * (0.15f + vp.thr_g);
+    vp_hall(v * vp.hall, &hl, &hr);
+    *ol = v * gl * vp.dry + hl * 0.5f;
+    *or_ = v * gr * vp.dry + hr * 0.5f;
+    {   /* thrown: its last 0.7 s into the echo whole, rising over 50 ms; the feedback up from there, a bar past it */
+        int throwing = vp.on && vp.u > 1.0f - 0.7f * PS_SR * vp.du;
+        vp.thr_g = fm_clampf(vp.thr_g + (throwing ? 1.0f : -1.0f) / (0.05f * PS_SR), 0.0f, 1.0f);
+        if (throwing && vp.thr_g <= 1.0f / (0.05f * PS_SR) && vp.n_intro && !vp.last)
+            vp_next_fits();            /* (as it begins) */
+        if (throwing && vp.last) {     /* the intro's last words: the loop emptied of the rest, then holding them */
+            vp.last = vp.release = 0;
+            vp.hold = 1.0f;
+            vp.held = 0;
+            vp.flush = (uint32_t)s.echo_d + 1u;
+        }
+        if (throwing)
+            vp.fb_left = (uint32_t)(4.0f * (float)TPB * s.tick_len);
+        else if (vp.fb_left)
+            vp.fb_left--;
+    }
+    out = v * (VS_SEND * vp.send * (1.0f - vp.thr_g) + VS_THROW * vp.thr_g);
+#ifdef PLAT_HOST
+    if (vp.mute)                       /* (the host's: all as ever, the voice alone not into the echo) */
+        out = 0.0f;
+#endif
 #ifdef PLAT_HOST
     vp.peak = fm_maxf(vp.peak, fm_maxf(fm_fabsf(*ol), fm_fabsf(*or_)));
     vp.jump = fm_maxf(vp.jump, fm_fabsf(*ol - vp.last_l));
@@ -552,18 +737,63 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
 
 void ps_voice_play(int clip, int tail, int fx) { vreq_tail = (int8_t)tail, vreq_fx = (int8_t)fx, vreq_clip = (int8_t)clip; }
 void ps_voice_stop(void) { vreq_stop = 1; }
+/* a block, the echo's feedback fb as the knob and the effects have it: the hold's. From the last words' throw at 100
+ * (never over: no crusher); from where the intro and its build are behind and the clip over (or after four bars at
+ * the latest) back to fb over a bar */
+static float vp_hold(float fb, uint32_t n, int frozen)
+{
+    float bar = 4.0f * (float)TPB * s.tick_len;
+    if (vp.hold <= 0.0f)
+        return fb;
+    vp.held += n;
+    if ((!vp.on && !s.intro && !s.ib) || (float)vp.held > 4.0f * bar)
+        vp.release = 1;
+    if (vp.release)
+        vp.hold = fm_maxf(vp.hold - (float)n / bar, 0.0f);
+    return frozen ? fb : vp.release ? fb + (1.0f - fb) * vp.hold : 1.0f;
+}
 void ps_voice_new_set(void) { vreq_newset = 1; }
 int ps_voice_busy(void) { return vp.on; }
 void ps_voice_pick(int v) { vpick = (int8_t)(v < 0 ? 0 : v > vox.n ? vox.n : v); }
 int ps_voice_pick_now(void) { return vpick > vox.n ? vox.n : vpick; }
 const char *ps_voice_fx_name(int fx) { return fx > 0 && fx < VT_N ? VT_NAME[fx] : ""; }
-int ps_host_voice(int which)           /* (the host's: 0 on, 1 clip, 2 fx, 3 tail, 4 starts, 5 peak x100, 6 their reset,
-                                        * 7 the largest step x1000) */
+#ifdef PLAT_HOST
+static int vp_host(int which)          /* 10 the intro's bar the clip began in, 11 beats x100 from its latest end to the
+                                        * last bar, 12 the clips marked, 13 14 the plays planned and begun, 16..26 the
+                                        * treatment now x100 (send, hall, dry, band, phaser, rate, pan, octave, crush,
+                                        * chop, how far), 27 the hold, 28 the others' way into the echo, else the voice
+                                        * over the atmos while clips played, dB x10 */
 {
+    const float now[11] = {vp.send + (1.0f - vp.send) * vp.thr_g, vp.hall, vp.dry, vp.band, vp.phs, vp.hz, vp.pan,
+                           vp.oct, vp.crush, vp.chop, vp.amount};
+    if (which == 13 || which == 14)
+        return which == 13 ? (int)vp.plan_n : (int)vp.n_intro;
+    if (which >= 16 && which < 27)
+        return (int)(100.0f * now[which - 16] + 0.5f);
+    return which == 10 ? vp.at_bar : which == 11 ? vp.left : which == 12 ? (int)vp.used
+         : which == 30 ? (int)((1.0f + VS_LIFT * vp.shut) * 100.0f + 0.5f)
+         : which == 27 ? (int)(vp.hold * 100.0f + 0.5f) : which == 28 ? (int)((1.0f - vp.shut) * 100.0f + 0.5f)
+         : vp.sum_v > 0.0 && vp.sum_a > 0.0 ? (int)(100.0f * __builtin_log10f((float)(vp.sum_v / vp.sum_a))) : 0;
+}
+#endif
+#ifdef PLAT_HOST
+void ps_host_voice_echo(int on) { vp.mute = !on; }
+#endif
+int ps_host_voice(int which)           /* (the host's: 0 on, 1 clip, 2 fx, 3 tail, 4 starts, 5 peak x100, 6 their reset,
+                                        * 7 the largest step x1000; 10 on: vp_host) */
+{
+#ifdef PLAT_HOST
+    if (which >= 10)
+        return vp_host(which);
+#endif
     int v = which == 0 ? vp.on : which == 1 ? vp.clip + 1 : which == 2 ? vp.fx : which == 3 ? vp.tail
           : which == 4 ? (int)vp.starts : which == 7 ? (int)(vp.jump * 1000.0f + 0.5f) : which == 8 ? (int)vp.repeats
           : which == 9 ? (int)vp.ride_off : (int)(vp.peak * 100.0f + 0.5f);
-    if (which == 6)
+    if (which == 6) {
         vp.peak = vp.jump = 0.0f;
+#ifdef PLAT_HOST
+        vp.sum_v = vp.sum_a = 0.0;
+#endif
+    }
     return v;
 }
