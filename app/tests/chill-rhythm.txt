@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
-# CHILL: the third black key's rhythm is 5/16 (five sixteenths, 30 ticks: a throw again and again a quarter and a
-# sixteenth apart), not PSY's 1/8T (the first key has 3/16 already). MOSS TEMPLE, 100: a sixteenth 150 ms, 5/16 750 ms
-# (1/8T: 200 ms). rhythm_516: the rhythm held is named 5/16
+# CHILL: the third black key's rhythm is 3/32 (a dotted 32nd, 9 ticks: the first key's 3/16 at twice its speed),
+# not PSY's 1/8T. MOSS TEMPLE, 100: a sixteenth 150 ms, 3/32 225 ms (1/8T: 200 ms). rhythm_332: the rhythm held is
+# named 3/32
 wait 30
 turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
 wait 2370
@@ -17,10 +17,10 @@ key w5 down 90
 key b2 down 90
 wait 30
 expect rhythm 5
-expect rhythm_516 1
+expect rhythm_332 1
 wait 3000
-expect throws >2
-expect throws <7
+expect throws >11
+expect throws <16
 key b2 up
 key w5 up
 wait 300
@@ -33,6 +33,6 @@ expect mode 0
 key w5 down 90
 key b2 down 90
 wait 30
-expect rhythm_516 0
+expect rhythm_332 0
 key b2 up
 key w5 up

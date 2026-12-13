@@ -711,7 +711,7 @@ of the event's name.
 | --- | --- |
 | 1 | 3/16: dotted eighths |
 | 2 | 1/8: eighths |
-| 3 | 1/8T: eighth triplets (in CHILL 5/16: five sixteenths apart) |
+| 3 | 1/8T: eighth triplets (in CHILL 3/32: the first key's 3/16 at twice its speed) |
 | 4 | CLIMB: sixteenths climbing a minor third each time, eight steps |
 | 5 | FALL: the same, falling |
 | 6 | WANDER: sixteenths, stepping up and down the scale |
@@ -961,8 +961,8 @@ In CHILL, AUTO on GROOVE's ALGORITHM brings HALF and DUB as well as the roll (se
 down to 75 BPM here as everywhere. Its hands use CHILL's effects on the grid (see 7.): where in PSY they would hold 1/8T,
 STAIRS or WASH, here they hold 3/16, SLOW or PAN. HALF (the black key on ECHO, AUTO PLAY's hand, the build) halves what
 plays: on a groove in HALF or DUB already it stretches that groove over two bars (HALF's kick on each bar's 1 and the
-bass on 2, 3 and 4; DUB's kick on the 1 and the next bar's 2), the hats going on as they were. With a white key held, the third black key throws on 5/16 (five
-sixteenths apart) instead of 1/8T; the first one has 3/16 already.
+bass on 2, 3 and 4; DUB's kick on the 1 and the next bar's 2), the hats going on as they were. With a white key held, the third black key throws on 3/32 (the
+first one's 3/16 at twice its speed) instead of 1/8T.
 
 On the ECHO page six keys play CHILL's own effects (see 7.), and the echo is kept at half the rate, so it goes longer:
 TIME also 1/4 and 3/8 (see 5.16). The DUB effect stretches 3/16 and 1/4 half again even at 75 BPM; at
