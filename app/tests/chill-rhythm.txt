@@ -25,8 +25,9 @@ wait 300
 tap GLO
 wait 40
 turn K4 -1
-wait 3000
+wait 6500                   # PSY's effects and rhythms with its world, after the glide
 expect mode 0
+expect fx_chill 0
 key w5 down 90
 key b2 down 90
 wait 30

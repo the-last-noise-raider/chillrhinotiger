@@ -57,8 +57,9 @@ wait 1500                   # the clock gone
 tap GLO
 wait 30
 turn K4 1
-wait 3000
+wait 6500                   # the glide's two bars, then MOSS TEMPLE
 expect world 8
+expect world_playing 8
 expect param4 0
 tap HOME
 wait 30

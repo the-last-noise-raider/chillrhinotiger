@@ -95,6 +95,7 @@ wait 40
 turn K4 -1
 wait 100
 expect fx_held 0
+wait 6500                   # PSY's effects with its world, after the glide
 expect fx_chill 0
 key w1 up
 tap FX
@@ -109,7 +110,7 @@ wait 300
 tap GLO
 wait 40
 turn K4 1
-wait 4000
+wait 6500
 expect fx_chill 1
 tap FX
 wait 40

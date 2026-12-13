@@ -64,9 +64,10 @@ wait 30
 turn K4 -1
 wait 30
 expect mode 0
-wait 8000                   # (the set planned anew as COLD SIGNAL begins, from the next bar)
+wait 9000                   # (the set planned anew as COLD SIGNAL begins, after the glide's two bars)
 expect autoplay 1
 expect world <8
+expect world_playing <8
 expect bpm >124
 wait 240000
 expect autoplay 1
@@ -76,8 +77,9 @@ expect bpm >124
 turn K4 1
 wait 30
 expect mode 1
-wait 8000
+wait 9000
 expect autoplay 1
 expect world >7
+expect world_playing >7
 expect bpm >74
 expect bpm <126

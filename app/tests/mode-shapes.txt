@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
-# MODE turned: a phrase's shape from the other mode's worlds is gone as the new world begins. MOSS TEMPLE's first
-# phrase plays DUB; turned to PSY in its first bar, COLD SIGNAL's next bar plays the roll, not DUB. A GALLOP held in
-# COLD SIGNAL, MODE turned to CHILL (the shape back to AUTO): MOSS TEMPLE's first bar plays its own DUB, not a gallop.
+# MODE turned: the old world's shape goes on through the two bars of the glide, and is gone as the new world begins.
+# MOSS TEMPLE's first phrase plays DUB; turned to PSY in its first bar, its DUB goes on in bars 1 and 2, COLD SIGNAL's
+# bar 3 plays the roll, not DUB. A GALLOP held in COLD SIGNAL, MODE turned to CHILL (the shape back to AUTO): the gallop
+# goes on through the glide, MOSS TEMPLE's first bar plays its own DUB.
 # (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
 # play began, the logo's end)   (was: the logo (face, characters, all): silent, the play begins as it goes)
 tap GLO
@@ -17,20 +18,26 @@ press PLAY
 release PLAY
 tap GLO
 wait 30
-turn K4 1                   # CHILL: MOSS TEMPLE from the next bar
-wait 3500
+turn K4 1                   # CHILL: MOSS TEMPLE after the glide
+wait 6500
 expect mode 1
 expect world 8
+expect world_playing 8
 tap PLAY
 wait 100
 tap PLAY                    # from the top: MOSS TEMPLE, 100 (a bar 2.4 s), its first phrase DUB
 wait 1000
 expect bar 0
 expect bar_shape 5
-turn K4 -1                  # PSY: COLD SIGNAL from the next bar
+turn K4 -1                  # PSY: two bars of glide from the next, then COLD SIGNAL
 wait 1700
 expect bar 1
 expect world 2
+expect world_playing 8
+expect bar_shape 5          # MOSS TEMPLE's DUB still
+wait 4200
+expect bar 3
+expect world_playing 2
 expect bar_shape 1          # its own roll
 tap HOME
 wait 30
@@ -44,9 +51,13 @@ wait 3200
 expect bar_shape 2
 tap GLO
 wait 30
-turn K4 1                   # CHILL: the shape AUTO, MOSS TEMPLE from the next bar
+turn K4 1                   # CHILL: the shape AUTO, MOSS TEMPLE after the glide
 wait 30
 expect shape 0
 wait 1700
+expect world_playing 2
+expect bar_shape 2          # the gallop as it played, through the glide
+wait 4100                   # MOSS TEMPLE's first bar
 expect world 8
+expect world_playing 8
 expect bar_shape 5          # its own DUB

@@ -53,12 +53,15 @@ wait 300
 expect echo_fb 95
 key w9 up
 wait 300
-# PSY: TIME at most 1/4T, from the turn on; FEEDBACK kept (to 120 in both), brought to 90 here
+# PSY: TIME at most 1/4T, from when its world is there; FEEDBACK kept (to 120 in both), brought to 90 here
 tap GLO
 wait 40
 turn K4 -1
-wait 4000
+wait 1000
 expect mode 0
+expect param27 5            # the old world still heard: its echo time with it
+wait 7000                   # (from 75: up to a bar of 3.2 s, the glide's two 4.4 s)
+expect fx_chill 0
 expect param27 3
 expect param25 95
 tap FX
