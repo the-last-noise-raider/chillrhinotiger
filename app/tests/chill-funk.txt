@@ -1,0 +1,203 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# CHILL: MAIN's K3 is FUNK (PSY: DARK, as it was). 0: rounder, longer, plainer. 50: CHILL as it is. 50..75: the bass
+# shorter and snappier, octave pops, an auto-wah, the line wahier, the events in dorian/pentatonic, the atmos's m9 chord.
+# 75..100: swing, ghost claps, off-16th bass pops (HALF and DUB swing too). (50 the same sound, sample for sample: the
+# suite's WAVs.)
+# Counted from "hits mark": ghosts, pops (off the groove, on an odd sixteenth), octpops (the bass's own notes an octave
+# up), bass_cut (a bass note struck while the last still sounded: a click), off_scale (events' notes outside dorian).
+# Of the last one: swing_pct (an eighth's first sixteenth, % of it: 50 straight), bass_gate (% of its step), bass_lp
+# (x100), pad_low (the atmos's lowest note over the root, semitones), line_wah (x100).
+# DUST LANTERN, 94: a bar 2.55 s. The clap comes in at bar 16.
+wait 30
+turn PRESET -4 0            # (boots in STILL WATER: on to DUST LANTERN; no time passes)
+wait 30
+knobs live                  # (K3 one a detent, at spin)
+listen
+expect page 0
+turn K3 1
+wait 60
+said FUNK
+turn K3 -1
+wait 2400
+expect param2 50
+expect world 16
+tap HOME
+wait 30
+turn ALGO 1                 # the bass K-B-B-B, held
+wait 30
+tap HOME
+wait 30
+expect page 0
+press PLAY
+release PLAY
+wait 41500                  # (past bar 16: the clap in)
+# 50: CHILL as it was
+hits mark
+wait 10212
+expect swing_pct 50
+expect ghosts 0
+expect pops 0
+expect octpops 0
+expect bass_cut 0
+expect off_scale >0
+expect pad_low 24
+expect bass_lp 45
+expect bass_gate >75
+expect bass_gate <85
+# 75: the tone and the notes, not yet the swing
+spin K3 25
+wait 5106
+hits mark
+wait 10212
+expect param2 75
+expect swing_pct 50
+expect ghosts 0
+expect pops 0
+expect octpops >4
+expect off_scale 0
+expect pad_low 27
+expect line_wah >70
+expect bass_gate <55
+expect bass_lp >60
+expect bass_cut 0
+# 100: swing, ghost claps
+spin K3 25
+wait 5106
+hits mark
+expect step_reset 0
+wait 10212
+expect swing_pct 64
+expect ghosts >7            # (4 bars, 3 a bar)
+expect ghosts <13
+expect bass_cut 0
+expect step_max <3600       # (the ghost claps' and accents' noise, ~3100; FUNK 50 here ~2200: clicks are bass_cut's)
+# HALF: its own notes on the eighths, so the off-16th pops carry the swing
+tap HOME
+wait 30
+turn ALGO 3                 # HALF
+wait 5106
+hits mark
+wait 10212
+expect shape 4
+expect swing_pct 64
+expect pops >5              # (two a bar)
+expect pops <10
+expect bass_cut 0
+turn ALGO 1                 # DUB
+wait 5106
+hits mark
+wait 10212
+expect shape 5
+expect pops >5
+expect pops <10
+expect bass_cut 0
+turn ALGO -4                # K-B-B-B
+wait 30
+tap HOME
+wait 30
+expect page 0
+# a TRIPLET build: no swing through it
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+expect page 3
+turn K1 4
+wait 30
+expect buildset 4
+tap ARP
+wait 5500
+expect section 2
+expect build 4
+expect swing_pct 50
+wait 14000
+expect section 0
+expect swing_pct 64
+tap HOME
+wait 30
+expect page 0
+# 0: rounder, longer, plainer
+spin K3 -100
+wait 5106
+hits mark
+wait 10212
+expect param2 0
+expect swing_pct 50
+expect ghosts 0
+expect pops 0
+expect octpops 0
+expect pad_low 24
+expect bass_lp 25
+expect bass_gate >90
+expect bass_cut 0
+# MODE to PSY while it plays: till PSY's world begins the knob is CHILL's still; then PSY's own DARK (first: 50)
+spin K3 100
+wait 60
+tap GLO
+wait 40
+turn K4 -1
+wait 60
+expect mode 0
+expect param2 100
+wait 9000
+expect world_playing 2
+expect param2 50
+expect swing_pct 50
+tap HOME
+wait 30
+expect page 0
+listen
+turn K3 1
+wait 60
+said DARK
+unsaid FUNK
+spin K3 49                  # DARK 100: PSY's, nothing of FUNK's in it
+wait 4000
+hits mark
+wait 8000
+expect param2 100
+expect swing_pct 50
+expect ghosts 0
+expect pops 0
+expect octpops 0
+expect bass_cut 0
+expect bass_lp 25           # (Dark: the bass darker, as it was)
+expect pad_low 24           # (the dark chord: its root as it was)
+# back to CHILL: CHILL's own FUNK again; PSY's DARK kept for it
+tap GLO
+wait 40
+turn K4 1
+wait 9000
+expect param2 100
+tap HOME
+wait 30
+tap GLO
+wait 40
+turn K4 -1
+wait 9000
+expect param2 100
+tap GLO
+wait 40
+turn K4 1
+wait 9000
+expect mode 1
+# saved in PSY with DARK up: switched on again it is CHILL at FUNK 50, not at PSY's value
+tap GLO
+wait 40
+turn K4 -1
+wait 9000
+tap HOME
+wait 30
+expect page 0
+spin K3 -20
+wait 30
+expect param2 80
+tap GLO
+wait 40
+tap SAVE
+wait 100
+reboot
+wait 3000
+expect mode 1
+expect param2 50

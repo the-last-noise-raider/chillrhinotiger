@@ -177,6 +177,8 @@ The default is in brackets. A part's level and its send into the echo are on MIX
 
 ![The MAIN page: the four macros Energy, Detail, Dark and Drift, all at 50](img/screen-main.png "MAIN")
 
+(The picture is PSY's: in CHILL the third knob is FUNK.)
+
 Four macros. Each leans several things in the music at once, and each is neutral in the middle: at 50 the
 world is as it is.
 
@@ -185,7 +187,20 @@ world is as it is.
 - DETAIL (default 50): finer or plainer. Higher brings more runs in the one-shot sounds, longer, and quicker at the top, and now
   and then a quick double hit on the hats. Lower leaves them single.
 - DARK (default 50): darker and stranger, or brighter and plainer. Higher darkens the bass, leans the one-shot sounds to the low and
-  the middle, brings in harsher notes and lets the line creep and reach higher. Lower is lighter and more open.
+  the middle, brings in harsher notes and lets the line creep and reach higher. Lower is lighter and more open. This is
+  PSY's knob: in CHILL it is FUNK.
+- FUNK (default 50; CHILL's knob in DARK's place): how funky the world is. At 50 it is as it is.
+  - Down to 0: rounder, longer, plainer. The bass and the line lose some bite and hold their notes longer, the kick and
+    the hats are softer on top, and the one-shot sounds lean to fifths and octaves with fewer runs.
+  - 50 to 75: the tone and the notes change. The bass gets shorter and snappier, pops up an octave here and there and
+    opens with a wah on each note; the line swings its tone harder and plays shorter; the one-shot sounds move into a
+    brighter minor scale (dorian) and their staircases become rolls; from 63 the atmosphere holds a minor ninth chord.
+  - 75 to 100: the time changes too. The music swings (every second sixteenth comes late, at 100 nearly as late as in a
+    triplet shuffle), the late hats are accented, and quiet ghost claps join (from bar 17, as the clap itself). HALF and
+    DUB play on the eighths, which do not move, so there the bass adds one short octave pop a bar on a late sixteenth
+    (two from 88). A TRIPLET build does not swing.
+  - MODE keeps DARK and FUNK apart: each mode remembers its own value, changed over as its world begins. SAVE keeps the
+    value of the mode you are in; switched on after a SAVE in PSY, FUNK is at 50.
 - DRIFT (default 50): how much changes by itself. Higher redraws more of the one-shot sounds at each phrase, lets the bass open and
   close further, rewrites more of the line, lets breaks come on their own more often (see 8. Sections), and changes
   the bass's type at more of the drops. It also lets FILLS, GAP and the LENGTH of breaks and builds stray more often
@@ -319,7 +334,7 @@ comes in part by part. The world and the key change at these and nowhere else. T
 glides all the way through. The set begins at the tempo it is turned on with: GROOVE's TEMPO while the music rests, the
 tempo it plays at while it plays (a MIDI clock's, if one comes). Every later tempo moves as far with it, between 125 and
 206 BPM. In CHILL (MODE on GLOBAL, see 9.1) it plays a chill set: only the chill worlds, between 75 and 125 BPM, with
-ENERGY and DETAIL a little lower. Turning MODE while a set plays plans the set anew in that mode, from the mode's
+ENERGY and DETAIL a little lower, and FUNK between 35 and 80 (so it swings only now and then). Turning MODE while a set plays plans the set anew in that mode, from the mode's
 world, once the two bars of the turn are over (see MODE, on GLOBAL); until then the old world plays on, AUTO PLAY off.
 A set of 30, 60 or 90 minutes ends in a break that fades out, and then the music rests. ARP in that last break calls the music back: AUTO PLAY turns off and it goes on.
 
@@ -943,7 +958,7 @@ and fine, and nine for psy-chill (see 9.1).
 ### 9.1 Chill mode
 
 Turn MODE on GLOBAL to CHILL and the FM-1 plays psy-chill: nine worlds of their own, from 76 to 116 BPM, slower and
-rounder, the bass often in half time or dub. PRESETS then goes round these nine only, slowest to fastest; turn MODE back
+rounder, the bass often in half time or dub. MAIN's third knob is FUNK here (see 5.1). PRESETS then goes round these nine only, slowest to fastest; turn MODE back
 to PSY for the eight above. While it plays, a turn of MODE takes two bars to get there, the tempo gliding (see MODE,
 on GLOBAL). The FM-1 always starts in CHILL, in STILL WATER (see 2. Starting up).
 
@@ -955,7 +970,7 @@ updating, a crash) stay black.
 | --- | --- | --- | --- | --- |
 | STILL WATER | 76 | D | 16 bars | The calmest: the kick as ever, a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. This is the world you start in. |
 | FERN CAVE | 78 | D# | 16 bars | Deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a rare low line. |
-| NIGHT BLOOM | 82 | E | 16 bars | Dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low. For its dark chord, turn Dark up. |
+| NIGHT BLOOM | 82 | E | 16 bars | Dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low. |
 | SLOW COMET | 86 | F# | 16 bars | Space chill: a bright high line floating with a wah, the atmosphere up, more of the high sounds thrown. |
 | CLAY DRUMS | 90 | G | 8 bars | Organic: a woody clap, long hats like shakers, a ride, gurgling sounds thrown, a sparse bass, a plucked line. |
 | DUST LANTERN | 94 | F | 8 bars | Downtempo with drive: the roll most of the time, a warm gliding line. |

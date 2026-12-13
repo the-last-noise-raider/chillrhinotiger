@@ -11,7 +11,7 @@
  * but PLAY and REC is a page's. HOME the groove as a whole, SEQ its phases; SEL, ENV and LFO the sounds, whatever
  * their names (the low end; the struck, the thrown and the air; the line), a part's pattern its second page; EDIT the mix. The
  * parts' levels and sends are MIX's only.
- *   1 MAIN (HOME)            the macros: K1..K4 Energy, Detail, Dark, Drift
+ *   1 MAIN (HOME)            the macros: K1..K4 Energy, Detail, Dark (CHILL: FUNK), Drift
  *   2 GROOVE (HOME again)    K1..K4 Tempo (the world's, moved), Root, Fills (how often), Sit out (how often a part
  *                            rests a phrase)
  *   3 BREAK (SEQ)            the breaks: K1..K3 Breaks (how often one comes on its own; 0: only when cued), Length (its
@@ -240,6 +240,10 @@ static struct {
     uint32_t t0, t1;                     /* the glide's ticks: began, ends (a bar's first) */
 } kg;
 
+/* MAIN's third knob is PSY's DARK and CHILL's FUNK (one parameter, P_DARK): each mode keeps its own value, as it keeps
+ * its world, changed over as the other mode's world begins (the settings keep the one of the mode saved) */
+static int16_t dark_of[2] = {50, 50};    /* (PSY's, CHILL's: while the other's is in the parameter) */
+static uint8_t dark_mode = 1;            /* (whose the parameter is) */
 static void settings_apply(void)
 {
     int p;
@@ -305,6 +309,12 @@ void app_init(void)
         ok = set.par[p] >= ps_param(p)->lo && set.par[p] <= ps_param(p)->hi;
     if (!ok)
         settings_defaults();
+    dark_of[0] = dark_of[1] = 50;
+    dark_mode = 1;
+    if (!mode_chill()) {                     /* (saved in PSY: its DARK is not CHILL's FUNK; kept for PSY) */
+        dark_of[0] = set.par[P_DARK];
+        set.par[P_DARK] = 50;
+    }
     boot_world();                            /* (not the saved world and mode; nothing marked unsaved) */
     last_world[0] = 2;                       /* (PSY's at power-on COLD SIGNAL, as RAM starts: the host's "reboot" keeps it) */
     last_world[mode_chill()] = set.world;
@@ -557,8 +567,11 @@ static uint32_t app_ms(void)
 #include "auto.h"                        /* AUTO PLAY */
 
 /* the knobs of a page: K1..K4's names, values and positions ("": none) */
+static int mode_waits(void);
 static const char *knob_name(int page, int k)
 {
+    if (page == PG_MAIN && k == 2 && (mode_waits() ? !mode_chill() : mode_chill()))   /* (the world heard) */
+        return "FUNK";
     if (page == PG_GLOBAL)
         return k == 0 ? "LIGHTS" : k == 1 ? "THEME" : k == 2 ? (plat_cpu2_on() ? "2 CORES" : "1 CORE") : "MODE";   /* (one
                                                          * core: the second given up, or never started) */
@@ -710,7 +723,7 @@ static void knob_value(int page, int k, char *t, int32_t *pos, int32_t *span)   
 #include <stdlib.h>
 #include <string.h>
 static uint8_t host_knobs_live;          /* "knobs live": the knobs' speed as the device's (else fixed) */
-static uint32_t host_hit_mark[5];        /* "hits mark": the kicks', the basses', the percussion's, the voice's and the
+static uint32_t host_hit_mark[10];       /* "hits mark": the kicks', the basses', the percussion's, the voice's and the
                                           * intros' count then */
 static uint32_t host_vc_used;            /* "vchoose": its own clips heard, treatments, and what it chose */
 static uint8_t host_vc_fx[VOX_MAX + 1];
@@ -869,6 +882,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         host_hit_mark[2] = ps_ui.hits[HIT_PERC];
         host_hit_mark[3] = (uint32_t)ps_host_voice(4);
         host_hit_mark[4] = (uint32_t)ps_intros();
+        host_hit_mark[5] = (uint32_t)ps_stat(31);   /* (FUNK's: ghosts, pops, octpops, bass_cut, off_scale) */
+        host_hit_mark[6] = (uint32_t)ps_stat(32);
+        host_hit_mark[7] = (uint32_t)ps_stat(33);
+        host_hit_mark[8] = (uint32_t)ps_stat(36);
+        host_hit_mark[9] = (uint32_t)ps_stat(38);
         return 1;
     }
     if (strcmp(cmd, "knobs"))
@@ -899,6 +917,17 @@ static int knob_step(uint32_t since, int32_t d, int range)
  * at once. TEMPO back to 0 as the glide begins (turned during it: kept), AUTO PLAY, if it played, on again in the mode,
  * planned anew, as the glide ends. Till the glide the music goes on as it was (a set's: its tempo, its knobs, kept) */
 static uint8_t mode_pend, mode_au;       /* (a turn waiting: 1 for its glide, 2 for its world; AUTO PLAY to go on) */
+static void dark_fit(void)
+{
+    int to = mode_chill();
+    if (to == dark_mode)
+        return;
+    dark_of[dark_mode] = set.par[P_DARK];
+    dark_mode = (uint8_t)to;
+    kg.mv[P_DARK] = 0;                   /* (SAVE's glide: it was the other's) */
+    set.par[P_DARK] = dark_of[to];
+    ps_set(P_DARK, set.par[P_DARK]);
+}
 static void mode_set(int chill)
 {
     int w;
@@ -945,6 +974,7 @@ static void mode_frame(void)             /* each frame: a MODE turned, its glide
     if (!there || glide)
         return;
     mode_pend = 0;
+    dark_fit();                          /* (before AUTO PLAY takes the knobs up again) */
     par_fit();                           /* (the mode's ranges: only now, the old world's echo time kept till then) */
     if (mode_au) {
         mode_au = 0;
@@ -1163,6 +1193,7 @@ static void knobs_default(void)          /* every page's knobs where they began 
     set.auto_len = 1;
     set.auto_set = 0;
     set.auto_perf = 50;
+    dark_of[0] = dark_of[1] = 50;        /* (the other mode's third knob too) */
     if (au.on)                           /* (playing: AUTO PLAY's as the set has them) */
         au_push();
     set_dirty = 1;
@@ -2964,7 +2995,27 @@ int app_expect(const char *what, int *got)
         while (vox_next(&dd, &v))
             sum += v * v, k++;
         *got = k ? (int)(fm_sqrtf(sum / (float)k) * 100.0f + 0.5f) : 0;
-    } else if (!strcmp(what, "kicks"))         /* kicks struck since "hits mark" */
+    } else if (!strcmp(what, "ghosts"))      /* FUNK's, since "hits mark": ghost claps, the bass's off-16th pops, */
+        *got = ps_stat(31) - (int)host_hit_mark[5];
+    else if (!strcmp(what, "pops"))
+        *got = ps_stat(32) - (int)host_hit_mark[6];
+    else if (!strcmp(what, "octpops"))       /* its notes popped an octave up, */
+        *got = ps_stat(33) - (int)host_hit_mark[7];
+    else if (!strcmp(what, "bass_cut"))      /* bass notes struck while the last still sounded (a click), */
+        *got = ps_stat(36) - (int)host_hit_mark[8];
+    else if (!strcmp(what, "off_scale"))     /* events' notes outside dorian */
+        *got = ps_stat(38) - (int)host_hit_mark[9];
+    else if (!strcmp(what, "swing_pct"))     /* the last eighth's first sixteenth, % of it */
+        *got = ps_stat(34);
+    else if (!strcmp(what, "pad_low"))       /* the atmos's lowest note over the root */
+        *got = ps_stat(37);
+    else if (!strcmp(what, "line_wah"))
+        *got = ps_stat(39);
+    else if (!strcmp(what, "bass_gate"))     /* the last bass note's gate, % of its step */
+        *got = ps_stat(40);
+    else if (!strcmp(what, "bass_lp"))
+        *got = ps_stat(41);
+    else if (!strcmp(what, "kicks"))         /* kicks struck since "hits mark" */
         *got = (int)(ps_ui.hits[HIT_KICK] - host_hit_mark[0]);
     else if (!strcmp(what, "basses"))        /* bass notes struck since "hits mark" */
         *got = (int)(ps_ui.hits[HIT_BASS] - host_hit_mark[1]);
