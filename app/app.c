@@ -3338,6 +3338,12 @@ int app_expect(const char *what, int *got)
         *got = ps_host_voice(25);
     else if (!strcmp(what, "voice_amount"))        /* how far the voice has got, x100 */
         *got = ps_host_voice(26);
+    else if (!strcmp(what, "voice_passes"))        /* the held words' echoes heard, since the hold began */
+        *got = ps_host_voice(31);
+    else if (!strcmp(what, "voice_ret"))           /* the held words' echo's return, x100 */
+        *got = ps_host_voice(32);
+    else if (!strcmp(what, "voice_jerk"))          /* its time's or its return's largest step (intro-tape) */
+        *got = ps_host_voice(33);
     else if (!strcmp(what, "voice_lift"))          /* the echo's return, x100 of the knob's */
         *got = ps_host_voice(30);
     else if (!strcmp(what, "voice_hold"))          /* the last words' echo held, x100 */

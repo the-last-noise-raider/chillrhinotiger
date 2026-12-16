@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# The held last word's echo as a tape echo run down (vox.c vp_hold, psy.c): from the intro's last bar's line its time
+# falls over a bar and a half to a quarter (the repeats faster and higher), its feedback eases and is off in the last
+# half bar, its return fading out: gone at the drop. However the hold ends (the drop, STOP, the defaults), the echo's
+# time is the player's again. echo_d: the echo's time now, frames; voice_passes: its repeats heard since the hold began
+# (17 with the time left as it was); voice_ret: its return's share, x100; voice_jerk: the largest step from a frame to
+# the next since the hold began, of its time (frames x1000) or of its return (x100000), the larger.
+# (MOSS TEMPLE, 100 BPM: a bar 2.4 s, the echo 19845 frames; after PLAY the last bar's line 36 s, the build 38.4, the
+# drop 40.8.)
+wait 30
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
+wait 2370
+expect world 8
+listen
+voices load app/tests/data/voices-test.bin
+voice pick 1
+tap PLAY
+wait 35900
+expect voice_hold 100
+expect echo_d >19000
+expect voice_ret 100
+wait 1500
+expect echo_d <16500
+expect echo_d >9500
+wait 1500
+expect section 2
+expect echo_d <9500
+expect echo_fb <80
+expect echo_fb >45
+wait 1100
+expect echo_d <6500
+wait 700
+# (50 ms before the drop)
+expect section 2
+expect echo_fb 0
+expect voice_ret <5
+wait 500
+expect section 0
+expect voice_passes <14
+expect voice_passes >4
+expect voice_jerk <1500
+wait 3500
+expect echo_d >19000
+expect echo_d <20500
+expect voice_ret 100
+expect voice_hold 0
+expect voice_gate 100
+expect echo_fb <71
+# STOP in the middle of the sweep
+tap PLAY
+wait 1000
+tap SAVE
+wait 100
+tap SAVE
+wait 100
+tap PLAY
+wait 38800
+expect echo_d <10500
+tap PLAY
+wait 1500
+expect echo_d >19000
+expect voice_ret 100
+expect voice_hold 0
+# cut in the middle of the sweep: the defaults
+wait 1000
+tap SAVE
+wait 100
+tap SAVE
+wait 100
+tap PLAY
+wait 37200
+press SAVE
+wait 1600
+release SAVE
+wait 2500
+expect echo_d >19000
+expect voice_ret 100
