@@ -35,7 +35,8 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 2
+turn PRESET 2 0
+wait 80                     # (as long as one detent takes: the recordings as ever)
 wait 100
 tap PLAY
 wait 200
@@ -47,7 +48,8 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 3
+turn PRESET 3 0
+wait 80                     # (as long as one detent takes: the recordings as ever)
 wait 100
 tap PLAY
 wait 200
@@ -59,7 +61,8 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET -15
+turn PRESET -15 0
+wait 80                     # (as long as one detent takes: the recordings as ever)
 wait 100
 tap PLAY
 wait 200
@@ -73,7 +76,8 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 2
+turn PRESET 2 0
+wait 80                     # (as long as one detent takes: the recordings as ever)
 wait 100
 tap PLAY
 wait 200
@@ -87,7 +91,8 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 2
+turn PRESET 2 0
+wait 80                     # (as long as one detent takes: the recordings as ever)
 wait 100
 tap PLAY
 wait 200
@@ -101,7 +106,8 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 16
+turn PRESET 16 0
+wait 80                     # (as long as one detent takes: the recordings as ever)
 wait 100
 tap PLAY
 wait 200
@@ -115,7 +121,8 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET -14
+turn PRESET -14 0
+wait 80                     # (as long as one detent takes: the recordings as ever)
 wait 100
 tap PLAY
 wait 200
@@ -129,7 +136,8 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 2
+turn PRESET 2 0
+wait 80                     # (as long as one detent takes: the recordings as ever)
 wait 100
 tap PLAY
 wait 200
@@ -148,7 +156,8 @@ wait 30
 expect page 1
 tap PLAY
 wait 100
-turn PRESET 2
+turn PRESET 2 0
+wait 80                     # (as long as one detent takes: the recordings as ever)
 wait 100
 turn ALGO 4
 wait 30
@@ -175,7 +184,8 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 2
+turn PRESET 2 0
+wait 80                     # (as long as one detent takes: the recordings as ever)
 wait 100
 turn ALGO -1
 wait 30
@@ -202,7 +212,8 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 3
+turn PRESET 3 0
+wait 80                     # (as long as one detent takes: the recordings as ever)
 wait 100
 turn ALGO -1
 wait 30
