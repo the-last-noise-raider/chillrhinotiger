@@ -1,0 +1,202 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# CHILL's six further grooves on GROOVE's ALGORITHM, after DUB (6 ONE DROP, 7 STEPPER, 8 BROKEN, 9 LAZY, 10 TUMBLE,
+# 11 BREATH): their kick, bass and clap (the lanes' plan) and what strikes. PSY has none: its ALGORITHM goes round at
+# DUB. And CHILL's kick variations (FILLS over 0, from bar 16): no four bars alike; FILLS 0 and PSY: as written.
+# (kv mark: from there, kick_kinds the different bars of kicks struck, kick_run the longest run of the same one.)
+# MOSS TEMPLE, 100: a bar 2.4 s.
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
+listen
+tap SEQ
+wait 30
+expect page 2
+knobs live
+spin K1 -100                # no breaks of their own,
+spin K4 -100                # no kit changing the shape
+wait 30
+tap HOME
+wait 30
+tap HOME
+wait 30
+expect page 1
+spin K3 -10                 # FILLS 0: the grooves as written
+wait 30
+expect param6 0
+tap PLAY
+wait 41000                  # past bar 16: the clap in
+turn ALGO 6
+wait 30
+expect shape 6
+said BASS ONE DROP
+wait 5000
+expect bar_shape 6
+expect kick_mask 256        # on 3 alone
+expect bass_mask 17444      # 2, 5, 10, 14
+expect clap_mask 256
+hits mark
+wait 9600                   # four bars
+expect kicks >2
+expect kicks <6
+expect basses >13
+expect basses <19
+expect bass_cut 0
+turn ALGO 1
+wait 30
+expect shape 7
+said BASS STEPPER
+wait 5000
+expect bar_shape 7
+expect kick_mask 4369       # every beat
+expect bass_mask 50372      # 2, 6, 7, 10, 14, 15
+expect clap_mask 256
+hits mark
+wait 9600
+expect kicks >13
+expect kicks <19
+expect basses >20
+expect basses <28
+expect bass_cut 0
+turn ALGO 1
+wait 30
+expect shape 8
+said BASS BROKEN
+wait 5000
+expect bar_shape 8
+expect kick_mask 2113       # 0, 6, 11
+expect bass_mask 16644      # 2, 8, 14
+expect clap_mask 4112
+hits mark
+wait 9600
+expect kicks >9
+expect kicks <15
+expect basses >9
+expect basses <15
+expect bass_cut 0
+turn ALGO 1
+wait 30
+expect shape 9
+said BASS LAZY
+wait 5000
+expect bar_shape 9
+expect kick_mask 513        # 0, 9
+expect bass_mask 4168       # 3, 6, 12
+expect clap_mask 4112
+turn ALGO 1
+wait 30
+expect shape 10
+said BASS TUMBLE
+wait 5000
+expect bar_shape 10
+expect kick_mask 1153       # 0, 7, 10
+expect bass_mask 20520      # 3, 5, 12, 14
+expect clap_mask 256
+turn ALGO 1
+wait 30
+expect shape 11
+said BASS BREATH
+wait 5000
+expect bar_shape 11
+expect kick_mask 1
+expect bass_mask 4160       # 6, 12
+expect clap_mask 256
+hits mark
+wait 9600
+expect kicks >2
+expect kicks <6
+expect basses >5
+expect basses <11
+expect bass_cut 0
+expect kick_jumps 0
+turn ALGO 1                 # after the last: AUTO
+wait 30
+expect shape 0
+turn ALGO -1                # and back round
+wait 30
+expect shape 11
+# HALF (the black key) on a new groove: that groove over two bars
+turn ALGO -4
+wait 5000
+expect bar_shape 7
+tap FX
+wait 40
+key b7 down 90
+wait 5000
+hits mark
+wait 9600
+expect kicks >5
+expect kicks <11
+expect basses >8
+expect basses <16
+expect bass_cut 0
+key b7 up
+tap HOME
+wait 30
+tap HOME
+wait 30
+expect page 1
+# the kick's variations: DUB held, FILLS back at 8
+turn ALGO -2
+wait 5000
+expect bar_shape 5
+kv mark
+hits mark
+wait 58000                  # 24 bars at FILLS 0: the same bar over and over
+expect kick_kinds 1
+expect kick_run >18
+spin K3 3
+wait 5000
+expect param6 3
+kv mark
+hits mark
+wait 116000                 # 48 bars
+expect kick_kinds >3
+expect kick_run <4
+expect bass_cut 0
+expect kick_jumps 0
+turn ALGO -1                # HALF
+wait 5000
+expect bar_shape 4
+kv mark
+hits mark
+wait 116000
+expect kick_kinds >3
+expect kick_run <4
+expect bass_cut 0
+turn ALGO 2                 # ONE DROP
+wait 5000
+expect bar_shape 6
+kv mark
+hits mark
+wait 116000
+expect kick_kinds >3
+expect kick_run <4
+expect bass_cut 0
+expect kick_jumps 0
+# PSY: the shape AUTO as MODE turns, none of the six there, and no variations
+tap GLO
+wait 40
+turn K4 -1
+wait 12000
+expect mode 0
+expect shape 0
+tap HOME
+wait 30
+tap HOME
+wait 30
+expect page 1
+turn ALGO -1
+wait 30
+expect shape 5
+turn ALGO 1
+wait 30
+expect shape 0
+turn ALGO 5
+wait 5000
+expect bar_shape 5
+kv mark
+wait 50000
+expect kick_kinds 1
+expect kick_mask 1025

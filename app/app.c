@@ -902,6 +902,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         host_hit_mark[9] = (uint32_t)ps_stat(38);
         return 1;
     }
+    if (!strcmp(cmd, "kv") && !strcmp(a, "mark")) {   /* the kicks' bars compared from here (kick_kinds, kick_run) */
+        ps_host_kv(0);
+        return 1;
+    }
     if (strcmp(cmd, "knobs"))
         return 0;
     host_knobs_live = !strcmp(a, "live");
@@ -1621,7 +1625,7 @@ static void input(void)
     if ((e = plat_enc(EN_ALGO)) != 0)
         ui.touched_at = app_ms();
     if (e != 0 && ui.page == PG_GROOVE) {   /* GROOVE: the bass's shape */
-        int c = (ps_bass_shape_now() + (int)e % PS_NSHAPE + PS_NSHAPE) % PS_NSHAPE;
+        int n = mode_chill() ? PS_NSHAPE : PS_NSHAPE_PSY, c = (ps_bass_shape_now() + (int)e % n + n) % n;
         ps_bass_shape(c);
         app_say("BASS", ps_bass_shape_name(c));
         ui.msg_pend = MSG_SHAPE;
@@ -3071,6 +3075,15 @@ int app_expect(const char *what, int *got)
         *got = ps_stat(40);
     else if (!strcmp(what, "bass_lp"))
         *got = ps_stat(41);
+    else if (!strcmp(what, "kick_kinds") || !strcmp(what, "kick_run"))   /* since "kv mark": the different bars of kicks,
+                                              * the longest run of the same one */
+        *got = ps_host_kv(what[5] == 'k' ? 1 : 2);
+    else if (!strcmp(what, "clap_mask")) {   /* the clap's steps in the bar now (not on the open hats' sixteenths) */
+        uint8_t st[24];
+        int n = ps_lane(LANE_PERC, st), k;
+        for (*got = 0, k = 0; k < n; k++)
+            *got |= (st[k] == 3 && k % 4 != 2) << k;
+    }
     else if (!strcmp(what, "kicks"))         /* kicks struck since "hits mark" */
         *got = (int)(ps_ui.hits[HIT_KICK] - host_hit_mark[0]);
     else if (!strcmp(what, "basses"))        /* bass notes struck since "hits mark" */
