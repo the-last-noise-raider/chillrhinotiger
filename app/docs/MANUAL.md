@@ -383,10 +383,10 @@ tempo it plays at while it plays (a MIDI clock's, if one comes). Every later tem
 206 BPM.
 
 In CHILL (MODE on GLOBAL, see 9.1) it plays a chill set along CHILL's route (see 9.1), a chapter a part, from the part
-it is turned on in. Every set has the breather (SLOW TIDE 3) and the climax (AMBER ORBIT 3, its peak) and comes down
-over SLOW COMET at its end. In between it leaves parts out, evenly, to fit: 30 minutes play 6 parts, 60 minutes 10, 90
-minutes 15, and ENDLESS every part, round and round (its bar fills once a round, about two hours). Turned on past the
-breather, it plays that part and then a set from STILL WATER 1. Each part brings its own tempo (moved as far as the
+it is turned on in. It plays the parts one after the other, none left out: 30 minutes play 6 parts, 60 minutes 10, 90
+minutes 15, and ENDLESS every part, round and round (its bar fills once a round, about two hours). After the route's
+last part comes its first. So a short set from STILL WATER 1 stays in the calm parts; for the climax, pick a later part
+with PRESETS before PLAY. Each part brings its own tempo (moved as far as the
 tempo it was turned on with is from the first part's) and its own key; SEED changes the rest. Tempos stay between 75
 and 125 BPM, ENERGY and DETAIL a little lower, FUNK between 35 and 80 (so it swings only now and then). Turning MODE while a set plays plans the set anew in that mode, from the mode's
 world, once the two bars of the turn are over (see MODE, on GLOBAL); until then the old world plays on, AUTO PLAY off.

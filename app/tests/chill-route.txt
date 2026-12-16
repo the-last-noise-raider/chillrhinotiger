@@ -206,18 +206,18 @@ expect page 4
 turn K2 -3
 wait 60
 expect auto_len 0
-# 30 minutes from the start: six parts, the breather and the climax in, down over two comets
+# 30 minutes from the start: the first six parts, one after the other, none left out
 turn K1 1                   # AUTO PLAY on, resting: the set planned
 wait 100
 expect autoplay 1
 expect au_nch 6
 expect au_ch0 11             # STILL WATER 1
-expect au_ch1 20             # CLAY DRUMS 2
-expect au_ch2 24             # SLOW TIDE 3
-expect au_ch3 26             # AMBER ORBIT 3
-expect au_ch4 28             # SLOW COMET 2
-expect au_ch5 14             # SLOW COMET 3
-expect au_peak 26           # the highest chapter: the climax
+expect au_ch1 17             # STILL WATER 2
+expect au_ch2 12             # FERN CAVE 1
+expect au_ch3 18             # FERN CAVE 2
+expect au_ch4 13             # NIGHT BLOOM 1
+expect au_ch5 19             # NIGHT BLOOM 2
+expect au_peak 19           # the highest chapter: NIGHT BLOOM 2
 turn K1 -1
 wait 100
 expect autoplay 0
@@ -229,16 +229,16 @@ wait 100
 expect autoplay 1
 expect au_nch 10
 expect au_ch0 11             # STILL WATER 1
-expect au_ch1 18             # FERN CAVE 2
-expect au_ch2 19             # NIGHT BLOOM 2
-expect au_ch3 20             # CLAY DRUMS 2
-expect au_ch4 8              # MOSS TEMPLE 1
-expect au_ch5 9              # SLOW TIDE 1
-expect au_ch6 24             # SLOW TIDE 3
-expect au_ch7 26             # AMBER ORBIT 3
-expect au_ch8 28             # SLOW COMET 2
-expect au_ch9 14             # SLOW COMET 3
-expect au_peak 26           # the highest chapter: the climax
+expect au_ch1 17             # STILL WATER 2
+expect au_ch2 12             # FERN CAVE 1
+expect au_ch3 18             # FERN CAVE 2
+expect au_ch4 13             # NIGHT BLOOM 1
+expect au_ch5 19             # NIGHT BLOOM 2
+expect au_ch6 15             # CLAY DRUMS 1
+expect au_ch7 20             # CLAY DRUMS 2
+expect au_ch8 16             # DUST LANTERN 1
+expect au_ch9 21             # DUST LANTERN 2
+expect au_peak 21           # the highest chapter: DUST LANTERN 2
 turn K1 -1
 wait 100
 expect autoplay 0
@@ -255,16 +255,16 @@ expect au_ch2 12             # FERN CAVE 1
 expect au_ch3 18             # FERN CAVE 2
 expect au_ch4 13             # NIGHT BLOOM 1
 expect au_ch5 19             # NIGHT BLOOM 2
-expect au_ch6 20             # CLAY DRUMS 2
-expect au_ch7 16             # DUST LANTERN 1
-expect au_ch8 8              # MOSS TEMPLE 1
-expect au_ch9 9              # SLOW TIDE 1
-expect au_ch10 24             # SLOW TIDE 3
-expect au_ch11 10             # AMBER ORBIT 1
-expect au_ch12 26             # AMBER ORBIT 3
-expect au_ch13 28             # SLOW COMET 2
-expect au_ch14 14             # SLOW COMET 3
-expect au_peak 26           # the highest chapter: the climax
+expect au_ch6 15             # CLAY DRUMS 1
+expect au_ch7 20             # CLAY DRUMS 2
+expect au_ch8 16             # DUST LANTERN 1
+expect au_ch9 21             # DUST LANTERN 2
+expect au_ch10 8             # MOSS TEMPLE 1
+expect au_ch11 22             # MOSS TEMPLE 2
+expect au_ch12 9             # SLOW TIDE 1
+expect au_ch13 23             # SLOW TIDE 2
+expect au_ch14 24             # SLOW TIDE 3
+expect au_peak 23           # the highest chapter: SLOW TIDE 2
 turn K1 -1
 wait 100
 expect autoplay 0
@@ -315,18 +315,18 @@ wait 60
 tap SEQ
 wait 60
 expect page 4
-# turned on in MOSS TEMPLE 1: from there to the route's end
+# turned on in MOSS TEMPLE 1: the six parts from there
 turn K1 1                   # AUTO PLAY on, resting: the set planned
 wait 100
 expect autoplay 1
 expect au_nch 6
-expect au_ch0 8              # MOSS TEMPLE 1
-expect au_ch1 9              # SLOW TIDE 1
-expect au_ch2 24             # SLOW TIDE 3
-expect au_ch3 26             # AMBER ORBIT 3
-expect au_ch4 28             # SLOW COMET 2
-expect au_ch5 14             # SLOW COMET 3
-expect au_peak 26           # the highest chapter: the climax
+expect au_ch0 8             # MOSS TEMPLE 1
+expect au_ch1 22             # MOSS TEMPLE 2
+expect au_ch2 9             # SLOW TIDE 1
+expect au_ch3 23             # SLOW TIDE 2
+expect au_ch4 24             # SLOW TIDE 3
+expect au_ch5 10             # AMBER ORBIT 1
+expect au_peak 23           # the highest chapter: SLOW TIDE 2
 turn K1 -1
 wait 100
 expect autoplay 0
@@ -342,18 +342,18 @@ wait 60
 tap SEQ
 wait 60
 expect page 4
-# turned on past the breather: that part first, then the route from its start
+# turned on near the route's end: in order to its end, then on with STILL WATER 1
 turn K1 1                   # AUTO PLAY on, resting: the set planned
 wait 100
 expect autoplay 1
 expect au_nch 6
 expect au_ch0 25             # AMBER ORBIT 2
-expect au_ch1 11             # STILL WATER 1
-expect au_ch2 24             # SLOW TIDE 3
-expect au_ch3 26             # AMBER ORBIT 3
-expect au_ch4 28             # SLOW COMET 2
-expect au_ch5 14             # SLOW COMET 3
-expect au_peak 26           # the highest chapter: the climax
+expect au_ch1 26             # AMBER ORBIT 3
+expect au_ch2 27             # SLOW COMET 1
+expect au_ch3 28             # SLOW COMET 2
+expect au_ch4 14             # SLOW COMET 3
+expect au_ch5 11             # STILL WATER 1
+expect au_peak 26           # the highest chapter: AMBER ORBIT 3
 turn K1 -1
 wait 100
 expect autoplay 0
@@ -369,7 +369,7 @@ wait 60
 tap SEQ
 wait 60
 expect page 4
-# a set played to its end: from 76 up to the climax's tempo, down into SLOW COMET 3, over in its time
+# a set played to its end: from 76 up to NIGHT BLOOM 2's 86, over in its time
 turn K1 1
 wait 100
 tap PLAY
@@ -380,8 +380,8 @@ expect bpm 76
 wait 1500000
 expect autoplay 1
 expect au_lo >74
-expect au_hi >110
-expect au_hi <126
+expect au_hi >82
+expect au_hi <95
 wait 800000
 expect autoplay 0
 expect playing 0
@@ -407,4 +407,5 @@ expect wglide 1
 turn K1 1
 wait 300
 expect autoplay 1
-expect au_hi >110           # the route's own tempos: AMBER ORBIT 3's 120 among them
+expect au_hi >104           # the route's own tempos: SLOW COMET 1's 106 after it
+expect au_lo <78            # and STILL WATER 1's 76, round its end
