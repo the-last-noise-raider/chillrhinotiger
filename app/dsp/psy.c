@@ -97,6 +97,7 @@ typedef struct {
     float line_gate;                   /* its notes' length, of their step */
     float line_wah;                    /* the modulation swinging with the note, 0..1 */
     uint8_t line_type;                 /* the type it plays by itself (0: its own FM voice; a chill world's FLUTE) */
+    uint8_t wood, wood_level;          /* a chill world's own woody percussion (P_WOOD_PATTERN's value; 0 none), its level */
     uint8_t vg;                        /* its voice group: the bank's clips it speaks first (vox.c). CHILL: 0 deep and
                                         * dark, 1 space and width, 2 earthy, 3 moving; PSY: 4 deep and heavy, 5 cold and
                                         * tight, 6 bouncing and bright */
@@ -171,7 +172,7 @@ static const world_t W[PS_NWORLD] = {
      .line_ratio = 3.0f, .line_index = 2.2f, .line_ms = 12, .line_gate = 0.4f},
     /* (chill: MODE CHILL, PS_WORLD_CHILL0..) psybient: slow and deep, a soft round bass mostly in DUB, the atmos up
      * front, few sounds thrown; long breaks */
-    {.name = "MOSS TEMPLE", .vg = 1, .bpm = 100, .root = 28, .half = 25, .dub = 60, .bk = {5, 0, 20, 0, 0, 0, 5, 0, 15, 0, 5, 0, 30, 25},
+    {.name = "MOSS TEMPLE", .wood = 8, .wood_level = 30, .vg = 1, .bpm = 100, .root = 28, .half = 25, .dub = 60, .bk = {5, 0, 20, 0, 0, 0, 5, 0, 15, 0, 5, 0, 30, 25},
      .turn = 25, .tk = {40, 30, 10, 10, 10},
      .ratio = 0.5f, .index = 1.4f, .index_ms = 30, .floor = 0.15f, .gate = 0.85f, .drive = 1.0f, .kick_len = 1.0f, .kick_bright = 0.4f,
      .hat_ms = 20, .open_ms = 80, .hat_hp = 0.62f, .clap_hz = 800,
@@ -203,7 +204,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.1f, .line_dens = 0.15f, .line_oct = 24, .line_range = 5, .line_chrom = 0, .line_slide = 60,
      .line_ratio = 1.0f, .line_index = 0.8f, .line_ms = 200, .line_gate = 0.95f, .line_wah = 0.1f, .line_type = PS_LINE_FLUTE},
     /* deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a rare low line */
-    {.name = "FERN CAVE", .vg = 0, .bpm = 78, .root = 27, .half = 20, .dub = 55, .bk = {5, 0, 20, 0, 0, 0, 10, 0, 15, 0, 5, 0, 30, 20}, .skip = 5,
+    {.name = "FERN CAVE", .wood = 3, .wood_level = 35, .vg = 0, .bpm = 78, .root = 27, .half = 20, .dub = 55, .bk = {5, 0, 20, 0, 0, 0, 10, 0, 15, 0, 5, 0, 30, 20}, .skip = 5,
      .turn = 25, .tk = {35, 40, 5, 15, 5},
      .ratio = 0.5f, .index = 1.6f, .index_ms = 40, .floor = 0.2f, .gate = 0.9f, .drive = 1.2f, .kick_len = 1.0f, .kick_bright = 0.35f,
      .hat_ms = 22, .open_ms = 90, .hat_hp = 0.58f, .clap_hz = 700,
@@ -227,7 +228,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.6f, .line_dens = 0.25f, .line_oct = 36, .line_range = 9, .line_chrom = 5, .line_slide = 50,
      .line_ratio = 2.0f, .line_index = 1.4f, .line_ms = 180, .line_gate = 0.9f, .line_wah = 0.6f},
     /* organic: a woody clap, long hats like shakers, the ride, gurgling sounds thrown, a sparse bass, a plucked line */
-    {.name = "CLAY DRUMS", .vg = 2, .bpm = 90, .root = 31, .half = 30, .dub = 15, .bk = {10, 0, 20, 0, 0, 0, 5, 0, 15, 0, 5, 0, 20, 30}, .skip = 15,
+    {.name = "CLAY DRUMS", .wood = 9, .wood_level = 35, .vg = 2, .bpm = 90, .root = 31, .half = 30, .dub = 15, .bk = {10, 0, 20, 0, 0, 0, 5, 0, 15, 0, 5, 0, 20, 30}, .skip = 15,
      .turn = 30, .tk = {35, 30, 15, 15, 5},
      .ratio = 1.0f, .index = 1.8f, .index_ms = 22, .floor = 0.2f, .gate = 0.7f, .drive = 1.1f, .kick_len = 1.0f, .kick_bright = 0.6f,
      .hat_ms = 30, .open_ms = 60, .hat_hp = 0.60f, .clap_hz = 650, .ride = 1,
@@ -1018,13 +1019,16 @@ int ps_kit_pending(void)               /* (turns there and back again: nothing; 
 static uint32_t bass_pat(uint32_t rb);
 int ps_bar_shape(void)
 {
-    static const uint8_t SHAPE[6] = {PS_SHAPE_ROLL, PS_SHAPE_GALLOP, PS_SHAPE_ROLL, PS_SHAPE_OFF, PS_SHAPE_HALF, PS_SHAPE_DUB};
+    static const uint8_t SHAPE[12] = {PS_SHAPE_ROLL, PS_SHAPE_GALLOP, PS_SHAPE_ROLL, PS_SHAPE_OFF, PS_SHAPE_HALF, PS_SHAPE_DUB,
+                                      PS_SHAPE_ONEDROP, PS_SHAPE_STEPPER, PS_SHAPE_BROKEN, PS_SHAPE_LAZY, PS_SHAPE_TUMBLE,
+                                      PS_SHAPE_BREATH};
     uint32_t tick = s.tick ? s.tick - 1u : 0u;
-    return SHAPE[bass_pat(tick / TPBAR - s.origin) % 6u];
+    return SHAPE[bass_pat(tick / TPBAR - s.origin) % 12u];
 }
 const char *ps_bass_shape_name(int k)
 {
-    static const char *const N[PS_NSHAPE] = {"AUTO", "K-B-B-B", "GALLOP", "OFFBEAT", "HALF", "DUB"};
+    static const char *const N[PS_NSHAPE] = {"AUTO", "K-B-B-B", "GALLOP", "OFFBEAT", "HALF", "DUB",
+                                             "ONE DROP", "STEPPER", "BROKEN", "LAZY", "TUMBLE", "BREATH"};
     return N[(unsigned)k % PS_NSHAPE];
 }
 void ps_echo_kind(int k) { echo_kind = k >= 0 && k < PS_NECHO ? k : PS_ECHO_PING; }
@@ -1229,11 +1233,27 @@ static uint32_t poly_grid(uint32_t pb, uint32_t *st);
 static int half_build(void);
 static int half_slow(uint32_t rb);
 static int slow_at(uint32_t rb, uint32_t i, int bass);
+static int groove_bar(uint32_t rb, uint32_t *kick, uint32_t *bass);
+static int clap_at(uint32_t rb, uint32_t i);
 static uint32_t first_pat(const world_t *w)   /* a drop's first phrase: the roll; a chill world's own most of all */
 {
     uint32_t d = (uint32_t)w->gallop + w->off + w->half + w->dub;
     return w->dub >= w->half ? (w->dub > 100u - d ? 5u : 0u) : (w->half > 100u - d ? 4u : 0u);
 }
+/* CHILL's further grooves (GROOVE's ALGORITHM after DUB: s.pat PAT_CHILL0..): the sixteenths the kick, the bass and the
+ * clap take, bit i the i-th. A bass note two sixteenths after a kick at least: the kick rings up to it, as DUB's.
+ *   ONE DROP  nothing on the 1: the kick and the clap on 3 alone, the bass round them
+ *   STEPPER   the kick on every beat, the bass between, doubled into 3 and into the next bar
+ *   BROKEN    a breakbeat's kick (1, the "and" of 2, the last of 3)
+ *   LAZY      the kick on 1 and a sixteenth behind 3, the bass dragging
+ *   TUMBLE    two kicks falling into 3, the bass in pairs
+ *   BREATH    one kick a bar and two long notes */
+#define PAT_CHILL0 6u
+static const uint16_t GROOVE[6][3] = {
+    {0x0100, 0x4424, 0x0100}, {0x1111, 0xC4C4, 0x0100}, {0x0841, 0x4104, 0x1010},
+    {0x0201, 0x1048, 0x1010}, {0x0481, 0x5028, 0x0100}, {0x0001, 0x1040, 0x0100},
+};
+static int clap_at(uint32_t rb, uint32_t i);
 static uint32_t bass_pat(uint32_t rb)  /* the shape of bar rb (the kit's over AUTO's while it lasts) */
 {
     return s.kit_bars ? s.kit_pat : rb % 8u == s.trip_at ? 2u : s.pat;
@@ -1242,7 +1262,8 @@ static uint32_t bass_pat(uint32_t rb)  /* the shape of bar rb (the kit's over AU
 /* the kick: four to the bar, and now and then, as a phrase ends (Fills: how often), a twist: DOUBLE (a kick on the
  * bar's last sixteenth too, into the next bar's: K . . K | K), ROLL (the last beat's sixteenths all the kick's, the
  * bass resting), BARE (its last bar or two without the kick, the bass alone), HALF (its last bar the kick on 1 and 3
- * only). Every 32nd bar, with Fills, its last beat without (as it was). */
+ * only). Every 32nd bar, with Fills, its last beat without (as it was). HALF's, DUB's and CHILL's further grooves have
+ * none of these: CHILL's own variations are theirs (kick_vary). */
 enum { KF_NONE, KF_DOUBLE, KF_ROLL, KF_BARE, KF_HALF, KF_N };
 static uint32_t kick_fill(uint32_t rb)  /* the twist acting in bar rb (KF_NONE: none) */
 {
@@ -1295,6 +1316,8 @@ int ps_lane(int lane, uint8_t out[24])
     uint32_t tick = s.tick ? s.tick - 1u : 0u, bar = tick / TPBAR, rb = bar - s.origin, i;
     int groove = s.sec == SEC_MAIN, n = 16, build = s.sec == SEC_BUILD;
     int gro = build_grooves(), fake = build_fake();   /* (the groove goes on; FAKE's false drop's bar) */
+    uint32_t gk = 0, gb = 0;
+    int gm = !(fx.half || fx.auto_half || half_build()) && groove_bar(rb, &gk, &gb);   /* (a bar played from masks) */
     for (i = 0; i < 24u; i++)
         out[i] = 0;
     if (!playing)
@@ -1311,7 +1334,7 @@ int ps_lane(int lane, uint8_t out[24])
         }
         if (groove || gro)
             for (i = 0; i < 16u; i++)
-                if ((half_slow(rb) ? slow_at(rb, i, 0)
+                if ((half_slow(rb) ? slow_at(rb, i, 0) : gm ? (int)(gk >> i & 1u)
                      : fx.half || fx.auto_half || half_build() || bass_pat(rb) == 4u ? i % 8u == 0u
                      : bass_pat(rb) == 5u ? i == 0u || i == 10u : kick_at(rb, i / 4u, (i % 4u) * 6u)) && !build_breath(i / 4u))
                     out[i] = 3;   /* (HALF: on 1 and 3; DUB: on 1 and 3's "and") */
@@ -1329,6 +1352,12 @@ int ps_lane(int lane, uint8_t out[24])
         if (half_slow(rb)) {           /* CHILL's slow HALF: the groove's notes over two bars */
             for (i = 0; i < 16u; i++)
                 out[i] = slow_at(rb, i, 1) && !build_breath(i / 4u) ? 2 : 0;
+            break;
+        }
+        if (gm) {                      /* a groove's own steps, or a bar with the kick varied */
+            for (i = 0; i < 16u; i++)
+                out[i] = gb >> i & 1u && !(fill_now(rb, 3) && i >= 12u) && !build_breath(i / 4u) &&
+                         filter_in(PART_BASS, i / 4u) && !(fake && i >= 4u) ? 2 : 0;
             break;
         }
         if (fx.half || fx.auto_half || half_build() || bass_pat(rb) == 4u) {   /* HALF: an eighth's roll after the kick on 1 and 3 */
@@ -1378,7 +1407,8 @@ int ps_lane(int lane, uint8_t out[24])
                     out[i] = HAT[j];
                 if (j == 2u && bar >= 8u && s.out != 2u && par[P_HATS] > 0)
                     out[i] = 3;
-                if ((half_slow(rb) ? (bass_pat(rb) == 4u ? (rb & 1u) && i == 0u : i == 8u)
+                if ((bass_pat(rb) >= PAT_CHILL0 ? clap_at(rb, i)
+                     : half_slow(rb) ? (bass_pat(rb) == 4u ? (rb & 1u) && i == 0u : i == 8u)
                      : bass_pat(rb) == 4u ? i == 8u : i == 4u || i == 12u) && bar >= 16u && s.out != 3u)
                     out[i] = 3;   /* (the clap; HALF's shape: on 3 only) */
             }
@@ -1702,9 +1732,16 @@ static int slow_at(uint32_t rb, uint32_t i, int bass)   /* half_slow: sixteenth 
     uint32_t r = (rb & 1u) * 16u + i, v = r >> 1;   /* (the groove's sixteenth, every other one of the pair's) */
     if (r & 1u)
         return 0;
+    if (bass_pat(rb) >= PAT_CHILL0)
+        return GROOVE[(bass_pat(rb) - PAT_CHILL0) % 6u][bass != 0] >> v & 1u;
     if (bass_pat(rb) == 4u)            /* HALF's: the kick on 1 and 3, the bass on the eighths between */
         return bass ? v % 8u && !(v & 1u) : v % 8u == 0u;
     return bass ? v == 2u || v == 6u || v == 12u : v == 0u || v == 10u;   /* DUB's */
+}
+static int clap_at(uint32_t rb, uint32_t i)   /* a further groove's clap on sixteenth i (HALF: over two bars) */
+{
+    uint32_t c = GROOVE[(bass_pat(rb) - PAT_CHILL0) % 6u][2], r = (rb & 1u) * 16u + i;
+    return half_slow(rb) ? !(r & 1u) && (c >> (r >> 1) & 1u) : (int)(c >> i & 1u);
 }
 static int acid_build(void) { return s.sec == SEC_BUILD && s.bk == PS_BUILD_ACID; }
 /* FILTER's parts come in by turns, not all at once: the kick from its start, the perc from its second quarter, the
@@ -1904,9 +1941,11 @@ static void perc_step(const world_t *w, uint32_t t, uint32_t beat, uint32_t bar,
         s.o_v = hats > 1.0f ? 1.0f : hats;
         ps_ui.hits[HIT_PERC]++;
     }
-    if (six == 0u && (half_slow(rb) ? (bass_pat(rb) == 4u ? (rb & 1u) && beat == 0u : beat == 2u)   /* (slow: the
+    if ((bass_pat(rb) >= PAT_CHILL0 ? clap_at(rb, beat * 4u + six)
+         : six == 0u && (half_slow(rb) ? (bass_pat(rb) == 4u ? (rb & 1u) && beat == 0u : beat == 2u)   /* (slow: the
                                         * groove's clap over two bars) */
-                      : half_build() || bass_pat(rb) == 4u ? beat == 2u : beat == 1u || beat == 3u) && bar >= 16u && s.out != 3u) {
+                         : half_build() || bass_pat(rb) == 4u ? beat == 2u : beat == 1u || beat == 3u)) &&
+        bar >= 16u && s.out != 3u) {
         s.c_t = 0.0f;
         s.c_v = (float)par[P_CLAP] / 50.0f;
         ps_ui.hits[HIT_PERC]++;
@@ -2114,6 +2153,148 @@ static void section_bar(const world_t *w, uint32_t bar)   /* a bar begins: the c
     }
 }
 
+/* CHILL's kick varied: with FILLS on, from bar 16, every fourth bar of the groove takes a kick more (a phrase's last
+ * bar two), and now and then, more often with FILLS higher, a bar between too. Where: by a hash of the bar (no dice).
+ * Never on the 7th or the 15th sixteenth (FUNK's pops), nor in a bar with one of the twists */
+static uint32_t kick_vary(uint32_t rb, uint32_t k)
+{
+    static const uint8_t AT[4] = {14, 11, 6, 3};
+    uint32_t f = (uint32_t)par[P_FILLS], i, j, n;
+    if (!f || !ps_world_is_chill(world) || s.sec != SEC_MAIN || mtg.on || rb + s.origin < 16u || rb < 3u)
+        return k;
+    if (rb % 4u != 3u && vary_u(rb, 0x4B1C0u + (uint32_t)world) >= 0.07f * (float)f)
+        return k;
+    j = (uint32_t)(vary_u(rb, 0x4B1C1u + (uint32_t)world) * 4.0f);
+    n = rb % 8u == 7u ? 2u : 1u;
+    for (i = 0; i < 4u && n; i++) {
+        uint32_t b = 1u << AT[(j + i) & 3u];
+        if (!(k & b)) {
+            k |= b;
+            n--;
+        }
+    }
+    return k;
+}
+/* a bar played from masks (1; else 0: as its shape always did): a further groove's, or a bar of the roll, the gallop,
+ * the offbeat, HALF or DUB with the kick varied. The bass rests where a kick came in (and, ringing, a sixteenth on) */
+static int groove_bar(uint32_t rb, uint32_t *kick, uint32_t *bass)
+{
+    static const uint16_t OLD[6][2] = {{0x1111, 0xEEEE}, {0x1111, 0xCCCC}, {0, 0}, {0x1111, 0x4444}, {0x0101, 0x5454},
+                                       {0x0401, 0x1044}};
+    uint32_t p = bass_pat(rb), k, b, base;
+    if (p == 2u || kick_fill(rb) != KF_NONE)
+        return 0;
+    k = p >= PAT_CHILL0 ? GROOVE[(p - PAT_CHILL0) % 6u][0] : OLD[p][0];
+    b = p >= PAT_CHILL0 ? GROOVE[(p - PAT_CHILL0) % 6u][1] : OLD[p][1];
+    base = k;
+    if (p < 4u && par[P_FILLS] && rb % 32u == 31u)   /* (the 32nd bar's last beat without) */
+        base = k &= ~0x1000u;
+    k = kick_vary(rb, k);
+    if (p < PAT_CHILL0 && k == base)
+        return 0;
+    b &= ~k;
+    if (p >= 4u)
+        b &= ~((k & ~base) << 1);
+    *kick = k;
+    *bass = b;
+    return 1;
+}
+
+/* CHILL's woody percussion (WOOD, PERC's second page): six sounds synthesised, each a voice of its own, each with its
+ * sixteenths in an even bar and an odd one. PATTERN: the world's own (W's wood), off, one sound alone, or a few. In the
+ * groove only (a build's too where the groove goes on), the world's own from bar 4. DENSITY under 50 leaves strokes out
+ * (each sound's first of a bar stays), over 50 adds soft ones: by a hash of the place, no dice */
+#define NWOOD 6u
+static const uint16_t WOOD_AT[NWOOD][2] = {
+    {0x4488, 0x4448},                  /* BLOCK */
+    {0x0441, 0x4841},                  /* LOG */
+    {0x1010, 0x9010},                  /* RIM */
+    {0x1449, 0x1449},                  /* CLAVE */
+    {0x0884, 0x4A04},                  /* UDU */
+    {0x5D5D, 0xD5D5},                  /* SHAKER */
+};
+static const uint8_t WOOD_SET[16] = {0, 0, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20,   /* the sounds of each pattern, bits */
+                                     0x03, 0x30, 0x28, 0x32, 0x25, 0x18, 0x07, 0x3F};
+const char *ps_wood_name(int v)
+{
+    static const char *const N[16] = {"WORLD", "OFF", "BLOCK", "LOG", "RIM", "CLAVE", "UDU", "SHAKER",
+                                      "FOREST", "CLAY", "SON", "GROVE", "RAIN", "TALK", "HUT", "ALL"};
+    return N[(unsigned)v & 15u];
+}
+/* a sound: its pitch (Hz), its second partial's ratio and share, how fast it falls (s to 1/e), its pitch's bend as it
+ * strikes (octaves, gone in ~25 ms), its noise, its level, where it stands (0 left .. 1 right) */
+enum { WS_HZ, WS_RATIO, WS_PART, WS_FALL, WS_BEND, WS_NOISE, WS_LEVEL, WS_PAN, WS_N };
+static const float WOOD_SND[NWOOD][WS_N] = {
+    {820.0f, 2.41f, 0.45f, 0.030f, 0.08f, 0.06f, 0.80f, 0.30f},
+    {196.0f, 2.76f, 0.25f, 0.140f, 0.22f, 0.03f, 0.95f, 0.62f},
+    {1720.0f, 1.47f, 0.60f, 0.011f, 0.0f, 0.55f, 0.55f, 0.55f},
+    {2450.0f, 1.0f, 0.0f, 0.026f, 0.0f, 0.0f, 0.55f, 0.72f},
+    {108.0f, 2.02f, 0.18f, 0.190f, -0.55f, 0.10f, 1.00f, 0.40f},
+    {5200.0f, 1.0f, 0.0f, 0.045f, 0.0f, 1.0f, 0.55f, 0.66f},
+};
+static struct {
+    float ph[NWOOD][2], e[NWOOD], d[NWOOD], g[NWOOD], v[NWOOD], b[NWOOD], inc[NWOOD];
+    float lp, hp;                      /* the noise's filter */
+    float lvl;
+    uint32_t rng;                      /* its own noise */
+    uint8_t on;                        /* the voices sounding, bits */
+} wd;
+#ifdef PLAT_HOST
+static struct { int hits, sounds; float peak, hz; } wdh;
+int ps_host_wood(int which)
+{
+    if (which == 0)
+        wdh.hits = wdh.sounds = 0, wdh.peak = 0.0f;
+    return which == 1 ? wdh.hits : which == 2 ? wdh.sounds : which == 3 ? (int)(wdh.peak * 1000.0f + 0.5f)
+         : which == 4 ? (int)(wdh.hz + 0.5f) : 0;
+}
+#endif
+static void wood_step(const world_t *w, uint32_t t, uint32_t beat, uint32_t bar, uint32_t rb)
+{
+    int p = par[P_WOOD_PATTERN], own = p == 0, lv = par[P_WOOD_LEVEL], dens = par[P_WOOD_DENSITY];
+    uint32_t i = beat * 4u + t / 6u, k, set;
+    if (t % 6u || !ps_world_is_chill(world) || s.ib || (own && bar < 4u))
+        return;
+    if (s.sec != SEC_MAIN && !(build_grooves() && !build_breath(beat) && filter_in(PART_PERC, beat)))
+        return;
+    if (own)
+        p = w->wood;
+    set = WOOD_SET[p & 15];
+    if (!set)
+        return;
+    wd.lvl = 0.30f * (float)(lv ? lv : w->wood_level ? w->wood_level : 45) / 100.0f;
+    for (k = 0; k < NWOOD; k++) {
+        uint32_t m = WOOD_AT[k][rb & 1u], at = rb * 16u + i, salt = 0x300Du + 977u * k;
+        float vel, hz;
+        if (!(set >> k & 1u))
+            continue;
+        if (m >> i & 1u) {
+            if (dens < 50 && (m & ((1u << i) - 1u)) && vary_u(at, salt) >= (float)dens / 50.0f)
+                continue;
+            vel = i % 4u == 0u || k == 5u ? 1.0f : 0.78f;
+            if (k == 5u && (i & 1u))
+                vel = 0.55f;
+        } else if (dens > 50 && vary_u(at, salt) < 0.008f * (float)(dens - 50))
+            vel = 0.38f;
+        else
+            continue;
+        hz = WOOD_SND[k][WS_HZ] * fm_exp2f((float)par[P_WOOD_TUNE] / 12.0f);
+        wd.inc[k] = hz / PS_SR;
+        wd.e[k] = 1.0f;
+        wd.d[k] = fm_expf(-1.0f / (WOOD_SND[k][WS_FALL] * PS_SR));
+        wd.b[k] = WOOD_SND[k][WS_BEND];
+        wd.v[k] = vel;
+        if (wd.g[k] < 0.001f)          /* (still sounding: on from where its wave is, no click) */
+            wd.ph[k][0] = wd.ph[k][1] = 0.0f;
+        wd.on |= (uint8_t)(1u << k);
+#ifdef PLAT_HOST
+        wdh.hits++;
+        wdh.sounds |= 1 << k;
+        wdh.hz = hz;
+#endif
+    }
+}
+
 /* the bass's turns: at a phrase's end, two beats a few notes off the root (semitones, by the sixteenth; the offbeat's
  * one note takes the last). Up only: below the root is too low to hear. The second beat is the last the bass sounds
  * (before a fill or ROLL: a beat earlier) */
@@ -2156,8 +2337,9 @@ static void turn_draw(const world_t *w, uint32_t rb)   /* a phrase begins: its e
 static int pop_at(uint32_t rb, uint32_t tick)
 {
     uint32_t p = tick % TPBAR;
-    return m.groove > 0.0f && (p == 15u * 6u || (p == 7u * 6u && m.groove >= 0.5f)) &&
-           (fx.half || fx.auto_half || half_build() || bass_pat(rb) >= 4u);
+    uint32_t pat = bass_pat(rb);       /* (CHILL's further grooves: none, their own sixteenths swing) */
+    return m.groove > 0.0f && (p == 15u * 6u || (p == 7u * 6u && m.groove >= 0.5f)) && pat < PAT_CHILL0 &&
+           (fx.half || fx.auto_half || half_build() || pat >= 4u);
 }
 static void bass_go(const world_t *w, float len, float room, int note)   /* the bass strikes: its gate of len ticks,
                                         * its room room ticks (the tempo's, as swung), its note over the root */
@@ -2284,6 +2466,7 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
     fx.auto_spring = s.splash_n != 0;
     if (kf == KF_ROLL)
         bass_rests = 1;
+    wood_step(w, t, beat, bar, rb);
 #ifdef PLAT_HOST
     {
         int was = ps_stat(0);
@@ -2321,8 +2504,10 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
         }
     }
     if (t == 0u && beat == 0u && shape_want != PS_SHAPE_AUTO) {   /* a shape held (GROOVE's ALGORITHM): from this bar */
-        static const uint8_t PAT[PS_NSHAPE] = {0, 0, 1, 3, 4, 5};
+        static const uint8_t PAT[PS_NSHAPE] = {0, 0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11};
         s.pat = PAT[(unsigned)shape_want % PS_NSHAPE];
+        if (s.pat >= PAT_CHILL0 && !ps_world_is_chill(world))   /* (CHILL's only) */
+            s.pat = 0;
         s.trip_at = 255;
     }
     ps_ui.section = (int8_t)s.sec;
@@ -2381,9 +2566,41 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
                 kick_long(2);
                 ps_ui.hits[HIT_KICK]++;
             }
-        } else if (slow_at(rb, i, 1) && !bass_rests && !(w->skip && rnd() % 100u < w->skip))
-            bass_note(w, bass_pat(rb) == 4u ? 24u : 48u, 0);
+        } else if (slow_at(rb, i, 1) && !bass_rests && !(w->skip && rnd() % 100u < w->skip)) {
+            uint32_t span = bass_pat(rb) == 4u ? 24u : 48u, gap = 1u, ev;
+            if (bass_pat(rb) >= PAT_CHILL0) {   /* (a further groove's: up to its next stroke, the pair's end at most) */
+                const uint16_t *g = GROOVE[(bass_pat(rb) - PAT_CHILL0) % 6u];
+                ev = (uint32_t)g[0] | g[1];
+                i = p / 12u;
+                while (i + gap < 16u && !(ev >> (i + gap) & 1u))
+                    gap++;
+                span = 12u * gap;
+            }
+            bass_note(w, span, 0);
+        }
         return;
+    }
+    {
+        uint32_t gk, gb;
+        if (!(fx.half || fx.auto_half || half_build()) && groove_bar(rb, &gk, &gb)) {   /* a further groove, or a bar
+                                        * with the kick varied: each stroke's room up to the next one (the bar's end
+                                        * at most, for a note) */
+            uint32_t six = beat * 4u + t / 6u, ev = gk | gb, gap = 1u, pat = bass_pat(rb);
+            if (t % 6u || !(ev >> six & 1u))
+                return;
+            while (gap < 16u && !(ev >> ((six + gap) & 15u) & 1u))
+                gap++;
+            if (gk >> six & 1u) {
+                if (!kick_rests) {
+                    s.k_t = 0.0f;
+                    s.k_ph = 0.0f;
+                    kick_long(pat >= 4u && gap >= 2u);
+                    ps_ui.hits[HIT_KICK]++;
+                }
+            } else if (!bass_rests && !(w->skip && rnd() % 100u < w->skip))
+                bass_note(w, 6u * (six + gap > 16u ? 16u - six : gap), pat < 4u ? bass_turn(rb, beat, t, pat) : 0);
+            return;
+        }
     }
     if (fx.half || fx.auto_half || half_build() || bass_pat(rb) == 4u) {   /* HALF (a black key held, a build, or the
                                         * shape): half time, the kick on 1 and 3, the bass's roll over two beats (K-B-B-B,
@@ -2730,6 +2947,59 @@ static void perc(const world_t *w, float dt, float *l, float *r)
         *r += 1.1f * x;
         if ((s.x_t += dt) > 3.0f)
             s.x_t = -1.0f;
+    }
+}
+
+/* the woody percussion, a sample: l and r added to (only while a voice sounds) */
+static void wood(float *l, float *r)
+{
+    uint32_t k;
+    float n;
+    if (!wd.rng)
+        wd.rng = 0x3C6EF372u;
+    wd.rng ^= wd.rng << 13;
+    wd.rng ^= wd.rng >> 17;
+    wd.rng ^= wd.rng << 5;
+    n = (float)(int32_t)wd.rng * (1.0f / 2147483648.0f);
+    wd.lp += (n - wd.lp) * 0.55f;      /* (its top rounded, its lows off: a band up high) */
+    wd.hp += (wd.lp - wd.hp) * 0.22f;
+    n = wd.lp - wd.hp;
+    for (k = 0; k < NWOOD; k++) {
+        const float *q = WOOD_SND[k];
+        float x, inc;
+        if (!(wd.on >> k & 1u))
+            continue;
+        /* its level reaches a stroke's in about a millisecond (the shaker's in ten: its swish), and follows its fall */
+        wd.g[k] += (wd.e[k] * wd.v[k] - wd.g[k]) * (k == 5u ? 0.004f : 0.04f);
+        wd.e[k] *= wd.d[k];
+        if (wd.e[k] < 0.0004f && wd.g[k] < 0.0006f) {
+            wd.on &= (uint8_t)~(1u << k);
+            wd.g[k] = wd.e[k] = 0.0f;
+            continue;
+        }
+        x = q[WS_NOISE] > 0.0f ? q[WS_NOISE] * n * (k == 5u ? 1.0f : wd.e[k] * wd.e[k]) : 0.0f;
+        if (k != 5u) {
+            inc = wd.inc[k];
+            if (wd.b[k] != 0.0f) {
+                inc *= 1.0f + 0.69f * wd.b[k];
+                wd.b[k] *= 0.9991f;
+                if (fm_fabsf(wd.b[k]) < 0.0005f)
+                    wd.b[k] = 0.0f;
+            }
+            x += fm_sin_turns(wd.ph[k][0]);
+            if (q[WS_PART] > 0.0f)
+                x += q[WS_PART] * fm_sin_turns(wd.ph[k][1]);
+            if ((wd.ph[k][0] += inc) >= 1.0f)
+                wd.ph[k][0] -= 1.0f;
+            if ((wd.ph[k][1] += inc * q[WS_RATIO]) >= 1.0f)
+                wd.ph[k][1] -= 1.0f;
+        }
+        x *= wd.g[k] * q[WS_LEVEL] * wd.lvl;
+        *l += x * (1.0f - q[WS_PAN]) * 1.6f;
+        *r += x * q[WS_PAN] * 1.6f;
+#ifdef PLAT_HOST
+        wdh.peak = fm_maxf(wdh.peak, fm_fabsf(x));
+#endif
     }
 }
 
@@ -3211,6 +3481,34 @@ static void tempo(const world_t *w)
     coefs(w);
 }
 
+#ifdef PLAT_HOST
+static struct { uint32_t cur, last, seen[32]; int n, run, best; uint8_t ok; } kv;
+int ps_host_kv(int which)
+{
+    if (which == 0)
+        kv.n = kv.run = kv.best = kv.ok = 0;
+    return which == 1 ? kv.n : which == 2 ? kv.best : 0;
+}
+static void kv_step(void)              /* (before a tick's step) a bar begins: the last one counted, if whole */
+{
+    int i;
+    if (s.tick % TPBAR)
+        return;
+    if (kv.ok && s.sec == SEC_MAIN && kv.cur) {
+        for (i = 0; i < kv.n && kv.seen[i] != kv.cur; i++)
+            ;
+        if (i == kv.n && kv.n < 32)
+            kv.seen[kv.n++] = kv.cur;
+        kv.run = kv.run && kv.cur == kv.last ? kv.run + 1 : 1;
+        if (kv.run > kv.best)
+            kv.best = kv.run;
+        kv.last = kv.cur;
+    }
+    kv.cur = 0;
+    kv.ok = 1;
+}
+#endif
+
 void ps_render(float *outl, float *outr, uint32_t n)
 {
     const world_t *w = &W[world];
@@ -3268,6 +3566,12 @@ void ps_render(float *outl, float *outr, uint32_t n)
         s.trip_at = 255;
         s.turn = 0;
         s.kf = KF_NONE;
+        wd.on = 0;
+        {
+            uint32_t k;
+            for (k = 0; k < NWOOD; k++)
+                wd.g[k] = wd.e[k] = 0.0f;
+        }
         mtg.on = 0;
         ev.pending = 0;                /* (keys pressed while resting are not thrown in a heap) */
         take.n = take.arm = take.rec = 0;   /* (the keys' loop gone) */
@@ -3452,7 +3756,17 @@ void ps_render(float *outl, float *outr, uint32_t n)
                     hf.at6 = hf.frame;
 #endif
                 s.drift = 0.5f - 0.5f * fm_cosf((float)(s.tick % (16u * TPBAR)) / (float)(16u * TPBAR) * 6.2831853f);
+#ifdef PLAT_HOST
+                {
+                    uint32_t kicks = ps_ui.hits[HIT_KICK];
+                    kv_step();
+                    step(w);
+                    if (ps_ui.hits[HIT_KICK] != kicks)
+                        kv.cur |= 1u << (s.tick % TPBAR / 6u);
+                }
+#else
                 step(w);
+#endif
                 s.tick++;
                 ps_ui.tick = s.tick;
                 s.next += tick_at(s.tick - 1u, s.tick_len);   /* (FUNK: swung) */
@@ -3490,6 +3804,8 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 s.hp_b[0] = s.hp_b[1] = 0.0f;
             c = kick_g * pg[PART_KICK] * s_kick + bass_g * pg[PART_BASS] * s_bass;
             perc(w, dt, &l, &r);
+            if (wd.on)                 /* (the woody percussion: PERC's level, mute, TONE and send over it too) */
+                wood(&l, &r);
             if (cf.p_lp < 1.0f) {      /* TONE under 50: darker */
                 s.p_lp[0] += (l - s.p_lp[0]) * cf.p_lp;
                 s.p_lp[1] += (r - s.p_lp[1]) * cf.p_lp;

@@ -149,7 +149,7 @@ Every button glows dim, and the button of the page you are on glows bright. The 
 | HOME | MAIN, GROOVE |
 | SEQ | BREAK, BUILD, AUTO |
 | SEL | KICK, BASS |
-| ENV | PERC, EVENTS, ATMOS |
+| ENV | PERC (in CHILL again: WOOD, its second page), EVENTS, ATMOS |
 | LFO | LINE, LINE SEQ, LINE 2, LINE 2 SOUND |
 | EDIT | MIX |
 | FX | ECHO |
@@ -180,7 +180,7 @@ They are not saved (see 10. Saving).
 | --- | --- |
 | MAIN | Turns the kit. Turn it forward and one or a few of the sounding parts take another type from the next bar; the more you turn within a bar, the more parts change, up to three. Turn it back for the kit before, up to eight steps. |
 | GROOVE | The shape of the bass. |
-| KICK, BASS, PERC, EVENTS, ATMOS, LINE | The type of that part, one of five or six (LINE: nine). The new type begins from the part's next note. |
+| KICK, BASS, PERC (and WOOD), EVENTS, ATMOS, LINE | The type of that part, one of five or six (LINE: nine). The new type begins from the part's next note. |
 | LINE SEQ | The line's style: AUTO, SPARSE or RIFF. |
 | LINE 2, LINE 2 SOUND | The type of the line's second voice, B: SAME (A's type, following it) or one of the line's nine. |
 | MIX | The type of the track TRACK has chosen. |
@@ -245,6 +245,9 @@ The base of the groove: the speed, the root, the fills and the percussion's rest
 - FILLS (default 8): how often the last beat of a bar turns into a fill, with the bass resting and a clap rolling up, and how often a
   phrase ends in a twist of the kick. OFF, or every 32, 16, 8 or 4 bars. That is the usual distance; for a while it may be
   halved or doubled, more often with DRIFT higher. The fills always fall on the ends of 4, 8, 16 or 32 bars.
+  In CHILL, FILLS also keeps the kick from repeating (at anything but OFF, from bar 17): every fourth bar has a kick
+  more, a phrase's last bar two, and now and then a bar between them too, more often with FILLS higher. In HALF, DUB
+  and the six grooves below as well. At OFF the kick plays each shape as written.
 - SIT OUT (default 25): how often one of the percussion (the hats, the open hat, the clap, the ride) rests for a whole phrase.
   At 0 never.
 
@@ -260,6 +263,18 @@ ALGORITHM picks the shape of the bass. The new shape begins from the next bar.
 | DUB | The kick on 1 and on the "and" after 3, three long bass notes between them (on the "and" after 1, after 2, and on 4). The kick rings longer. No twists of the kick. |
 
 In AUTO, HALF and DUB come only in the chill worlds (see 9.1).
+
+In CHILL, six more grooves follow DUB as you turn ALGORITHM (in PSY it goes round from DUB to AUTO). They play only
+while you hold them there; AUTO does not choose them. HALF (ECHO's black key) plays them over two bars.
+
+| Groove | How it plays |
+| --- | --- |
+| ONE DROP | Reggae's: nothing on the 1, the kick and the clap together on 3 alone, four bass notes round them. |
+| STEPPER | The kick on every beat, the clap on 3, the bass between the kicks and doubled into 3 and into the next bar. |
+| BROKEN | A breakbeat: the kick on 1, on the "and" of 2 and on the last sixteenth of 3, the clap on 2 and 4, three bass notes. |
+| LAZY | Downtempo: the kick on 1 and a sixteenth behind 3, the clap on 2 and 4, the bass dragging after them. |
+| TUMBLE | Two kicks falling into the middle of the bar after the one on 1, the clap on 3, the bass in pairs. |
+| BREATH | The emptiest: one kick a bar, the clap on 3, two long bass notes. |
 
 ### 5.3 BREAK
 
@@ -464,6 +479,23 @@ ALGORITHM picks the type.
 | TICK | Short and thin, dry ticks. |
 | GRIT | The noise held in steps, dust in the machine. |
 | SEED | A narrow, lower band of noise that swells in slowly and crackles in sparse grains, a shaker's seeds. |
+
+#### WOOD (CHILL)
+
+Press ENV on PERC and you are on WOOD, the percussion's second page: six woody sounds, a woodblock, a log drum, a rim,
+a clave, an udu (a clay pot, its pitch bending up) and a shaker. PSY has no such page.
+
+- PATTERN (default WORLD): what plays. WORLD is the world's own: MOSS TEMPLE plays FOREST, FERN CAVE the LOG and CLAY
+  DRUMS CLAY, quietly, from bar 5; the other worlds none. OFF is none. BLOCK, LOG, RIM, CLAVE, UDU and SHAKER play one
+  sound alone, and after them a few play together: FOREST (block, log), CLAY (udu, shaker), SON (clave, shaker), GROVE
+  (log, udu, shaker), RAIN (block, rim, shaker), TALK (clave, udu), HUT (block, log, rim), ALL.
+- LEVEL (default WORLD): how loud. WORLD is the world's own level (in a world without wood of its own, a middling one).
+- TUNE (default 0): the sounds' pitch, an octave down to an octave up.
+- DENSITY (default 50): 50 plays the pattern as it is. Below, strokes are left out, at 0 all but each sound's first of
+  the bar; above, soft strokes join between.
+
+The wood plays with the groove and rests in a break. It is part of the percussion: PERC's level, send and mute on MIX
+and PERC's TONE work on it too. ALGORITHM here picks the percussion's type, as on PERC.
 
 ### 5.9 EVENTS
 
