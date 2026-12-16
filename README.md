@@ -17,6 +17,10 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
   Up to 75: a shorter, snappier bass with octave pops and a wah, a wahier line, dorian sounds, a minor ninth chord. Up
   to 100: swing, ghost claps and, in HALF and DUB, short bass pops between the eighths. PSY's DARK is as it was.
 - **TEMPO's ring** shows only the range a world can reach (from the slowest it may go to 20 above its own).
+- **More grooves in CHILL.** GROOVE's ALGORITHM has six more after DUB: ONE DROP, STEPPER, BROKEN, LAZY, TUMBLE and
+  BREATH. And with FILLS on, the kick does not play the same bar for minutes: every fourth bar it varies.
+- **Woody percussion in CHILL.** ENV's second page, WOOD: woodblock, log drum, rim, clave, udu and shaker, alone or
+  together, with pattern, level, tune and density. MOSS TEMPLE, FERN CAVE and CLAY DRUMS play some by themselves.
 - **It starts in STILL WATER, paused.** Always in the slowest world (CHILL), whatever world and mode were saved; knobs,
   Lights and Theme come back as saved. After the logo it waits for PLAY (or MIDI start).
 - **A light screen in CHILL**, each colour chosen again to read well on it. PSY keeps RhinoTiger's dark one.
@@ -112,7 +116,7 @@ it: back it up first.
 | HOME | MAIN: the four macros Energy, Detail, Dark (CHILL: FUNK), Drift; again: GROOVE (Tempo, Root, Fills, Sit out) |
 | SEQ | BREAK (Breaks, Length, Gap, Morph); again: BUILD (type, ending, length); again: AUTO (AUTO PLAY, Minutes, Seed, Perform) |
 | SEL | KICK (Tune, Drive, Punch, Decay); again: BASS (Bite, Decay, Length, Drive) |
-| ENV | PERC (Hats, Open, Clap, Tone); again: EVENTS (Density, Runs, Pitch, Spread) |
+| ENV | PERC (Hats, Open, Clap, Tone); again (CHILL): WOOD (Pattern, Level, Tune, Density); again: EVENTS (Density, Runs, Pitch, Spread) |
 | LFO | LINE (Bite, Decay, Length, Drive); again: LINE SEQ (on AUTO: Riff, Swap, Density, Mutate; the sparse line and the riff have knobs of their own); again: LINE 2 (Mode, Level, Octave, Density); again: ATMOS (Colour, Air, Motion, Depth). Held on LINE, LINE SEQ or LINE 2: the phrase is drawn anew |
 | EDIT | MIX: a part's Level, Send and Mute (the kick's and the bass's Send: CHILL only) |
 | FX | ECHO (Feedback, Tone, Time, Level); the keys play the effects |
