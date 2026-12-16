@@ -36,9 +36,9 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
 - **FEEDBACK to 120, in both modes.** Over 95 the echo is held under about -6 dB instead of growing louder; over 100 it
   is crushed too, every repeat again (at 120 about 4 bits, an eighth of the rate): a chiptune's echo.
 - **Intros with a voice.** SAVE tapped twice quickly calls an intro: a break gone much deeper, sixteen bars, the
-  atmosphere at its own level. Toward its end one spoken clip plays, repeated to fill about five bars, starting nearly
-  dry and growing stranger through one of six psy treatments. The echo of its last word is held at feedback 100 through
-  a one-bar dub build and let go over the first bar of the drop. Resting, SAVE twice arms the intro for the next PLAY,
+  atmosphere at its own level. Toward its end one spoken clip plays once (a short one is
+  filled up with its last words), starting nearly dry and growing stranger through one of six psy treatments. The echo
+  of its last word is held at feedback 100 through a one-bar dub build and let go over the first bar of the drop. Resting, SAVE twice arms the intro for the next PLAY,
   and with voices on the FM-1 the first PLAY after power-on begins with it. The clips are your own, sent over USB with
   `tools/voices.py`; BUILD's K4 picks one, or AUTO. AUTO PLAY begins its sets in one; then one comes between two
   chapters 20 minutes or more after the last, and after 30 minutes at the next break that is not a short one.
