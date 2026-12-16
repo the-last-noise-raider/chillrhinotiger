@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
-# Power-on: always the slowest world (STILL WATER, CHILL, 76), whatever world and mode were saved; the knobs, Lights
+# Power-on: always the route's first world (STILL WATER 1, CHILL, 76), whatever world and mode were saved; the knobs, Lights
 # and THEME as saved. TEMPO's knob as saved too (there never under 75 BPM). Nothing is marked unsaved.
 wait 600
 expect world 11
@@ -14,7 +14,7 @@ expect held 0
 expect playing 0
 
 # another chill world saved, with a knob, TEMPO slowed, Lights and THEME
-turn PRESET -3              # MOSS TEMPLE
+turn PRESET 10              # MOSS TEMPLE 1
 wait 100
 expect world 8
 turn K1 5                   # MAIN: Energy
@@ -57,12 +57,12 @@ wait 30
 said INFRA
 turn K2 -1
 wait 30
-turn PRESET -3              # MOSS TEMPLE: the saved TEMPO all there, 100 - 10
+turn PRESET 10              # MOSS TEMPLE 1: the saved TEMPO all there, 100 - 10
 wait 100
 expect world 8
 expect bpm 90
 
-# a saved PSY world: CHILL all the same, the slowest; MODE to PSY as from a start (COLD SIGNAL)
+# a saved PSY world: CHILL all the same, the route's first; MODE to PSY as from a start (COLD SIGNAL)
 turn K4 -1
 wait 100
 expect mode 0

@@ -6,7 +6,7 @@
 # (kv mark: from there, kick_kinds the different bars of kicks struck, kick_run the longest run of the same one.)
 # MOSS TEMPLE, 100: a bar 2.4 s.
 wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 2370
 expect world 8
 listen

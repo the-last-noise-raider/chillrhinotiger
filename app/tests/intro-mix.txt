@@ -5,7 +5,7 @@
 # target x100 (MOSS TEMPLE's groove: 90; a plain break's: 100). (MOSS TEMPLE, 100 BPM: a bar 2.4 s; the intro's bar 16
 # from 36 s after PLAY, its build's bar from 38.4 s, the drop at 40.8 s.)
 wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 2370
 expect world 8
 listen

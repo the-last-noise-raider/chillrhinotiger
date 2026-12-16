@@ -6,7 +6,7 @@
 # (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
 # play began, the logo's end)   (was: the logo (face, characters, all): silent, the play begins as it goes)
 tap GLO
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 30
 expect world 8
 turn K4 -1
@@ -35,7 +35,7 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 1
+turn PRESET 2
 wait 100
 tap PLAY
 wait 200
@@ -47,7 +47,7 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 1
+turn PRESET 3
 wait 100
 tap PLAY
 wait 200
@@ -59,7 +59,7 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 1
+turn PRESET -15
 wait 100
 tap PLAY
 wait 200
@@ -73,7 +73,7 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 1
+turn PRESET 2
 wait 100
 tap PLAY
 wait 200
@@ -87,7 +87,7 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 1
+turn PRESET 2
 wait 100
 tap PLAY
 wait 200
@@ -101,7 +101,7 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 1
+turn PRESET 16
 wait 100
 tap PLAY
 wait 200
@@ -115,7 +115,7 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 1
+turn PRESET -14
 wait 100
 tap PLAY
 wait 200
@@ -129,7 +129,7 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 1
+turn PRESET 2
 wait 100
 tap PLAY
 wait 200
@@ -148,7 +148,7 @@ wait 30
 expect page 1
 tap PLAY
 wait 100
-turn PRESET 1
+turn PRESET 2
 wait 100
 turn ALGO 4
 wait 30
@@ -175,7 +175,7 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 1
+turn PRESET 2
 wait 100
 turn ALGO -1
 wait 30
@@ -202,7 +202,7 @@ wavstop
 expect peak_db_max <0
 tap PLAY
 wait 100
-turn PRESET 1
+turn PRESET 3
 wait 100
 turn ALGO -1
 wait 30

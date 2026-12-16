@@ -9,7 +9,7 @@
 # playing (its hall's tail not counted); voice_clip: which (1..), voice_fx, voice_tail; voice_starts: clips begun
 # since "hits mark"; voice_peak: the voice's highest since "voicepeak reset", x100. Recorded: voice-fx.wav
 wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 2370
 expect world 8
 # (the first PLAY after power-on, with a bank on it, would begin in the intro: one taken before the bank is there)

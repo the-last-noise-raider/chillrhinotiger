@@ -9,10 +9,11 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
 
 ## What is different from RhinoTiger
 
-- **A chill mode.** GLOBAL's MODE turns between PSY and CHILL. CHILL has nine psy-chill worlds of its own (MOSS TEMPLE,
-  SLOW TIDE, AMBER ORBIT, STILL WATER, FERN CAVE, NIGHT BLOOM, SLOW COMET, CLAY DRUMS, DUST LANTERN), down to 75 BPM, the
-  bass in half time or dub. AUTO PLAY plays them too, between 75 and 125 BPM. A turn of MODE while it plays takes two
-  bars: the old world plays on while the tempo glides to the new world's, then the new world begins.
+- **A chill mode.** GLOBAL's MODE turns between PSY and CHILL. CHILL has nine psy-chill worlds of its own in 21 parts (STILL WATER
+  1 and 2 up to SLOW COMET 1 to 3), 76 to 120 BPM. They make one route: it builds up, takes a breather in its second
+  half, rises to a climax and comes down again. PRESETS steps through it and AUTO PLAY plays it, leaving parts out to
+  fit 30, 60 or 90 minutes. From one part to the next the tempo glides over two bars. A turn of MODE while it plays
+  takes two bars too: the old world plays on while the tempo glides to the new world's, then the new world begins.
 - **FUNK in CHILL.** MAIN's third knob is FUNK there instead of DARK. 0: rounder, longer, plainer. 50: CHILL as it is.
   Up to 75: a shorter, snappier bass with octave pops and a wah, a wahier line, dorian sounds, a minor ninth chord. Up
   to 100: swing, ghost claps and, in HALF and DUB, short bass pops between the eighths. PSY's DARK is as it was.
@@ -20,8 +21,8 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
 - **More grooves in CHILL.** GROOVE's ALGORITHM has six more after DUB: ONE DROP, STEPPER, BROKEN, LAZY, TUMBLE and
   BREATH. And with FILLS on, the kick does not play the same bar for minutes: every fourth bar it varies.
 - **Woody percussion in CHILL.** ENV's second page, WOOD: woodblock, log drum, rim, clave, udu and shaker, alone or
-  together, with pattern, level, tune and density. MOSS TEMPLE, FERN CAVE and CLAY DRUMS play some by themselves.
-- **It starts in STILL WATER, paused.** Always in the slowest world (CHILL), whatever world and mode were saved; knobs,
+  together, with pattern, level, tune and density. Most of CHILL's parts play some by themselves.
+- **It starts in STILL WATER 1, paused.** Always in the route's first part (CHILL), whatever world and mode were saved; knobs,
   Lights and Theme come back as saved. After the logo it waits for PLAY (or MIDI start).
 - **A light screen in CHILL**, each colour chosen again to read well on it. PSY keeps RhinoTiger's dark one.
 - **Effects of its own in CHILL.** On the ECHO page six keys play other effects: 3/16 instead of 1/4T, 3/32 instead of 1/8T, PHASER instead
@@ -60,19 +61,31 @@ The manual, [app/docs/MANUAL.md](app/docs/MANUAL.md), describes all of it (the J
 PRESETS picks a world, from the next bar; GLOBAL's MODE picks the set. Each world has its own tempo, root, bass,
 percussion, line, sounds, atmosphere and breaks; the knobs work inside it (see the manual's 9.).
 
-**CHILL**: nine worlds, slowest to fastest (as PRESETS goes round them)
+**CHILL**: nine worlds in 21 parts, in the route's order (as PRESETS steps through them)
 
 | World | BPM | Root | Character |
 | --- | --- | --- | --- |
-| STILL WATER | 76 | D | The calmest: a soft bass, the atmosphere all the way up, a flute, few sounds thrown. The world it starts in. |
-| FERN CAVE | 78 | D# | Deep psydub: mostly DUB, a dark bass and dark hats, low sounds, a flute. |
-| NIGHT BLOOM | 82 | E | Dark psybient: mostly HALF, a line creeping by semitones, low sounds. |
-| SLOW COMET | 86 | F# | Space chill: a bright high line floating with a wah, the atmosphere up, high sounds. |
-| CLAY DRUMS | 90 | G | Organic: a woody clap, long shaker-like hats, a ride, gurgling sounds, a sparse bass, a plucked line. |
-| DUST LANTERN | 94 | F | Downtempo with drive: the roll most of the time, a warm gliding line. |
-| MOSS TEMPLE | 100 | E | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front. |
-| SLOW TIDE | 108 | F | Psydub: the bass mostly in HALF, a line that swings like a wah. |
-| AMBER ORBIT | 116 | F# | Melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter, busier line. |
+| STILL WATER 1 | 76 | D | The calmest: a soft bass, the atmosphere all the way up, a flute, few sounds thrown. The world it starts in. |
+| STILL WATER 2 | 78 | D | LAZY, a whistle far off, a little shaker. |
+| FERN CAVE 1 | 78 | D# | Deep psydub: mostly DUB, a dark bass and dark hats, low sounds, a flute. |
+| FERN CAVE 2 | 80 | D# | ONE DROP, a grove of wood, a low wah line. |
+| NIGHT BLOOM 1 | 82 | E | Dark psybient: mostly HALF, a line creeping by semitones, low sounds. |
+| NIGHT BLOOM 2 | 86 | E | LAZY, a rim, the line an octave up and playing more. |
+| CLAY DRUMS 1 | 90 | G | Organic: a woody clap, long shaker-like hats, a ride, gurgling sounds, a sparse bass, a plucked line. |
+| CLAY DRUMS 2 | 92 | G | TUMBLE, talking wood (clave and udu), a busier pluck. |
+| DUST LANTERN 1 | 94 | F | Downtempo with drive: the roll most of the time, a warm gliding line. |
+| DUST LANTERN 2 | 98 | F | BROKEN, claves and shaker, funkier, the line more awake. |
+| MOSS TEMPLE 1 | 100 | E | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front. |
+| MOSS TEMPLE 2 | 104 | E | STEPPER, a hut's wood, the line out of hiding. |
+| SLOW TIDE 1 | 108 | F | Psydub: the bass mostly in HALF, a line that swings like a wah. |
+| SLOW TIDE 2 | 110 | F | STEPPER, udu and shaker, funk, the wah line forward, a ride. |
+| SLOW TIDE 3 | 110 | F | The breather: BREATH, a flute, the atmosphere back up, no wood. |
+| AMBER ORBIT 1 | 116 | F# | Melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter, busier line. |
+| AMBER ORBIT 2 | 118 | F# | BROKEN, forest wood, a ride, more funk, the line wider. |
+| AMBER ORBIT 3 | 120 | F# | The climax: STEPPER, all the wood, the most funk, a high busy line. |
+| SLOW COMET 1 | 106 | F# | The way down begins: TUMBLE, claves, the bright line still playing. |
+| SLOW COMET 2 | 96 | F# | LAZY, a whistle, a little rain of wood. |
+| SLOW COMET 3 | 86 | F# | Space chill: a bright high line floating with a wah, the atmosphere up, high sounds. |
 
 **PSY**: RhinoTiger's eight, as they were
 

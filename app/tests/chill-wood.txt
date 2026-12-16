@@ -6,7 +6,7 @@
 # (wood mark: from there, wood_hits its strokes, wood_sounds which struck, 1 << BLOCK .. SHAKER, wood_peak its highest
 # x1000; wood_hz the pitch of the last stroke.) MOSS TEMPLE, 100: a bar 2.4 s.
 wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 2370
 expect world 8
 listen

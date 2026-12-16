@@ -4,7 +4,7 @@
 # from where its speech ends, not from the clip's end (the bank of voices.py longbank: LONG, 7.5 s; HUSH, 2 s with its
 # last 0.6 s silent). (MOSS TEMPLE, 100 BPM: a beat 0.6 s, a bar 2.4 s; the last bar's line 36 s after PLAY.)
 wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 2370
 expect world 8
 listen

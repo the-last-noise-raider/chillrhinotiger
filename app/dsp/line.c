@@ -43,7 +43,7 @@
  *   YOI    the modulation swelling in over the note's first third, then falling slowly: a voice saying "yoi"
  *   TWIN   a saw's lead (the modulator on the note, deep and held: not the world's squelch), on two carriers
  *          ~10 cents under and over the note, one leaning left, one right: beating, wide; its notes a little longer
- * CHILL's two more, the winds (PSY has none; STILL WATER and FERN CAVE play the flute by themselves):
+ * CHILL's two more, the winds (PSY has none; a few calm chill worlds play one by themselves, psy.c W's line_type):
  *   FLUTE    a sine fed back a little (more on accents), breath (noise in a band round twice the note), a chiff as it
  *            is tongued, a soft attack (~50 ms) and release (~120 ms), a vibrato coming in late
  *   WHISTLE  a near-pure sine, a trace of narrow noise on it, a quick attack (~20 ms), gliding from note to note, a

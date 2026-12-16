@@ -33,15 +33,15 @@ turn K4 -60
 tap HOME
 wait 50
 # the other flute world; a world without: ACID again; back: the flute again
-turn PRESET 1
+turn PRESET 2
 wait 8000
 expect world_playing 12
 expect line_type 9
-turn PRESET 1
+turn PRESET 2
 wait 8000
 expect world_playing 13
 expect line_type 0
-turn PRESET -2
+turn PRESET -4
 wait 8000
 expect world_playing 11
 expect line_type 9
@@ -72,11 +72,11 @@ said FLUTE
 # a world left with a type chosen by hand: it stays
 turn ALGO 1
 wait 50
-turn PRESET 2
+turn PRESET 4
 wait 8000
 expect world_playing 13
 expect line_type 10
-turn PRESET -2
+turn PRESET -4
 wait 8000
 expect line_type 10
 # the second voice: its own type FLUTE, then WHISTLE (the first ACID), CANON: it plays all of it
@@ -95,7 +95,7 @@ expect lb_type 10
 said FLUTE
 expect line_hz_reset 0
 peakreset
-wait 60000
+wait 150000
 expect lb_wind_notes >3
 expect lb_hz_min >329
 expect peak_db_max <0

@@ -5,7 +5,7 @@
 # (glide_hit: on that very tick); a knob turned meanwhile stays the hand's; SAVE tapped meanwhile keeps where they go;
 # resting, at once. glide: a glide going on (1)
 wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 2370
 expect world 8
 press PLAY
