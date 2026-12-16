@@ -774,9 +774,9 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
 void ps_voice_play(int clip, int tail, int fx) { vreq_tail = (int8_t)tail, vreq_fx = (int8_t)fx, vreq_clip = (int8_t)clip; }
 void ps_voice_stop(void) { vreq_stop = 1; }
 /* a block, the echo's feedback fb as the knob and the effects have it: the hold's. From the last words' throw at 100
- * (never over: no crusher); from the intro's last bar's line the echo run down like a tape echo: its time (sw) to a
- * quarter over a bar and a half, the feedback easing from 80 to 55 and off in the last half bar before the drop, the return
- * (ret_to) fading out with it. Let go (the drop: the intro and its build behind and the clip over; the voice ended;
+ * (never over: no crusher); it is 80, and from the intro's last bar's line the echo is wound down like a tape echo: its
+ * time (sw) falling ever faster to a 32nd, a beat before the drop, the repeats eating themselves up; the return
+ * (ret_to) faded in the last half beat, for safety. Let go (the drop: the intro and its build behind and the clip over; the voice ended;
  * four bars at the latest): the time the player's again, the loop emptied unheard for one echo's time, the others'
  * sends back over a bar */
 static float vp_hold(float fb, uint32_t n, int frozen)
@@ -808,10 +808,10 @@ static float vp_hold(float fb, uint32_t n, int frozen)
     }
     pos = (float)((s.tick ? s.tick - 1u : 0u) % TPBAR) / (float)TPB;   /* q: beats to the drop */
     q = s.ib ? 4.0f - pos : s.intro && s.sec_bar + 1u == s.sec_len ? 8.0f - pos : 8.0f;
-    u = fm_clampf((8.0f - q) / 6.0f, 0.0f, 1.0f);
-    vp.sw = fm_exp2f(-2.0f * u);
-    vp.ret_to = fm_clampf((q - 0.4f) / 1.6f, 0.0f, 1.0f);
-    return (0.80f - 0.25f * u) * fm_clampf((q - 1.2f) / 0.8f, 0.0f, 1.0f);
+    u = fm_clampf((8.0f - q) / 7.0f, 0.0f, 1.0f);
+    vp.sw = fm_exp2f(-5.0f * u * u);
+    vp.ret_to = fm_clampf((q - 0.1f) / 0.4f, 0.0f, 1.0f);
+    return 0.80f;
 }
 void ps_voice_new_set(void) { vreq_newset = 1; }
 int ps_voice_busy(void) { return vp.on; }
