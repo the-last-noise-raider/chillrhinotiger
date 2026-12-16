@@ -39,8 +39,8 @@ expect voice_peak <95
 wait 3400
 expect voice_starts 4
 expect voice_on 0
-expect voice_bar >10
-expect voice_bar <13
+expect voice_bar >11
+expect voice_bar <15
 expect voice_left >-5
 expect voice_left <101
 expect intro 1

@@ -291,6 +291,26 @@ const char *ps_phase_name(int p, int v)
 static volatile int16_t par[P_NPARAMS];
 const ps_param_t *ps_param(int p) { return &PAR[(unsigned)p % P_NPARAMS]; }
 int ps_get(int p) { return par[(unsigned)p % P_NPARAMS]; }
+/* The knobs the music reads only now and then (SIT OUT: a phrase's start; the MUTATEs: every 4 bars; RIFF, SWAP: a
+ * phrase; MORPH: a drop, 32 bars; BREAKS, GAP: 32 bars; the lengths: a break's, a build's start): as last read, for
+ * the screen (set, not yet taken). Every value is taken on a start's first tick */
+static const uint8_t LATE[11] = {P_SITOUT, P_MORPH, P_BREAKS, P_GAP, P_BREAK_LEN, P_BUILD_LEN, P_LINE_MUTATE,
+                                 P_RF_MUTATE, P_LA_MUTATE, P_LA_RIFF, P_LA_SWAP};
+static volatile int16_t par_used[sizeof LATE];
+static int late_at(int p)              /* knob p's place in LATE, or -1 */
+{
+    int i;
+    for (i = (int)sizeof LATE - 1; i >= 0 && LATE[i] != p; i--)
+        ;
+    return i;
+}
+static int par_take(int p)             /* (p one of LATE's) */
+{
+    int i = late_at(p), v = par[p];
+    if (i >= 0)
+        par_used[i] = (int16_t)v;
+    return v;
+}
 static volatile int16_t par_at[P_NPARAMS];   /* ps_set_at_bar's: values waiting for a bar's first tick (SAVE's glide's
                                               * stepped knobs, on its last one) */
 static volatile uint8_t par_at_on[P_NPARAMS], par_at_any;
@@ -914,7 +934,7 @@ static void kit_forward(int n)         /* n parts or so, or the groove, another 
 static uint8_t morph_wait;             /* the chances gone by since the kit last changed on its own */
 static void kit_morph(float chance)
 {
-    float m = (float)par[P_MORPH] / 100.0f;
+    float m = (float)par_take(P_MORPH) / 100.0f;
     if (m <= 0.0f)
         return;
     if ((float)(rnd() % 1000u) >= 1000.0f * m * chance * (1.0f + 0.5f * (float)morph_wait)) {
@@ -974,6 +994,7 @@ static void kit_step(void)
 }
 static volatile int build_want;        /* PS_BUILD_* (AUTO: the world leans) */
 static volatile int end_want;          /* PS_END_* (AUTO: any but the last) */
+static volatile int build_used, end_used;   /* (the two as the last build took them: par_used's) */
 static volatile int echo_kind;         /* PS_ECHO_* */
 void ps_bass_shape(int k) { shape_want = k >= 0 && k < PS_NSHAPE ? k : PS_SHAPE_AUTO; }
 int ps_bass_shape_now(void) { return shape_want; }
@@ -1424,6 +1445,11 @@ void ps_chill(int on) { want_chill = on != 0; }
 void ps_restart(void) { restart_n++; }
 void ps_ext_bpm(float bpm) { ext_bpm = bpm; }
 int ps_playing(void) { return playing; }
+int ps_late(int p) { return late_at(p) >= 0; }   /* one of LATE's (every other: at once, or within a bar) */
+/* a late knob as the music last took it (stopped, or no tick yet: as set) */
+int ps_taken(int p) { return playing && s.tick && ps_late(p) ? par_used[late_at(p)] : ps_get(p); }
+int ps_build_kind_taken(void) { return playing && s.tick ? build_used : build_want; }
+int ps_build_end_taken(void) { return playing && s.tick ? end_used : end_want; }
 int ps_bar(void) { return (int)(s.tick / TPBAR); }
 int ps_bpm_with(int tempo)
 {
@@ -1791,7 +1817,7 @@ static void perc_step(const world_t *w, uint32_t t, uint32_t beat, uint32_t bar,
         return;
     }
     if (t == 0u && beat == 0u && rb % 8u == 0u) {    /* a phrase begins: who sits it out */
-        float p = (float)par[P_SITOUT] * (1.0f - 0.7f * m.energy);
+        float p = (float)par_take(P_SITOUT) * (1.0f - 0.7f * m.energy);
         s.out = 0;
         if (bar >= 32u && rb > 0u && (float)(rnd() % 100u) < p)   /* (not on a drop's first phrase) */
             s.out = (uint8_t)(1u + rnd() % (w->ride ? 4u : 3u));
@@ -1912,6 +1938,7 @@ static void enter_build(const world_t *w)   /* a build: BUILD's bars, its kind (
         ps_ui.build_kind = ps_ui.build_end = 0;
         return;
     }
+    build_used = k;
     if (k == PS_BUILD_AUTO) {
         uint32_t sum = 0, r, i;
         for (i = 0; i < PS_NBUILD - 1u; i++)
@@ -1928,6 +1955,7 @@ static void enter_build(const world_t *w)   /* a build: BUILD's bars, its kind (
     s.bk = (uint8_t)k;
     ps_ui.build_kind = (int8_t)k;
     k = end_want;                      /* its ending (AUTO: any but the last) */
+    end_used = k;
     if (k == PS_END_AUTO) {
         k = PS_END_BREATH + (int)(rnd() % (s.be >= PS_END_BREATH ? PS_NEND - 2u : PS_NEND - 1u));
         if (s.be >= PS_END_BREATH && k >= s.be)
@@ -1937,7 +1965,7 @@ static void enter_build(const world_t *w)   /* a build: BUILD's bars, its kind (
     ps_ui.build_end = (int8_t)k;
     float u = vary_u(s.builds++, 0xB111u);   /* its length swayed: longer as the rest (p/2), shorter a third as often */
     int d = u < VARY_P / 6.0f ? -1 : u >= 0.5f * VARY_P && u < VARY_P ? 1 : 0;
-    enter(SEC_BUILD, BUILD_BARS[clampi(par[P_BUILD_LEN] + d, 0, 2)] +
+    enter(SEC_BUILD, BUILD_BARS[clampi(par_take(P_BUILD_LEN) + d, 0, 2)] +
                      (k == PS_BUILD_FAKE));   /* (FAKE: its false drop's bar) */
 }
 
@@ -1977,6 +2005,10 @@ static void section_bar(const world_t *w, uint32_t bar)   /* a bar begins: the c
     }
     if (s.sec == SEC_MAIN) {
         uint32_t rb = bar - s.origin;
+        if (rb && rb % 32u == 0u) {    /* (BREAKS and GAP decide here, below) */
+            par_take(P_BREAKS);
+            par_take(P_GAP);
+        }
         if (build)                     /* a build straight from the groove */
             enter_build(w);
         else if (brk && intro)
@@ -1985,7 +2017,7 @@ static void section_bar(const world_t *w, uint32_t bar)   /* a bar begins: the c
             enter(SEC_BREAK, 0);
         else if (par[P_BREAKS] > 0 && rb && rb % 32u == 0u && bar - s.last_drop >= GAP_BARS[clampi(par[P_GAP] + vary_step(0u, 0x6A90u, VARY_P), 0, 3)] &&
                  (float)(rnd() % 100u) < 70.0f * m.drift * ((float)par[P_BREAKS] / 50.0f)) {
-            int k = clampi(par[P_BREAK_LEN], 0, 4), d = vary_step(0u, 0xB7EAu, VARY_P);   /* (swayed as BUILD's) */
+            int k = clampi(par_take(P_BREAK_LEN), 0, 4), d = vary_step(0u, 0xB7EAu, VARY_P);   /* (swayed as BUILD's) */
             uint32_t len = k ? BREAK_BARS[clampi(k + d, 1, 4)]   /* (the world's: half or twice it, 4 to 32) */
                              : (uint32_t)clampi(d < 0 ? w->brk / 2 : d > 0 ? w->brk * 2 : w->brk, 4, 32);
             enter(SEC_BREAK, len);
@@ -2246,6 +2278,14 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
     uint32_t t = s.tick % TPB, beat = s.tick / TPB % 4u, bar = s.tick / TPBAR, rb;
     int groove, on, bass_rests, kick_rests, bass;
     uint32_t kf;
+    if (s.tick == 0u) {                /* a start: nothing waits */
+        unsigned k;
+        for (k = 0; k < sizeof LATE; k++)
+            par_used[k] = par[LATE[k]];
+        build_used = build_want;
+        end_used = end_want;
+        vpick_used = vpick;
+    }
     if (s.tick % TPBAR == 0u) {
         if (par_at_any && bar >= par_at_bar) {   /* the values waiting for this bar: from its first tick */
             unsigned k;

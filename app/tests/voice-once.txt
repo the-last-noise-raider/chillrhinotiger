@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# A quote of three bars or more is said once, ending at the last bar's line; and the throw of its last words is timed
+# from where its speech ends, not from the clip's end (the bank of voices.py longbank: LONG, 7.5 s; HUSH, 2 s with its
+# last 0.6 s silent). (MOSS TEMPLE, 100 BPM: a beat 0.6 s, a bar 2.4 s; the last bar's line 36 s after PLAY.)
+wait 30
+turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+wait 2370
+expect world 8
+listen
+voices load app/tests/data/voices-long.bin
+expect vox_n 2
+voice pick 1
+hits mark
+tap PLAY
+wait 37000
+expect intro 1
+wait 2000
+expect voice_pieces 1
+expect voice_starts 1
+expect voice_bar >11
+expect voice_bar <14
+expect voice_tail 0
+expect voice_on 0
+expect voice_left >-5
+expect voice_left <101
+# HUSH by hand, DEEP (2.22 s; its speech over at 1.56): thrown from 0.7 s before that
+voice play 2 1
+wait 600
+expect voice_send <60
+wait 500
+expect voice_on 1
+expect voice_send >99

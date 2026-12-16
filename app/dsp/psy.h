@@ -298,9 +298,16 @@ const char *ps_line_style_name(int v);
  * PS_KIT_GROOVE the groove */
 #define PS_KIT_GROOVE 6
 void ps_kit(int turns);
-/* set but not yet the music's, waiting for the next bar (the screen's colour for it): GROOVE's ALGORITHM, MAIN's */
+/* set but not yet the music's, waiting for the next bar (the screen blinks it): GROOVE's ALGORITHM, MAIN's */
 int ps_shape_pending(void);
 int ps_kit_pending(void);
+/* the knobs read only now and then (psy.c par_used), the builds' type and ending, the intro's voice: as the music last
+ * took them (stopped: as set) */
+int ps_late(int p);
+int ps_taken(int p);
+int ps_build_kind_taken(void);
+int ps_build_end_taken(void);
+int ps_voice_pick_taken(void);
 void ps_octave(int o);                 /* the keys' events an octave or two up or down (-1..2) */
 
 /* the performance (fx.c): the white keys' grid of sixteen effects, each while held (from the next sixteenth where it
