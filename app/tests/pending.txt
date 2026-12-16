@@ -432,11 +432,19 @@ wait 30000
 expect section 0
 expect pend_k4 1                           # (a build took it not: the intro's)
 cue intro
-wait 9000
+wait 5000
 expect intro 1
+# (VOICE is taken as the clip begins, late in the intro's sixteen bars; the intro's own build is not BUILD's: TYPE waits on)
+expect pend_k4 1
+turn K1 1
+expect pend_k1 1
+wait 34000
 expect pend_k4 0
 expect look_k4 3
-wait 40000
+wait 12000
+expect intro 0
+expect section 0
+expect pend_k1 1
 
 # AUTO PLAY's PERFORM: from the hands' next plan (a phrase, a break). 0: at once
 tap SEQ

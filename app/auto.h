@@ -4,7 +4,7 @@
  * only turns what a hand could (psy.h), a bar at a time.
  *
  * A set is drawn from its seed: a curve of how high it stands (one of several, none chosen by hand), and chapters
- * of some 4 to 10 minutes along it, each a track: a world, a tempo reached by its end, a key, the macros, how dark.
+ * of some 4 to 10 minutes along it, each a track: a world, a tempo reached by its end, a key, the macros, how dark (CHILL: how funky).
  * A chapter is a few grooves of 32 to 160 bars (its last what is left), each ending its own way: its one full break
  * (a long break, an 8-bar build, the drop), or a short break and the drop at once, a build straight from the groove,
  * or the groove alone, a part out or a filter into a drop of its own. The highest chapter is the set's peak: its break
@@ -212,6 +212,8 @@ static void au_plan(int go_on, int world, int root, float bpm)
                                     : fm_clampf(34.0f + 46.0f * h + au_rndf(-8.0f, 8.0f), 15.0f, 90.0f));
         c->mac[2] = (uint8_t)fm_clampf((x < 0.5f ? d0 + (d1 - d0) * 2.0f * x : d1 + (d2 - d1) * (2.0f * x - 1.0f)) +
                                        au_rndf(-7.0f, 7.0f), 20.0f, 88.0f);
+        if (chill)                       /* (CHILL: FUNK, the same draw over 35..80: swing only at a peak) */
+            c->mac[2] = (uint8_t)(35 + ((int)c->mac[2] - 20) * 45 / 68);
         c->mac[3] = (uint8_t)fm_clampf(drift + au_rndf(-6.0f, 6.0f), 25.0f, 80.0f);
     }
     /* the peak, and how each chapter comes in (drawn after the rest: the worlds, the keys and the tempos as they were):

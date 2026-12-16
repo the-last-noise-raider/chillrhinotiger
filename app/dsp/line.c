@@ -83,6 +83,7 @@ typedef struct {                       /* a voice: A the line's own, B its answe
 typedef struct {                       /* how a voice's note is played: of the world's, the knobs' */
     float bite, ms_k, gate_k;          /* the modulation's height; its fall's time; the gate, of a step's */
     float hold, bright;                /* steps more (a riff's held note); the modulation's breath (1: none) */
+    float tone, round;                 /* CHILL's FUNK, over 50 and under (0..1) */
     float step_s, dark;                /* a step's seconds, the macro's Dark: as it strikes (B's strike: taken on the
                                         * second core, these from the first) */
 } ln_feel_t;
@@ -557,6 +558,8 @@ static void ln_feel(ln_feel_t *fe)     /* A's: LINE's Bite, Decay, Length (50: t
     fe->bright = 1.0f;
     fe->step_s = s.tick_len * 6.0f / PS_SR;
     fe->dark = m.dark;
+    fe->tone = m.tone;
+    fe->round = m.round;
 }
 static void ln_strike(const world_t *w, ln_voice_t *v, int type, float f, int acc, int glide_ok, int slides, float pan,
                       const ln_feel_t *fe)
@@ -649,9 +652,24 @@ static void ln_strike(const world_t *w, ln_voice_t *v, int type, float f, int ac
         v->gain = LN_GAIN_TWIN;
         break;
     }
+    if (fe->tone > 0.0f) {             /* FUNK over 50: wahier, brighter, shorter (all the types) */
+        v->wah = fm_maxf(v->wah, 0.85f * fe->tone);
+        v->idx *= 1.0f + 0.5f * fe->tone;
+        v->gate *= 1.0f - 0.25f * fe->tone;
+    }
+    if (fe->round > 0.0f) {            /* under 50: rounder, longer, no wah */
+        v->wah *= 1.0f - fe->round;
+        v->idx *= 1.0f - 0.45f * fe->round;
+        v->idx_floor *= 1.0f - 0.45f * fe->round;
+        v->gate *= 1.0f + 0.35f * fe->round;
+    }
     v->gate += step_s * fe->hold;      /* (a riff's held note; else none) */
     v->idx *= fe->bright;              /* (the riff's breath; else 1) */
     v->idx_floor *= fe->bright;
+#ifdef PLAT_HOST
+    if (v == &LNA)
+        hf.line_wah = (int)(v->wah * 100.0f + 0.5f);
+#endif
     v->pan_to = pan;
     if (!sounding)
         v->pan = v->pan_to;

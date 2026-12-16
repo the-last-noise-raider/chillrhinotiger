@@ -16,8 +16,17 @@
  *   Detail   the events' runs (how often, how long, sixteenths or 32nds), the hats' 32nd flams
  *   Dark     the events' families (low and middle against high) and notes (seconds and tritones against fifths
  *            and octaves), the bass's brightness
+ *            (CHILL: this knob is FUNK, below; Dark stays in its middle there)
  *   Drift    how much of the events' loop changes as a phrase begins, how far the bass slowly opens and closes, how
  *            often a break comes on its own
+ *
+ * FUNK (CHILL's, on Dark's knob), by the world heard. Under 50: rounder (the bass's and the hats' tops, its bite, the
+ * line's), longer (the bass's and the line's notes), plainer (fifths and octaves, fewer runs). 50: the world as it is,
+ * sample for sample. 50..75 the tone and the notes: the bass shorter and snappier with octave pops and an auto-wah, the
+ * line wahier, the events in dorian, the atmos's chord a minor ninth (from 63). 75..100 the time: swing (an eighth's
+ * first sixteenth longer: the clock warped, tick_at), ghost claps and accented off sixteenths, and in HALF and DUB
+ * (on the eighths, which swing does not move) a few octave pops on odd sixteenths. Its dice are hashes, never rnd():
+ * the music's own are as at 50.
  *
  * The sections (psy.h): the groove; a break, the kick, the bass and the percussion out, the atmos up and the events
  * fewer; its build, a clap roll quickening (quarters, eighths, sixteenths, and an ending: the last beat silent, a
@@ -198,7 +207,7 @@ static const world_t W[PS_NWORLD] = {
      .ev_density = 3, .ev_low = 60, .ev_mid = 30, .ev_runs = 5, .atmos = 0.7f, .brk = 16,
      .line = 0.2f, .line_dens = 0.2f, .line_oct = 12, .line_range = 5, .line_chrom = 20, .line_slide = 50,
      .line_ratio = 1.0f, .line_index = 2.0f, .line_ms = 140, .line_gate = 0.85f, .line_wah = 0.5f},
-    /* dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low (the dark chord: Dark's) */
+    /* dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low */
     {.name = "NIGHT BLOOM", .vg = 0, .bpm = 82, .root = 28, .half = 50, .dub = 20, .bk = {5, 0, 25, 0, 5, 5, 30, 0, 20, 0, 5, 5},
      .turn = 30, .tk = {30, 45, 10, 5, 10},
      .ratio = 0.5f, .index = 1.8f, .index_ms = 32, .floor = 0.2f, .gate = 0.85f, .drive = 1.1f, .kick_len = 1.0f, .kick_bright = 0.45f,
@@ -360,6 +369,8 @@ static struct {
     /* the bass */
     float b_t, b_gate;                 /* seconds since the note, how long it is held */
     float b_cph, b_mph, b_inc;         /* carrier and modulator phase (turns), the carrier's step */
+    float wah_g, wah_lo, wah_bp;       /* FUNK's auto-wah: its share (gliding), its filter */
+    dec_t b_dwah;                      /* its sweep down from a note's strike */
     float lp;                          /* the bass's one-pole low-pass */
     float drift;                       /* the slow movement: 0..1 over 16 bars */
     /* the percussion: each a hit's age (s, < 0 silent) and level */
@@ -427,7 +438,8 @@ static struct {
     float lp_g, lp_u[2][2];            /* SINK's low-pass over the upper: its share (glides), its states */
     uint32_t cue_seen, drop_seen, build_seen, intro_seen;
     uint8_t intro;                     /* this break an intro (PS_CUE_INTRO): deeper, its clips */
-    float intro_g;                     /* the intro's mix, 0..1, gliding over a bar (the atmos's lift, its ride at rest) */
+    uint8_t ib;                        /* a build from an intro: one quiet bar */
+    float intro_g;                     /* the intro's mix, 0..1, gliding over a bar (AUTO PLAY's ride at rest) */
     uint8_t fill_beat;                 /* this beat a fill (cued by a black key) */
     float part_g[NPART];               /* the parts' gains, gliding to their mutes */
     float x_t;                         /* the crash's age (s, < 0 silent) */
@@ -445,8 +457,8 @@ static struct {
     float a_low, a_band;               /* the air's band-pass */
 } s;
 static volatile uint32_t intro_n;      /* (the intro's cues, so too) */
-static volatile int intro_len = 8;     /* the next intro's bars (ps_intro_len) */
-static volatile int play_intro;        /* PLAY's beginning in an intro of these bars (AUTO's set; a bank on it) */
+static volatile int intro_len = 16;    /* the next intro's bars (ps_intro_len) */
+static volatile int play_intro;        /* PLAY's beginning in an intro of these bars (ps_play_intro) */
 static volatile uint32_t intros_n;     /* intros begun since the start (ps_intros) */
 static volatile uint32_t cue_n, drop_n, build_n;   /* the UI's cues (a break, the drop, a build), counted: the render
                                                     * acts on a change */
@@ -462,9 +474,22 @@ static volatile uint32_t kit_fwd, kit_back;   /* MAIN's ALGORITHM, its turns eac
  * begins (mods()) */
 static struct {
     float energy, detail, dark, drift;
+    float funk;                        /* CHILL's, on Dark's knob, -1..1 (PSY: 0); of it: */
+    float round, tone, groove;         /* under 50, 0..1; 50..75, 0..1; 75..100, 0..1 */
+    float swing;                       /* a sixteenth's share moved from an eighth's second to its first (0: straight) */
     int root;
     float bpm;
 } m;
+
+#ifdef PLAT_HOST
+static struct {                        /* (the host's checks, FUNK's) counts so far: ghost claps, off-16th pops, octave
+                                        * pops, bass notes struck over a sounding one, events' notes outside dorian; of the
+                                        * last one: the swing, the bass's gate, the line's wah */
+    int ghosts, pops, octpops, cuts, off_scale;
+    int swing_pct, bass_gate, line_wah;
+    uint32_t frame, at0, at6;          /* (frames played; where the eighth and its second sixteenth began) */
+} hf = {.swing_pct = 50};
+#endif
 
 /* what changes slowly, worked out as a block begins (coefs()) rather than every sample */
 static struct {
@@ -477,7 +502,9 @@ static struct {
     float k_body;                      /* DECAY: the kick's body, of its type's (50: 1) */
     float k_cut, k_fade;               /* DECAY: under 50 the kick cut short after its drive (1/s, 0: none); over, its
                                         * end's fade held off (the power of t over its length, 1: straight) */
-    float b_lp;                        /* the bass's low-pass (Dark) */
+    float b_lp;                        /* the bass's low-pass (Dark; FUNK) */
+    float b_bite;                      /* FUNK: its modulation, of the world's (1: as it is) */
+    float b_wah;                       /* FUNK: its auto-wah's share (0: none) */
     float acid;                        /* ACID: how far through it (0..1; 0 none): the bass's bite opening, staying */
     float b_idx_k;                     /* DECAY: how fast the bass's bite closes (1/s) */
     float b_floor;                     /* DECAY under 50: what stays of the bite, of the world's (1: all) */
@@ -516,6 +543,7 @@ static void cmd_post(uint32_t c)
     cmd_w = w + 1u;
 }
 
+#define SWING_MAX 0.28f                /* at FUNK 100: an eighth's first sixteenth 64 % of it */
 static uint32_t rnd(void)
 {
     s.rng ^= s.rng << 13;
@@ -526,16 +554,35 @@ static uint32_t rnd(void)
 static float note_hz(int note) { return 440.0f * fm_exp2f((float)(note - 69) / 12.0f); }
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
+/* FUNK's swing: the ticks of each eighth's first sixteenth longer, its second's shorter by as much (the beat, the
+ * eighth and every even sixteenth where they were). A TRIPLET build: none */
+static float swing_now(void) { return s.sec == SEC_BUILD && s.bk == PS_BUILD_TRIP ? 0.0f : m.swing; }
+static float tick_sw(uint32_t tick, float len, float sw)   /* tick's length in samples, of the tempo's len, swung sw */
+{
+    return sw == 0.0f ? len : len * (tick % 12u < 6u ? 1.0f + sw : 1.0f - sw);
+}
+static float tick_at(uint32_t tick, float len) { return tick_sw(tick, len, swing_now()); }
+static float ticks_in(uint32_t tick, uint32_t span)   /* span ticks from tick, in tempo's ticks (straight: span) */
+{
+    float sw = swing_now(), n = (float)span;
+    uint32_t i;
+    for (i = 0; sw != 0.0f && i < span; i++)
+        n += (tick + i) % 12u < 6u ? sw : -sw;
+    return n;
+}
+
 /* what events.c asks of the world, as the macros and the EVENTS page lean it */
 static int ev_density_now(const world_t *w)
 {
     float k = (float)par[P_EV_DENSITY] / 50.0f * (1.0f + 0.6f * m.energy) *
-              (s.sec == SEC_BREAK ? (s.intro ? 0.15f : 0.5f) : 1.0f);   /* (an intro's: fewer still) */
+              (s.sec == SEC_BREAK ? (s.intro ? 0.15f : 0.5f) : s.ib ? 0.15f : 1.0f);   /* (an intro's: fewer still) */
     return clampi((int)((float)w->ev_density * k + 0.5f), 0, 24);
 }
 static int ev_runs_now(const world_t *w)
 {
     float k = (float)par[P_EV_RUNS] / 50.0f * (1.0f + m.detail);
+    if (m.round > 0.0f)                /* (FUNK under 50: plainer) */
+        k *= 1.0f - 0.7f * m.round;
     return clampi((int)((float)w->ev_runs * k + 0.5f), 0, 100);
 }
 static int ev_low_now(const world_t *w) { return clampi((int)w->ev_low + (int)(25.0f * m.dark), 0, 100); }
@@ -1367,7 +1414,6 @@ void ps_intro_len(int bars) { intro_len = bars < 4 ? 4 : bars > 32 ? 32 : bars; 
 void ps_play_intro(int bars) { play_intro = bars < 0 ? 0 : bars > 32 ? 32 : bars; }
 int ps_intros(void) { return (int)intros_n; }
 int ps_intro(void) { return s.intro; }
-int ps_intro_gain(void) { return (int)(100.0f + 50.0f * s.intro_g + 0.5f); }
 int ps_section(void) { return s.sec; }
 int ps_stat(int which)
 {
@@ -1380,6 +1426,20 @@ int ps_stat(int which)
             r += ev.v[k].t >= 0.0f && ev.v[k].dur >= 1.0f;
         return r;
     }
+#ifdef PLAT_HOST
+    switch (which) {                   /* (FUNK's) */
+    case 31: return hf.ghosts;
+    case 32: return hf.pops;
+    case 33: return hf.octpops;
+    case 34: return hf.swing_pct;
+    case 36: return hf.cuts;
+    case 37: return (int)fm_floorf(12.0f * fm_log2f(cf.a_inc[0] * PS_SR / note_hz(m.root + s.lift)) + 0.5f);
+    case 38: return hf.off_scale;
+    case 39: return hf.line_wah;
+    case 40: return hf.bass_gate;
+    case 41: return (int)(cf.b_lp * 100.0f + 0.5f);
+    }
+#endif
     if (which == 7)
         return fx.out;
     if (which == 8)
@@ -1450,7 +1510,16 @@ static void mods(const world_t *w)     /* the macros and the moved tempo and roo
 {
     m.energy = (float)(par[P_ENERGY] - 50) / 50.0f;
     m.detail = (float)(par[P_DETAIL] - 50) / 50.0f;
-    m.dark = (float)(par[P_DARK] - 50) / 50.0f;
+    {   /* the third knob: PSY's Dark, CHILL's FUNK (by the world playing: a MODE turn's glide keeps the old's) */
+        float d = (float)(par[P_DARK] - 50) / 50.0f;
+        int chill = ps_world_is_chill(world);
+        m.dark = chill ? 0.0f : d;
+        m.funk = chill ? d : 0.0f;
+        m.round = fm_maxf(-m.funk, 0.0f);
+        m.tone = fm_clampf(2.0f * m.funk, 0.0f, 1.0f);
+        m.groove = fm_clampf(2.0f * m.funk - 1.0f, 0.0f, 1.0f);
+        m.swing = SWING_MAX * m.groove;
+    }
     m.drift = (float)par[P_DRIFT] / 100.0f;
     m.root = auto_root ? auto_root : w->root + par[P_ROOT];
     {
@@ -1641,6 +1710,8 @@ static void perc_step(const world_t *w, uint32_t t, uint32_t beat, uint32_t bar,
     uint32_t six = t / 6u;             /* the sixteenth in the beat */
     static const float HAT_V[4] = {0.55f, 0.80f, 0.0f, 1.0f};
     float hats = (float)par[P_HATS] / 50.0f;
+    if (s.ib)                          /* (an intro's build: no percussion) */
+        return;
     if (s.sec == SEC_BUILD && !build_grooves()) {
         build_step(t, beat);
         return;
@@ -1681,6 +1752,8 @@ static void perc_step(const world_t *w, uint32_t t, uint32_t beat, uint32_t bar,
         if (!(weak && m.energy < 0.0f && (float)(rnd() % 100u) < -70.0f * m.energy)) {   /* low Energy: fewer */
             s.h_t = 0.0f;
             s.h_v = HAT_V[six] * hats * (0.85f + 0.15f * (float)(rnd() % 100u) / 100.0f);
+            if (m.groove > 0.0f)       /* (FUNK over 75: the swung sixteenths accented, the others back) */
+                s.h_v *= six & 1u ? 1.0f + 0.6f * m.groove : 1.0f - 0.3f * m.groove;
             ps_ui.hits[HIT_PERC]++;
         }
     }
@@ -1699,6 +1772,18 @@ static void perc_step(const world_t *w, uint32_t t, uint32_t beat, uint32_t bar,
     if (w->ride && six % 2u == 0u && bar >= 24u && s.out != 4u) {
         s.r_t = 0.0f;
         s.r_v = six == 2u ? 1.0f : 0.6f;
+    }
+    if (m.groove > 0.0f && bar >= 16u && s.out != 3u) {   /* FUNK over 75: ghost claps, quiet, on the last sixteenth
+                                        * of beat 2, then (88) of beat 4 and (from 88 too) of beat 3 */
+        uint32_t x = beat * 4u + six;
+        if (x == 7u || (x == 15u && m.groove >= 0.25f) || (x == 11u && m.groove >= 0.5f)) {
+            s.c_t = 0.0f;
+            s.c_v = (0.18f + 0.14f * m.groove) * (float)par[P_CLAP] / 50.0f;
+            ps_ui.hits[HIT_PERC]++;
+#ifdef PLAT_HOST
+            hf.ghosts++;
+#endif
+        }
     }
 }
 
@@ -1739,6 +1824,7 @@ static int fill_now(uint32_t bar, uint32_t beat)   /* this beat a fill's (the ba
 static void enter(int sec, uint32_t len)
 {
     s.intro = 0;                       /* (an intro: enter_intro, after) */
+    s.ib = 0;                          /* (a build from one: enter_build, after) */
     s.sec = (uint8_t)sec;
     s.sec_bar = 0;
     s.sec_len = len;
@@ -1752,7 +1838,7 @@ static void enter_intro(uint32_t len)  /* an intro: a break, deeper, len bars (t
         enter(SEC_BREAK, len);
     s.sec_len = len;
     s.intro = 1;
-    intro_len = 8;                     /* (AUTO's length: for this one only) */
+    intro_len = 16;                    /* (AUTO's length: for this one only) */
     intros_n++;
 }
 
@@ -1760,6 +1846,14 @@ static void enter_build(const world_t *w)   /* a build: BUILD's bars, its kind (
                                              * last one again) */
 {
     int k = build_want;
+    if (s.intro) {                     /* from an intro: one bar, quiet and dubby, no roll, no riser, no ending of
+                                        * its own, whatever BUILD says */
+        enter(SEC_BUILD, 1u);
+        s.ib = 1;
+        s.bk = s.be = 0u;
+        ps_ui.build_kind = ps_ui.build_end = 0;
+        return;
+    }
     build_used = k;
     if (k == PS_BUILD_AUTO) {
         uint32_t sum = 0, r, i;
@@ -1891,20 +1985,65 @@ static void turn_draw(const world_t *w, uint32_t rb)   /* a phrase begins: its e
     s.turn = (uint8_t)(1u + i);
 }
 
+/* FUNK over 75 on HALF's and DUB's grooves (their notes on the eighths, which swing does not move): an octave pop on
+ * a bar's last odd sixteenth, from 88 on its eighth sixteenth too */
+static int pop_at(uint32_t rb, uint32_t tick)
+{
+    uint32_t p = tick % TPBAR;
+    return m.groove > 0.0f && (p == 15u * 6u || (p == 7u * 6u && m.groove >= 0.5f)) &&
+           (fx.half || fx.auto_half || half_build() || bass_pat(rb) >= 4u);
+}
+static void bass_go(const world_t *w, float len, float room, int note)   /* the bass strikes: its gate of len ticks,
+                                        * its room room ticks (the tempo's, as swung), its note over the root */
+{
+#ifdef PLAT_HOST
+    hf.cuts += s.b_t >= 0.0f;
+#endif
+    s.b_t = 0.0f;
+    s.b_cph = s.b_mph = 0.0f;          /* every note from the same place: the roll is tight */
+    s.b_gate = w->gate * cf.b_len * s.tick_len * len / PS_SR;   /* (LENGTH) */
+    {   /* room for its 3 ms release before the next */
+        float most = fm_minf(0.95f * s.tick_len * room / PS_SR, s.tick_len * room / PS_SR - 0.0035f);
+        if (s.b_gate > most)
+            s.b_gate = most;
+    }
+    s.b_inc = note_hz(m.root + s.lift + note) / PS_SR;
+#ifdef PLAT_HOST
+    hf.bass_gate = (int)(100.0f * s.b_gate * PS_SR / (s.tick_len * len) + 0.5f);
+#endif
+    ps_ui.hits[HIT_BASS]++;
+}
+static void bass_pop(const world_t *w)   /* (a short sixteenth, an octave up; no dice) */
+{
+    float room = ticks_in(s.tick, 6u);
+    bass_go(w, fm_minf(room, 4.0f), room, 12);
+#ifdef PLAT_HOST
+    hf.pops++;
+#endif
+}
+
 static void bass_note(const world_t *w, uint32_t span, int turn)   /* the bass strikes, its room span ticks; turn: semitones
                                                                     * up (a jump then not) */
 {
     int jump = w->jump && rnd() % 100u < w->jump ? ((rnd() & 1u) ? 12 : 7) : 0;
-    s.b_t = 0.0f;
-    s.b_cph = s.b_mph = 0.0f;          /* every note from the same place: the roll is tight */
-    s.b_gate = w->gate * cf.b_len * s.tick_len * (float)span / PS_SR;   /* (LENGTH) */
-    {   /* room for its 3 ms release before the next */
-        float most = fm_minf(0.95f * s.tick_len * (float)span / PS_SR, s.tick_len * (float)span / PS_SR - 0.0035f);
-        if (s.b_gate > most)
-            s.b_gate = most;
+    uint32_t k, rb = s.tick / TPBAR - s.origin;
+    float room;
+    int up = turn ? turn : jump;
+    for (k = 1; k < span; k++)         /* (FUNK: a pop coming: the note ends before it) */
+        if (pop_at(rb, s.tick + k)) {
+            span = k;
+            break;
+        }
+    room = ticks_in(s.tick, span);     /* (swung: a short sixteenth's is less) */
+    /* FUNK over 50: now and then an octave up and clipped, the same places two bars on (a hash of the place) */
+    if (m.tone > 0.0f && !up && !acid_build() && vary_u(s.tick % (2u * TPBAR), 0x0C7A5Eu) < 0.35f * m.tone) {
+        bass_go(w, 0.6f * (float)span, room, 12);
+#ifdef PLAT_HOST
+        hf.octpops++;
+#endif
+        return;
     }
-    s.b_inc = note_hz(m.root + s.lift + (turn ? turn : jump)) / PS_SR;
-    ps_ui.hits[HIT_BASS]++;
+    bass_go(w, (float)span, room, up);
 }
 
 static void step(const world_t *w)     /* a tick begins: what strikes on it */
@@ -1934,7 +2073,6 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
 #endif
         }
         section_bar(w, bar);
-        vp_bar();                      /* (an intro's clips) */
     }
     ag_step();                         /* AUTO PLAY's hands */
     {   /* STUTTER: the music repeated, a quarter, then an eighth, a sixteenth, a 32nd of it (the buffer's, fx.c) */
@@ -2017,6 +2155,8 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
         s.cue_seen = cue_n;
         enter_intro((uint32_t)intro_len);
     }
+    if (t == 0u)
+        vp_beat(beat);                 /* (an intro's clips) */
     if (t == 0u && beat == 3u && fx.gap_req) {   /* GAP (a black key): this bar's last beat silent */
         fx.gap_req = 0;
         s.gap = 1;
@@ -2037,6 +2177,11 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
             if ((s.sec_bar * 16u + beat * 4u + t / 6u) % 3u == 2u)
                 s.b_inc *= 2.0f;
         }
+        return;
+    }
+    if (pop_at(rb, s.tick)) {          /* (FUNK's: a tick HALF's and DUB's grooves strike nothing on) */
+        if (!bass_rests)
+            bass_pop(w);
         return;
     }
     if (half_slow(rb)) {               /* CHILL's HALF on HALF's or DUB's groove: that groove over two bars, at every
@@ -2175,12 +2320,32 @@ static float kick(float dt)
 static const float COLOUR[PS_NTYPE][4] = {{1.0f, 1.0f, 1.0f, 0.0f}, {1.0f, 1.35f, 1.0f, 0.0f}, {1.5f, 0.8f, 1.0f, 0.0f},
                                           {0.5f, 1.25f, 1.0f, 0.0f}, {1.0f, 1.9f, 4.0f, 0.6f}, {2.0f, 0.95f, 1.0f, 0.0f}};
 
+/* FUNK's auto-wah over the bass's low-pass: a resonant band sweeping down from each note's strike (its share gliding:
+ * the knob turned, no step) */
+static float bass_wah(float t, float dt)
+{
+    float f, x = s.lp;
+    s.wah_g += (cf.b_wah - s.wah_g) * 0.002f;
+    if (cf.b_wah <= 0.0f && s.wah_g < 0.001f) {
+        s.wah_g = s.wah_lo = s.wah_bp = 0.0f;
+        return x;
+    }
+    f = 6.2831853f / PS_SR * (250.0f + 1900.0f * (t >= 0.0f ? dec(&s.b_dwah, t, 0.055f, dt) : 0.0f));
+    s.wah_bp += f * (x - s.wah_lo - 0.3f * s.wah_bp);
+    s.wah_lo += f * s.wah_bp;
+    return (x + 0.45f * s.wah_g * s.wah_bp) * (1.0f + 0.3f * s.wah_g);   /* (the lows whole; the shorter notes' level
+                                        * made up) */
+}
+
 static float bass(const world_t *w, float dt)
 {
     float t = s.b_t, idx, env, x, mo, bite = (float)par[P_BASS_BITE] / 50.0f * COLOUR[s.type[PART_BASS]][1];
     float depth = 0.5f * m.drift * 2.0f;           /* the slow movement's depth: Drift (50: as the world has it) */
-    if (t < 0.0f)
-        return s.lp *= 0.99f;
+    bite *= cf.b_bite;                 /* (FUNK; else 1) */
+    if (t < 0.0f) {
+        s.lp *= 0.99f;
+        return cf.b_wah > 0.0f || s.wah_g > 0.0f ? bass_wah(-1.0f, dt) : s.lp;
+    }
     if (t < s.b_gate)
         env = t < 0.001f ? t / 0.001f : 1.0f;
     else {
@@ -2211,7 +2376,7 @@ static float bass(const world_t *w, float dt)
         s.b_t = t + dt;
     x = tanh_l(x * w->drive * (0.5f + (float)par[P_BASS_DRIVE] / 100.0f) * (1.0f + 1.5f * cf.acid));
     s.lp += (x - s.lp) * (cf.b_lp + (1.0f - cf.b_lp) * cf.acid);   /* (Dark: darker; ACID: opening) */
-    return s.lp;
+    return cf.b_wah > 0.0f || s.wah_g > 0.0f ? bass_wah(t, dt) : s.lp;
 }
 
 #define MASTER_TRIM 0.65f
@@ -2235,6 +2400,8 @@ static void perc(const world_t *w, float dt, float *l, float *r)
     for (i = 0; i < 4; i++)            /* the source, moving to the type's over ~3 ms (the hats ring through it) */
         s.p_w[i] += (pt[PT_NOISE + i] - s.p_w[i]) * 0.008f;
     a = fm_clampf(w->hat_hp - cf.p_thin - 0.05f * m.dark + pt[PT_THIN], 0.4f, 0.97f);   /* (TONE over 50: thinner) */
+    if (m.round > 0.0f)                /* (FUNK under 50: rounder) */
+        a = fm_maxf(a - 0.08f * m.round, 0.4f);
     src = n * s.p_w[0];
     if (s.p_w[1] > 0.0005f) {          /* TIN: six squares, inharmonic */
         static const float SQ[6] = {307.9f, 456.6f, 554.4f, 784.0f, 810.0f, 1200.0f};
@@ -2377,7 +2544,8 @@ static void perc(const world_t *w, float dt, float *l, float *r)
     }
 }
 
-/* the build's riser: a band of noise rising over its bars, gone for the breath; returns what goes to the echo */
+/* the build's riser: a band of noise rising over its bars, gone for the breath; returns what goes to the echo. An
+ * intro brings it in over its last four bars, up to where a build has it at 0.35, and its build goes on from there */
 static float build_progress(void)      /* 0..1 through a build's bars (FAKE's last: 1) */
 {
     uint32_t tk = s.tick ? s.tick - 1u : 0u;   /* (the tick sounding: s.tick is the next's) */
@@ -2389,8 +2557,8 @@ static float riser(float n, float *l, float *r)
 {
     float p = build_progress(), target = 0.0f, f, x;
     uint32_t beat = (s.tick ? s.tick - 1u : 0u) / TPB % 4u;
-    if (s.sec == SEC_BUILD && !(build_breath(beat) && (s.be != PS_END_VOID || beat == 3u)) && !build_fake())
-        target = p * p;   /* (VOID's: on through its bar, but its last beat) */
+    if (s.sec == SEC_BUILD && !s.ib && !(build_breath(beat) && (s.be != PS_END_VOID || beat == 3u)) && !build_fake())
+        target = p * p;   /* (VOID's: on through its bar, but its last beat; an intro's build: none) */
     s.z_g += (target - s.z_g) * (target > s.z_g ? 0.0005f : 0.004f);
     if (s.z_g < 0.0003f)
         return 0.0f;
@@ -2419,6 +2587,7 @@ typedef struct {
     float rate, more, inc[3];          /* MOTION's (cf.a_rate, cf.a_more), the chord's notes (cf.a_inc) */
     float next, tick_len;              /* the ticks (PULSE): the next's in samples, their length (the jobs count on) */
     float f;                           /* the air's band (as the block begins) */
+    float swing;                       /* (FUNK's: the ticks') */
     uint32_t tick;                     /* the tick sounding */
     int type, shed, playing;
 } atm_job_t;
@@ -2496,8 +2665,8 @@ static void atmos_range(uint32_t which, uint32_t a, uint32_t b)
         float wob, al = 0.0f, ar = 0.0f, kk, x, n;
         if (j->playing) {              /* the ticks as the render counts them (PULSE's pattern) */
             if (nx <= 0.0f) {
+                nx += tick_sw(tick, j->tick_len, j->swing);
                 tick++;
-                nx += j->tick_len;
             }
             nx -= 1.0f;
         }
@@ -2640,9 +2809,10 @@ static void atm_snap(const world_t *w, uint32_t tick, float next)
 {
     float lvl = (float)par[P_ATMOS_LEVEL] / 70.0f;
     int k;
-    atj.target = playing ? (s.sec == SEC_MAIN ? w->atmos : 1.0f) * lvl * fx.auto_atm : 0.0f;   /* (resting: it fades
-                                                                                                * away) */
-    atj.colour = (float)par[P_ATMOS_COLOUR] / 100.0f + 0.4f * build_progress();   /* it opens as the build rises */
+    atj.target = playing ? (s.sec == SEC_MAIN || s.intro || s.ib ? w->atmos : 1.0f) * lvl * fx.auto_atm : 0.0f;
+    /* (resting: it fades away. An intro and its build's bar: the world's own level, the groove's) */
+    atj.colour = (float)par[P_ATMOS_COLOUR] / 100.0f + 0.4f * (s.ib ? 0.0f : build_progress());   /* it opens as the
+                                        * build rises */
     atj.depth = (float)par[P_ATMOS_DEPTH] / 50.0f;
     atj.air = (float)par[P_ATMOS_AIR] / 100.0f;
     atj.wash = (float)par[P_ATMOS_WASH] / 100.0f;
@@ -2652,11 +2822,20 @@ static void atm_snap(const world_t *w, uint32_t tick, float next)
         atj.inc[k] = cf.a_inc[k];
     atj.next = next;
     atj.tick_len = s.tick_len;
+    atj.swing = swing_now();
     atj.tick = tick;
     atj.type = s.type[PART_ATMOS];
     atj.shed = shed;
     atj.playing = playing;
 }
+
+#ifdef PLAT_HOST
+int ps_host_rise(int which)
+{
+    return (int)((which == 0 ? s.z_g * 100.0f : which == 1 ? cf.z_f * 1000.0f : which == 2 ? atj.colour * 100.0f
+                                                                          : atj.target * 100.0f) + 0.5f);
+}
+#endif
 
 /* a block the jobs made, looked over: a value not a number or far out of bounds (the second core misreads on some
  * FM-1s) and that part's block is silence, the part begun again */
@@ -2700,6 +2879,7 @@ static void c2_init(void)              /* (ps_init) */
 static void flush_states(void)         /* as a block begins: what decays towards nothing reaches it (no denormals) */
 {
     s.lp = fm_flush(s.lp);
+    s.wah_lo = fm_flush(s.wah_lo), s.wah_bp = fm_flush(s.wah_bp);
     s.z_g = fm_flush(s.z_g), s.z_low = fm_flush(s.z_low), s.z_band = fm_flush(s.z_band);   /* (the atmos's: its job) */
     s.e_lp[0] = fm_flush(s.e_lp[0]), s.e_lp[1] = fm_flush(s.e_lp[1]);
     s.eh_lp[0][0] = fm_flush(s.eh_lp[0][0]), s.eh_lp[0][1] = fm_flush(s.eh_lp[0][1]);
@@ -2739,11 +2919,14 @@ static void line_drive(int v, float *wet, float *k, float *g)
 static void coefs(const world_t *w)    /* as a block begins: what changes slowly */
 {
     static const int8_t IV[2][3] = {{24, 31, 36}, {24, 30, 25}};   /* the atmos over the root: fifths; dark, a tritone and a second */
+    static const int8_t M9[3] = {27, 34, 38};   /* FUNK from 63: the minor third, seventh and ninth (the bass: the root) */
     int i;
     float bp = s.sec == SEC_BUILD ? build_progress() : 0.0f;
     cf.kick_f0 = note_hz(m.root + par[P_KICK_TUNE]) * (s.bk == PS_BUILD_KICK ? fm_exp2f(bp) : 1.0f);   /* (KICK: an
                                                                                                        * octave up) */
     cf.kick_bright = w->kick_bright;
+    if (m.round > 0.0f)                /* (FUNK under 50: rounder) */
+        cf.kick_bright *= 1.0f - 0.5f * m.round;
     cf.clap_f = 2.0f * fm_sinf(3.14159265f * w->clap_hz * fm_exp2f((float)(par[P_HAT_TONE] - 50) / 50.0f * 0.8f) *   /* (TONE:
                                                      * x0.57 .. x1.74; TRIPLET: rising; SINK: falling an octave) */
                                (s.bk == PS_BUILD_TRIP ? fm_exp2f(1.3f * bp) : s.bk == PS_BUILD_SINK ? fm_exp2f(-bp) : 1.0f) / PS_SR);
@@ -2751,7 +2934,7 @@ static void coefs(const world_t *w)    /* as a block begins: what changes slowly
                             fm_exp2f(4.5f * (s.bk == PS_BUILD_SINK && s.sec == SEC_BUILD ? 1.0f - bp : bp)) / PS_SR);
     cf.lp_f = 2.0f * fm_sinf(3.14159265f * 6000.0f * fm_exp2f(-4.3f * bp) / PS_SR);   /* SINK: 6 kHz down to ~300 Hz */
     for (i = 0; i < 3; i++)
-        cf.a_inc[i] = note_hz(m.root + s.lift + IV[m.dark > 0.3f][i]) / PS_SR;
+        cf.a_inc[i] = note_hz(m.root + s.lift + (m.funk >= 0.25f ? M9[i] : IV[m.dark > 0.3f][i])) / PS_SR;
     cf.acid = acid_build() ? bp : 0.0f;
     {   /* the kick's DECAY: its body x0.4 .. x2.5; under 50 cut short after its drive too (its drive flattens the body:
          * the cut is heard), over 50 its end's fade held off (fuller to the bass) */
@@ -2777,6 +2960,14 @@ static void coefs(const world_t *w)    /* as a block begins: what changes slowly
         cf.b_len = v <= 50 ? fm_exp2f((float)(v - 50) / 25.0f) : 1.0f + (0.95f / w->gate - 1.0f) * (float)(v - 50) / 50.0f;
     }
     cf.o_len = fm_exp2f((float)(par[P_PERC_OPEN] - 50) / 25.0f);   /* x0.25 .. x4 */
+    cf.b_bite = 1.0f;
+    cf.b_wah = m.tone;
+    if (m.funk != 0.0f) {              /* FUNK: the bass over 50 snappier, shorter, brighter; under, rounder, longer */
+        cf.b_bite = 1.0f + 0.35f * m.tone - 0.4f * m.round;
+        cf.b_idx_k *= 1.0f + m.tone - 0.4f * m.round;
+        cf.b_len *= 1.0f - 0.45f * m.tone + 0.35f * m.round;
+        cf.b_lp = fm_clampf(0.45f + 0.25f * m.tone - 0.2f * m.round, 0.06f, 0.95f);
+    }
     line_drive(par[P_LINE_DRIVE], &cf.l_wet, &cf.l_k, &cf.l_g);
     {   /* LINE 2 SOUND, B's from A's (50: as A's): TONE x0.42 .. x2.4; MOD (its own) 1..59 a swing on a beat's
          * divisions (1/8, 1/8T, 1/16, 1/16T, 1/32), deeper as it turns, 60..100 from 1/32's rate up two octaves (20 ..
@@ -2844,7 +3035,6 @@ void ps_render(float *outl, float *outr, uint32_t n)
     float fb = (float)par[P_ECHO_FB] / 100.0f, tone = 0.12f + 0.46f * (float)par[P_ECHO_TONE] / 100.0f;
     uint32_t i;
     float e_fade = 1.0f, e_step;       /* the echo's return as CHILL is turned: down to 0 over the block (else 1) */
-    float atm_lift;                    /* the atmos's in an intro: up to 1.5 (else 1, exactly) */
     int frz, cr_lim;                   /* FREEZE on; FEEDBACK over 95: the loop held (the render's echo, below) */
     float cr_lv;                       /* (over 100: the crusher's levels a unit) */
     uint32_t cr_hold;                  /* (its samples held; 0: none) */
@@ -2869,7 +3059,11 @@ void ps_render(float *outl, float *outr, uint32_t n)
         s.intro_seen = intro_n;
         vp_new_set();                  /* (the clips heard: none) */
         vp.n_intro = 0;                /* (an intro's clips counted anew: one stopped before it not counted on) */
-        if (playing && play_intro > 0 && vox.n) {   /* AUTO's set from its beginning: in an intro */
+        vp.planned = 0;
+        vp.fb_left = 0;
+        vp.hold = vp.shut = vp.cut = 0.0f;
+        vp.flush = 0;
+        if (playing && play_intro > 0) {   /* asked for (PLAY armed or its first, AUTO's set): in an intro */
             enter_intro((uint32_t)play_intro);
             s.sec_bar = 0xFFFFFFFFu;   /* (its bar 0 the set's: the first bar's section_bar counts it up to 0) */
         }
@@ -2927,10 +3121,12 @@ void ps_render(float *outl, float *outr, uint32_t n)
         send_g = 0.0f;
     }
     frz = fx_on(FX_FREEZE);
+    if (vp.fb_left && !frz)             /* a voice's throw: the echo holding it on, a bar past it */
+        fb = fm_maxf(fb, 0.7f);
+    fb = vp_hold(fb, n, frz);         /* the intro's last words: held */
     {   /* an intro's mix by degrees: over a bar into it, and out again */
         float st = (float)n * fm_maxf(m.bpm, PS_BPM_MIN) / (240.0f * PS_SR);
         s.intro_g = s.intro ? fm_minf(s.intro_g + st, 1.0f) : fm_maxf(s.intro_g - st, 0.0f);
-        atm_lift = 1.0f + 0.5f * s.intro_g;
     }
     vp_poll();                         /* (the UI's asks of the voice) */
     {   /* FEEDBACK over 100: the crusher, 0 (just over) to 1 (120): 12 bits down to 4 (its levels halving as it goes:
@@ -2975,8 +3171,8 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 if (nx <= 0.0f) {
                     if (t0 == n)
                         t0 = i;
+                    nx += tick_at(tick, s.tick_len);
                     tick++;
-                    nx += s.tick_len;
                 }
                 nx -= 1.0f;
             }
@@ -2995,6 +3191,9 @@ void ps_render(float *outl, float *outr, uint32_t n)
             kick_g = g[0], bass_g = g[1], perc_g = g[2], ev_g = g[3], line_g = g[4], send_g = g[5], ret_g = g[6];
         }
         if (playing) {
+#ifdef PLAT_HOST
+            hf.frame++;
+#endif
             if (s.next <= 0.0f) {                  /* a tick begins on this sample */
                 if (s.tick % TPBAR == 0u && stage && (drop_next() || stage >> 31)) {   /* AUTO PLAY's next world and
                                                                                         * root, together, and two turns
@@ -3034,11 +3233,19 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 }
                 if (s.tick % TPBAR == 0u)          /* the kit, as a bar begins */
                     kit_step();
+#ifdef PLAT_HOST
+                if (s.tick % 12u == 0u) {
+                    if (s.tick && hf.at6 > hf.at0)
+                        hf.swing_pct = (int)((100u * (hf.at6 - hf.at0) + (hf.frame - hf.at0) / 2u) / (hf.frame - hf.at0));
+                    hf.at0 = hf.frame;
+                } else if (s.tick % 12u == 6u)
+                    hf.at6 = hf.frame;
+#endif
                 s.drift = 0.5f - 0.5f * fm_cosf((float)(s.tick % (16u * TPBAR)) / (float)(16u * TPBAR) * 6.2831853f);
                 step(w);
                 s.tick++;
                 ps_ui.tick = s.tick;
-                s.next += s.tick_len;
+                s.next += tick_at(s.tick - 1u, s.tick_len);   /* (FUNK: swung) */
                 s.next -= 1.0f;
                 {   /* the second core's next piece: from here to the next tick (or the block's end) */
                     uint32_t e;
@@ -3092,7 +3299,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
             el *= pg[PART_EVENTS];
             er *= pg[PART_EVENTS];
             {   /* the line: softer in a break, and more of it into the echo */
-                float lg = line_g * pg[PART_LINE] * (s.sec == SEC_BREAK ? (s.intro ? 0.3f : 0.6f) : 1.0f);
+                float lg = line_g * pg[PART_LINE] * (s.sec == SEC_BREAK ? (s.intro ? 0.3f : 0.6f) : s.ib ? 0.3f : 1.0f);
                 send += ln_render(w, dt, &ll, &lr) * lg * (s.sec == SEC_MAIN ? 0.5f : 1.2f) * line_send;
                 if (LNB.t >= 0.0f) {   /* B (LINE 2) */
                     ln_par_t bp;
@@ -3112,13 +3319,28 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 pk[PART_EVENTS] = fm_maxf(pk[PART_EVENTS], ev_g * fm_maxf(fm_fabsf(el), fm_fabsf(er)));
                 pk[PART_LINE] = fm_maxf(pk[PART_LINE], fm_maxf(fm_fabsf(ll), fm_fabsf(lr)));
                 send += perc_g * riser(n, &l, &r) * 0.5f + abw[i] * a;
-                al = abl[i] * a * atm_lift;
-                ar = abr[i] * a * atm_lift;
+                al = abl[i] * a;
+                ar = abr[i] * a;
                 pk[PART_ATMOS] = fm_maxf(pk[PART_ATMOS], fm_maxf(fm_fabsf(al), fm_fabsf(ar)));
             }
+            /* the last words held: nothing else into the echo (the loop first emptied: its feedback off for one
+             * echo's time); in and out by degrees, exactly 1 and 0 at rest */
+            vp.shut += (vp.hold - vp.shut) * 0.005f;
+            if (vp.hold <= 0.0f && vp.shut < 0.001f)
+                vp.shut = 0.0f;
+            vp.cut += ((vp.flush ? 1.0f : 0.0f) - vp.cut) * 0.01f;
+            if (vp.flush)
+                vp.flush--;
+            else if (vp.cut < 0.001f)
+                vp.cut = 0.0f;
+            send *= 1.0f - vp.shut;
             if (vp.act) {              /* an intro's voice (vox.c): beside the atmos, its throws into the echo */
                 float vl, vr;
                 send += vp_frame(&vl, &vr);
+#ifdef PLAT_HOST
+                if (vp.on)
+                    vp.sum_v += (double)(vl * vl + vr * vr), vp.sum_a += (double)(al * al + ar * ar);
+#endif
                 al += vl;
                 ar += vr;
             }
@@ -3159,14 +3381,14 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 xr = ((float)echo_buf[1][a0] + ((float)echo_buf[1][a1] - (float)echo_buf[1][a0]) * f) * (1.0f / 32768.0f);
             }
             if (!frz)
-                send = hp2(&echo_hp, send + fx_send, HP150);   /* nothing under 150 Hz into the echo */
+                send = hp2(&echo_hp, send + fx_send * (1.0f - vp.shut), HP150);   /* nothing under 150 Hz into the echo */
             else
                 send = 0.0f;
             {   /* PING-PONG: into the left the right's and the send, into the right the left's; STRAIGHT: each its own,
                  * the send into both. TAPE darker, driven a little; SMEAR blurred */
-                float rt = s.e_route, tn = tone * (1.0f - 0.35f * s.e_tape), wl, wr;
-                s.e_lp[0] += ((xr + (xl - xr) * rt) * fb + send * (0.5f - 0.15f * rt) - s.e_lp[0]) * tn;
-                s.e_lp[1] += ((xl + (xr - xl) * rt) * fb + send * 0.35f * rt - s.e_lp[1]) * tn;
+                float rt = s.e_route, tn = tone * (1.0f - 0.35f * s.e_tape), wl, wr, f = fb * (1.0f - vp.cut);
+                s.e_lp[0] += ((xr + (xl - xr) * rt) * f + send * (0.5f - 0.15f * rt) - s.e_lp[0]) * tn;
+                s.e_lp[1] += ((xl + (xr - xl) * rt) * f + send * 0.35f * rt - s.e_lp[1]) * tn;
                 wl = s.e_lp[0];
                 wr = s.e_lp[1];
                 if (s.e_smear > 0.0005f) {
@@ -3260,7 +3482,8 @@ void ps_render(float *outl, float *outr, uint32_t n)
             s.up[0] = ml;              /* (FREEZE takes it in) */
             s.up[1] = mr;
             {   /* FREEZE: the return lifted (fx.c) */
-                float rg = fm_maxf(ret_g, fx.ret_lift) * (e_fade = fm_maxf(0.0f, e_fade - e_step));
+                float rg = fm_maxf(ret_g, fx.ret_lift) * (e_fade = fm_maxf(0.0f, e_fade - e_step)) *
+                           (1.0f + VS_LIFT * vp.shut);   /* (the intro's last words held: heard over the drop) */
                 outl[i] = c + ml + rg * xl;
                 outr[i] = c + mr + rg * xr;
             }
