@@ -246,21 +246,29 @@ int ps_shedding(void);
 void ps_cores(int (*run)(void (*fn)(uint32_t), uint32_t arg), int (*wait)(void), int (*on)(void));
 
 /* the bass's colour (its type: PS_NTYPE at most), chosen now (most drops choose another on their own) */
-#define PS_NCOLOUR PS_NTYPE
+#define PS_NCOLOUR 9
 void ps_colour(int c);
 int ps_colour_now(void);
 /* each part's type (ALGORITHM on its page, or on MIX its track's): a few sounds of it (ps_ntypes, up to PS_NTYPE), 0
  * the world's own. A type takes from a part's next note. The bass's are its colours. */
-#define PS_NTYPE 9
+#define PS_NTYPE 11
 void ps_type(int part, int t);
 int ps_type_now(int part);
 int ps_ntypes(int part);
 const char *ps_type_name(int part, int t);
 void ps_line_new(void);                /* the line's phrase drawn anew as the next bar begins */
-/* the line's second voice, B (LINE 2): its type (ALGORITHM on LINE 2: SAME, A's, then the line's types; PS_NLBTYPE of
+/* the line's second voice, B (LINE 2): its type (ALGORITHM on LINE 2: SAME, A's, then the line's types; PS_NLBTYPE at most (ps_line_b_ntypes now) of
  * them), and its MODE's names */
-#define PS_NLBTYPE 10
+#define PS_NLBTYPE 12
+#define PS_NLINE_PSY 9                 /* the line's types in PSY; CHILL's two more, the winds: */
+enum { PS_LINE_FLUTE = 9, PS_LINE_WHISTLE = 10 };
 void ps_line_b_type(int t);
+int ps_line_b_ntypes(void);             /* how many now (SAME and the line's: CHILL's two more) */
+#ifdef PLAT_HOST
+/* (the host's checks) the winds: 0 the measures from now; A's (1), B's (2) lowest note struck, Hz, and notes (3, 4);
+ * 5 A's longest wind note, tenths of a step */
+int ps_host_wind(int which);
+#endif
 int ps_line_b_type_now(void);
 const char *ps_line_b_type_name(int t);
 #define PS_NLBMODE 8

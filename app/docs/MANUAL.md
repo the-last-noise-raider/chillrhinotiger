@@ -514,6 +514,22 @@ ALGORITHM picks the type.
 | PLUCK | The level falls away right after each note strikes (DECAY sets how fast), and the tone falls quicker and harder: a plucked string, each note standing on its own. |
 | YOI | The tone swells in over the first part of each note, then falls slowly: the vocal "yoi" of dark and forest psytrance. |
 | TWIN | A bright saw lead that holds its brightness instead of squelching, on two voices a little under and over the note, one leaning left and one right: they beat against each other, wide. Its notes are a little longer. |
+| FLUTE | CHILL only. A soft flute: an almost pure tone, breath around it and a small puff as each note is tongued, a gentle start and fade, a vibrato that comes in on longer notes. |
+| WHISTLE | CHILL only. A whistle: a nearly pure high tone that glides from note to note, with a wider vibrato. |
+
+**The winds (CHILL only).** FLUTE and WHISTLE are there in CHILL's worlds, on both voices; in PSY the line has the nine
+types above them. STILL WATER and FERN CAVE play the flute by themselves: as you come into one of them with the line on
+ACID, it is a flute, and it goes back to ACID as you leave for a world without it. A type you choose yourself with
+ALGORITHM stays. While a wind plays:
+
+- Its notes are folded up by whole octaves (the flute to about 330 Hz and higher, the whistle to about 880 Hz), so low
+  worlds are heard too.
+- Each note is held until the next (at most 6 sixteenths); LENGTH under 50 makes them shorter.
+- The line plays at least three phrases in four, also where the world seldom has it, and on STYLE AUTO it takes the
+  sparse phrase.
+- BITE is how much edge and breath it has, DRIVE blows it harder. DECAY does nothing.
+
+Turning MODE to PSY puts the line back on ACID once PSY's world begins.
 
 Hold LFO on this page and the phrase is drawn anew from the next bar. The message is `NEW PHRASE`. BITE, DECAY, LENGTH and DRIVE act on the second voice too (see 5.13).
 
@@ -600,6 +616,8 @@ B is played with the line's own FM voice, the same as A, so the two sound like o
 | PLUCK | The level falls away right after each note strikes (DECAY sets how fast), and the tone falls quicker and harder: a plucked string, each note standing on its own. |
 | YOI | The tone swells in over the first part of each note, then falls slowly: the vocal "yoi" of dark and forest psytrance. |
 | TWIN | A bright saw lead that holds its brightness instead of squelching, on two voices a little under and over the note, one leaning left and one right: they beat against each other, wide. Its notes are a little longer. |
+| FLUTE | CHILL only. A soft flute: an almost pure tone, breath around it and a small puff as each note is tongued, a gentle start and fade, a vibrato that comes in on longer notes. |
+| WHISTLE | CHILL only. A whistle: a nearly pure high tone that glides from note to note, with a wider vibrato. |
 
 BITE, DECAY, LENGTH and DRIVE on LINE act on B as on A, and so does the riff's slow tone breath (see 5.12). Held notes (HOLD) are A's only. B's sound is moved from A's on LINE 2 SOUND (see 5.14). DENSITY, MUTATE, RANGE and SLIDE on
 LINE SEQ change A's phrase, and B follows at once. In a break B stays as A does, softer. If the audio is overloaded and the
@@ -993,8 +1011,8 @@ updating, a crash) stay black.
 
 | World | Tempo | Root | Break | Character |
 | --- | --- | --- | --- | --- |
-| STILL WATER | 76 | D | 16 bars | The calmest: the kick as ever, a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. This is the world you start in. |
-| FERN CAVE | 78 | D# | 16 bars | Deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a rare low line. |
+| STILL WATER | 76 | D | 16 bars | The calmest: the kick as ever, a soft bass, the atmosphere all the way up, a flute, few sounds thrown. This is the world you start in. |
+| FERN CAVE | 78 | D# | 16 bars | Deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a flute. |
 | NIGHT BLOOM | 82 | E | 16 bars | Dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low. |
 | SLOW COMET | 86 | F# | 16 bars | Space chill: a bright high line floating with a wah, the atmosphere up, more of the high sounds thrown. |
 | CLAY DRUMS | 90 | G | 8 bars | Organic: a woody clap, long hats like shakers, a ride, gurgling sounds thrown, a sparse bass, a plucked line. |
