@@ -104,6 +104,9 @@ static struct {
     uint8_t auto_slice;                /* a STUTTER build's repeat, ticks (0: none): psy.c sets it a tick */
     uint8_t auto_buf;                  /* a build's ending's buffer effect, FX_TAPE or FX_REVERSE (0: none): so too */
     uint8_t auto_dub;                  /* a build's ending thrown into the echo, as DUB held: so too */
+    uint8_t auto_throw, auto_spring;   /* a DUB build's: the clap thrown into the echo, a splash of it in the spring */
+    uint8_t auto_lift;                 /* ... and the echo's return up while it lasts (psy.c sets them) */
+    float throw_g, splash_g;           /* their depths (glide) */
     uint8_t auto_gate, ag_len;         /* a GATE build's slice, ticks (0: none): so too; the latest's */
     float ag_el, ag_g, ag_s;           /* frames since its slice began (psy.c: 0 as it does), its depth, the cut heard */
 } fx = {.buf_want = -1, .auto_key = -1, .auto_atm = 1.0f, .cur = {.id = -1}, .old = {.id = -1}};
@@ -389,7 +392,7 @@ static float bar_turn(uint32_t bars)
     return fm_clampf(t / (float)(bars * TPBAR), 0.0f, 0.99999f);
 }
 
-static float fx_render(float tick_len, float *l, float *r, float upper_l, float upper_r, float n)
+static float fx_render(float tick_len, float *l, float *r, float upper_l, float upper_r, float n, float hit)
 {
     float dl = *l, dr = *r, bl = 0.0f, br = 0.0f, send = 0.0f, g;
     fl_buf[0][fl_w % FL_N] = (int16_t)(fm_clampf(dl * 0.5f, -1.0f, 1.0f) * 32767.0f);
@@ -468,6 +471,8 @@ static float fx_render(float tick_len, float *l, float *r, float upper_l, float 
         fx.frz_g += ((fz ? 1.0f : 0.0f) - fx.frz_g) * (fz ? 0.002f : 0.0006f);
         fx.dub_g += ((du ? 1.0f : 0.0f) - fx.dub_g) * (du ? 0.002f : 0.0006f);
         fx.ret_lift = fz || du ? 0.9f : fx.ret_lift * 0.999985f;   /* (~1.5 s to a third) */
+        if (fx.auto_lift && fx.ret_lift < 0.75f)
+            fx.ret_lift = 0.75f;
         if (fx.wash_g > 0.0005f || fx.frz_g > 0.0005f || fx.dub_g > 0.0005f) {
             float sink = (0.6f * fx.wash_g + 0.6f * fx.frz_g + 0.35f * fx.dub_g) * (1.0f - fx.wet) *
                          (1.0f - fx.gate_g * fx.gate_s);   /* (GATE's cut already gone) */
@@ -554,6 +559,9 @@ static float fx_render(float tick_len, float *l, float *r, float upper_l, float 
         send += 1.1f * (upper_l + upper_r);
     else if (fx.auto_dub)              /* an ending's: all of it (a KICK build's roll too), the kick and the bass less */
         send += 1.8f * (upper_l + upper_r) + 0.5f * (*l - upper_l + *r - upper_r);
+    fx.throw_g += ((fx.auto_throw ? 1.0f : 0.0f) - fx.throw_g) * 0.01f;   /* a DUB build's clap, into the echo */
+    if (fx.throw_g > 0.001f)
+        send += 2.5f * fx.throw_g * hit;
     /* RISER: a band of noise, rising over two bars while held */
     fx.riser_g += ((fx_on(FX_RISER) && !chill_on ? 1.0f : 0.0f) - fx.riser_g) * 0.003f;   /* (CHILL: SPRING's key) */
     if (fx.riser_g > 0.0005f) {
@@ -568,10 +576,12 @@ static float fx_render(float tick_len, float *l, float *r, float upper_l, float 
     }
     fx.sp_g += ((fx_on(FX_RISER) && chill_on && !shed ? 1.0f : 0.0f) - fx.sp_g) * 0.003f;
     fx.sp_og += ((shed ? 0.0f : 1.0f) - fx.sp_og) * 0.002f;
-    if ((fx.sp_g > 0.0005f || fx.clang_n) && !shed)   /* (lighter: it runs out, cleared as its return is gone) */
+    fx.splash_g += ((fx.auto_spring && !shed ? 1.0f : 0.0f) - fx.splash_g) * 0.003f;
+    if ((fx.sp_g > 0.0005f || fx.splash_g > 0.0005f || fx.clang_n) && !shed)   /* (lighter: it runs out, cleared as
+                                        * its return is gone) */
         fx.sp_n = 5u * (uint32_t)PS_SR;
     if (fx.sp_n) {
-        float in = 0.5f * (upper_l + upper_r) * fx.sp_g, sl, sr;
+        float in = 0.5f * (upper_l + upper_r) * fx.sp_g + 1.5f * hit * fx.splash_g, sl, sr;
         if (fx.clang_n) {
             in += 0.9f * n * (float)fx.clang_n * (1.0f / (0.004f * PS_SR));
             fx.clang_n--;

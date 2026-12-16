@@ -301,6 +301,13 @@ Sections).
 What kind of build comes, and how it ends; and the intros' voice. Every build has its riser, but for the one bar after
 an intro (see 8.1).
 
+PSY and CHILL have builds of their own. TYPE and ENDING offer only what the mode has, and AUTO (AUTO PLAY's builds
+too) chooses from those. CHILL's builds are relaxed and dubby: ROLL, FILTER, SINK, HALF, STAIRS, DUB and STRIP,
+most often DUB, STRIP, FILTER or HALF, with no RUSH and no VOID ending. Its riser is quieter and rises less far, the
+drop's crash is softer, and the events play on through the build (in PSY they rest). A kind or ending you hold that
+the other mode has not reads AUTO there, and is back when you return. If MODE changes the world in the middle of a
+build whose kind the new mode has not, the build goes on as FILTER (a RUSH or VOID ending as BREATH).
+
 - TYPE (default AUTO): the kind of build. AUTO chooses one of the others each time, leaning on the world's habits and never the same
   one twice running.
 - ENDING (default AUTO): what happens in the build's last bar (in FAKE, the bar before its short drop). AUTO chooses one of the others
@@ -327,6 +334,8 @@ chose.
 | ACID | The kick drops out and the bass plays alone on every sixteenth, an octave up on every third, its bite opening wider and wider until it screams. The hats tick on the offbeats. |
 | STAIRS | The groove goes on, and the bass, the line and the atmosphere climb a minor third at each quarter of the build. |
 | GATE | The groove goes on, chopped: quarters, then eighths, sixteenths and 32nds, only the first half of each heard. |
+| DUB | CHILL only. The groove goes on and claps are thrown into the echo: on each bar's last beat, from halfway on the second too, up to four in the last bar (fewer where its ending is silent). The repeats pile up, the spring splashes, and the drop lands in the echo's tail. The echo's time stays as it is. |
+| STRIP | CHILL only. A dub desk takes parts out by turns, a quarter of the build each: the drums; then the bass; then the line and the kick; then everything but the line. The events and the atmosphere stay, and at the drop everything is back. |
 
 | ENDING | How it plays |
 | --- | --- |
@@ -1073,7 +1082,7 @@ updating, a crash) stay black.
 | AMBER ORBIT | 116 | F# | 8 bars | Melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter line that plays more. |
 
 In CHILL, AUTO on GROOVE's ALGORITHM brings HALF and DUB as well as the roll (see 5.2), and a change of the kit's groove
-(MAIN's ALGORITHM, MORPH) moves between those three. The builds lean to FILTER, SINK, HALF, STAIRS and GATE. TEMPO goes
+(MAIN's ALGORITHM, MORPH) moves between those three. The builds are CHILL's own and lean to DUB, STRIP, FILTER and HALF (see 5.4). TEMPO goes
 down to 75 BPM here as everywhere. Its hands use CHILL's effects on the grid (see 7.): where in PSY they would hold 1/8T,
 STAIRS or WASH, here they hold 3/16, SLOW or PAN. HALF (the black key on ECHO, AUTO PLAY's hand, the build) halves what
 plays: on a groove in HALF or DUB already it stretches that groove over two bars (HALF's kick on each bar's 1 and the

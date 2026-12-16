@@ -18,7 +18,8 @@
  *                            bars: the world's, 4..32), Gap (bars after a drop before one comes on its own); K4 Morph
  *                            (how often the kit changes on its own: at a drop, or a long groove's 32-bar block)
  *   4 BUILD (SEQ again)      the builds: K1 Type (AUTO, or one held), K2 Ending (their last bar's: AUTO, or one held),
- *                            K3 Length (2, 4, 8 bars)
+ *                            K3 Length (2, 4, 8 bars). K1, K2 offer the mode's own (ps_build_ok, ps_end_ok): CHILL
+ *                            DUB and STRIP, and nothing heavy
  *   5 AUTO (SEQ, a third)    AUTO PLAY (auto.h), a set played as a DJ would: K1 on or off, K2 its minutes (30, 60, 90,
  *                            endless), K3 its seed (0: a random one each time), K4 how much it plays the effects, the parts
  *                            and the keys (hands.h)
@@ -646,6 +647,10 @@ static int32_t tempo_lo(void)            /* TEMPO's lowest for the world now: wh
     return clamp((int32_t)PS_BPM_MIN - ps_world_bpm(ps_world_now()), pi->lo, pi->hi);
 }
 
+static int build_has(int k, int j)     /* BUILD's K1 (k 0: kinds), K2 (endings): the mode chosen has j */
+{
+    return k == 0 ? ps_build_ok(j, mode_chill()) : ps_end_ok(j, mode_chill());
+}
 static void knob_value(int page, int k, char *t, int32_t *pos, int32_t *span)   /* text, and where in its range */
 {
     if (page == PG_GLOBAL) {
@@ -691,8 +696,15 @@ static void knob_value(int page, int k, char *t, int32_t *pos, int32_t *span)   
     }
     if (page == PG_BUILD && k < 2) {     /* the builds' type, their ending (AUTO, or one held) */
         str_put(t, 12, k == 0 ? ps_build_name(ps_build_kind_now()) : ps_end_name(ps_build_end_now()));
-        *pos = k == 0 ? ps_build_kind_now() : ps_build_end_now();
-        *span = k == 0 ? PS_NBUILD - 1 : PS_NEND - 1;
+        {                                /* (the ring: of those the mode has) */
+            int j, now = k == 0 ? ps_build_kind_now() : ps_build_end_now(), all = k == 0 ? PS_NBUILD : PS_NEND;
+            *pos = *span = 0;
+            for (j = 1; j < all; j++)
+                if (build_has(k, j)) {
+                    ++*span;
+                    *pos += j <= now;
+                }
+        }
         return;
     }
     if (page == PG_AUTO && k == 3) {     /* its hands */
@@ -804,6 +816,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     if (!strcmp(cmd, "mode_world")) {    /* (a script's: the world a MODE turn into its mode goes to, whatever the boot's) */
         int w = atoi(a) % PS_NWORLD;
         last_world[ps_world_is_chill(w)] = (uint8_t)w;
+        return 1;
+    }
+    if (!strcmp(cmd, "builds") && !strcmp(a, "reset")) {   /* the builds' counts from here (ps_host_build) */
+        ps_host_build(0);
         return 1;
     }
     if (!strcmp(cmd, "echopeak") && !strcmp(a, "reset")) {   /* the echo loop's highest from here (echo_peak) */
@@ -1073,18 +1089,17 @@ static void knob_turn(int k, int32_t d)
         say_knob(page, k, t);
         return;
     } else if (page == PG_BUILD && k < 2) {   /* the builds' type (K1), their ending (K2): AUTO at the left */
-        int32_t c;
-        if (k == 0) {
-            c = clamp(ps_build_kind_now() + d, 0, PS_NBUILD - 1);
-            if (c == ps_build_kind_now())
-                return;
-            ps_build_kind((int)c);
-        } else if (k == 1) {
-            c = clamp(ps_build_end_now() + d, 0, PS_NEND - 1);
-            if (c == ps_build_end_now())
-                return;
-            ps_build_end((int)c);
-        }
+        int now = k == 0 ? ps_build_kind_now() : ps_build_end_now(), all = k == 0 ? PS_NBUILD : PS_NEND;
+        int c = now, j = now, step = d > 0 ? 1 : -1, left = d > 0 ? (int)d : -(int)d;
+        while (left && (j += step) >= 0 && j < all)   /* a step: the next the mode has */
+            if (build_has(k, j))
+                c = j, left--;
+        if (c == now)
+            return;
+        if (k == 0)
+            ps_build_kind(c);
+        else
+            ps_build_end(c);
         knob_value(page, k, t, &pos, &span);
         say_knob(page, k, t);
         return;
@@ -3052,6 +3067,34 @@ int app_expect(const char *what, int *got)
         *got = ps_host_crush(what[6] == 'h');
     else if (!strcmp(what, "echo_peak"))     /* the echo loop's highest since "echopeak reset", x100 */
         *got = ps_host_echo_peak(0);
+    else if (!strcmp(what, "builds"))        /* builds since "builds reset", and of them: */
+        *got = ps_host_build(1);
+    else if (!strcmp(what, "build_dubs"))
+        *got = ps_host_build(2);
+    else if (!strcmp(what, "build_strips"))
+        *got = ps_host_build(3);
+    else if (!strcmp(what, "build_heavy"))
+        *got = ps_host_build(4);
+    else if (!strcmp(what, "build_loud"))    /* ending in RUSH or VOID */
+        *got = ps_host_build(5);
+    else if (!strcmp(what, "build_fav"))     /* DUB, STRIP, FILTER or HALF */
+        *got = ps_host_build(6);
+    else if (!strcmp(what, "build_events"))  /* events begun in them */
+        *got = ps_host_build(7);
+    else if (!strcmp(what, "throws_echo"))   /* claps thrown into the echo */
+        *got = ps_host_build(8);
+    else if (!strcmp(what, "splashes"))      /* the spring's */
+        *got = ps_host_build(9);
+    else if (!strcmp(what, "strip"))         /* STRIP's parts out now, 1 << PART_* */
+        *got = ps_host_build(10);
+    else if (!strcmp(what, "riser_g"))       /* the riser's level now, x1000 */
+        *got = ps_host_build(11);
+    else if (!strcmp(what, "riser_hz"))
+        *got = ps_host_build(12);
+    else if (!strcmp(what, "crash_lv"))      /* the last drop's crash's level, x100 */
+        *got = ps_host_build(13);
+    else if (!strcmp(what, "echo_shift"))    /* the echo's time moved since "builds reset", frames */
+        *got = ps_host_build(14);
     else if (!strcmp(what, "echo_fb"))      /* (the echo's feedback as the last block had it, x100) */
         *got = ps_host_fb();
     else if (!strcmp(what, "panic")) {      /* (a script's: app_panic, as base calls it before its own screens; 1) */
