@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
-# The last word's echo, held (vox.c, psy.c): from the throw of the intro's last words the echo's feedback is at 100
-# (never crushed) through the intro's last bar and its build's, nothing else fed into the echo; from the drop it goes
-# back to the knob over a bar, the others' sends coming back with it. voice_hold: how much of the hold there is, x100;
+# The last word's echo, held (vox.c, psy.c): from the throw of the intro's last words through the intro's last bar and
+# its build's, nothing else fed into the echo, its feedback the hold's own (run down: intro-tape; never crushed); from
+# the drop the feedback is the knob's and the others' sends come back over a bar. voice_hold: how much of the hold there is, x100;
 # voice_gate: the others' share into the echo, x100; voice_lift: the echo's return, x100 of the knob's (the held
 # word lifted, back with the hold); echo_fb: the echo's feedback; crush_bits: 0, no crusher.
 # A clip thrown by hand, or an intro without a voice: no hold. (MOSS TEMPLE, 100 BPM: a bar 2.4 s; the intro's last
@@ -25,24 +25,26 @@ expect bar 15
 expect voice_hold 100
 expect voice_gate 0
 expect voice_lift 170
-expect echo_fb 100
+expect echo_fb >70
+expect echo_fb <85
 expect crush_bits 0
-wait 2500
+# (the word going round, in the last bar)
+echopeak reset
+wait 1200
+expect echo_peak >3
+wait 1300
 expect section 2
 expect voice_hold 100
 expect voice_gate 0
 expect voice_lift 170
-expect echo_fb 100
-# (the word still going round, in its build's bar)
-echopeak reset
-wait 1200
-expect echo_peak >3
-# the drop: let go over a bar
-wait 800
+expect echo_fb >45
+expect echo_fb <70
+# the drop: the feedback the knob's, the others' sends back over a bar
+wait 2000
 expect section 0
 expect voice_hold <100
 expect voice_hold >20
-expect echo_fb <100
+expect echo_fb <71
 expect voice_gate <80
 expect voice_lift <170
 wait 2600

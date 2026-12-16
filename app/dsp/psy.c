@@ -4001,6 +4001,9 @@ void ps_render(float *outl, float *outr, uint32_t n)
             /* the last words held: nothing else into the echo (the loop first emptied: its feedback off for one
              * echo's time); in and out by degrees, exactly 1 and 0 at rest */
             vp.shut += (vp.hold - vp.shut) * 0.005f;
+            vp.ret += (vp.ret_to - vp.ret) * 0.002f;
+            if (vp.ret_to >= 1.0f && vp.ret > 0.9999f)
+                vp.ret = 1.0f;
             if (vp.hold <= 0.0f && vp.shut < 0.001f)
                 vp.shut = 0.0f;
             vp.cut += ((vp.flush ? 1.0f : 0.0f) - vp.cut) * 0.01f;
@@ -4041,7 +4044,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 dt_e = fm_minf(dt_e * 1.5f * (1.0f + 0.009f * fm_sin_turns(s.dub_ph)), ecap);
                 s.echo_d += (dt_e - s.echo_d) * 0.00002f;
             } else
-                s.echo_d += (dt_e - s.echo_d) * 0.0002f;   /* ~0.1 s: a new time a short tape-like slide, no jump (DUB
+                s.echo_d += (dt_e * vp.sw - s.echo_d) * 0.0002f;   /* (vp.sw: an intro's last words' echo run down) ~0.1 s: a new time a short tape-like slide, no jump (DUB
                                                             * let go: springing back) */
             d = (uint32_t)s.echo_d;
             ef = s.echo_d - (float)d;
@@ -4158,7 +4161,22 @@ void ps_render(float *outl, float *outr, uint32_t n)
             s.up[1] = mr;
             {   /* FREEZE: the return lifted (fx.c) */
                 float rg = fm_maxf(ret_g, fx.ret_lift) * (e_fade = fm_maxf(0.0f, e_fade - e_step)) *
-                           (1.0f + VS_LIFT * vp.shut);   /* (the intro's last words held: heard over the drop) */
+                           (1.0f + VS_LIFT * vp.shut) * vp.ret;   /* (the intro's last words held: lifted, then faded) */
+#ifdef PLAT_HOST
+                if (vp.hold > 0.0f && !vp.release) {
+                    vp.jerk = fm_maxf(vp.jerk, fm_maxf(1000.0f * fm_fabsf(s.echo_d - vp.was_d), 100000.0f * fm_fabsf(vp.ret - vp.was_g)));
+                    vp.was_d = s.echo_d;
+                    vp.was_g = vp.ret;
+                }
+                if (vp.hold > 0.0f) {  /* the held words' echo: a pass is heard if it returns over -34 dB */
+                    vp.rp_pk = fm_maxf(vp.rp_pk, fm_maxf(fm_fabsf(rg * xl), fm_fabsf(rg * xr)));
+                    if ((vp.rp_ph += 1.0f / fm_maxf(s.echo_d, 1.0f)) >= 1.0f) {
+                        vp.rp_n += vp.rp_pk > 0.02f;
+                        vp.rp_ph -= 1.0f;
+                        vp.rp_pk = 0.0f;
+                    }
+                }
+#endif
                 outl[i] = c + ml + rg * xl;
                 outr[i] = c + mr + rg * xr;
             }

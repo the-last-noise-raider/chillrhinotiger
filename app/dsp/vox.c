@@ -278,13 +278,18 @@ static struct {
     float hold, shut, cut;             /* the last words' echo held (1, then 0 over a bar); the others' way into the
                                         * echo shut, 0..1; the feedback off while the loop is emptied, 0..1 */
     uint32_t flush, held;              /* samples of emptying still to come; samples held so far */
+    float sw, ret, ret_to;             /* the held words' echo: its time's share, its return's and where that goes */
+    uint8_t clearing;                  /* the hold let go: its loop emptied, unheard */
 #ifdef PLAT_HOST
     uint8_t mute;                      /* (the host's: the voice not sent to the echo) */
     double sum_v, sum_a;               /* (the host's: the voice's and the atmos's squares while clips played) */
+    float rp_ph, rp_pk;                /* (the host's: the held words' echo, how far through its pass, the pass's peak) */
+    int rp_n;                          /* (the host's: its passes heard since the hold began) */
+    float jerk, was_d, was_g;          /* (the host's: the largest step of its time or its return; both a frame ago) */
     int at_bar, left;                  /* (the host's: the intro's bar the latest clip began in; beats x100 from its
                                         * end to the intro's last bar) */
 #endif
-} vp = {.clip = -1, .last_fx = 0, .rb_blk = -1, .rng = 0x5EEDu};
+} vp = {.sw = 1.0f, .ret = 1.0f, .ret_to = 1.0f, .clip = -1, .last_fx = 0, .rb_blk = -1, .rng = 0x5EEDu};
 static volatile int8_t vreq_clip = -1, vreq_fx, vreq_tail, vpick;   /* the UI's: a clip to play; BUILD's VOICE */
 static volatile int8_t vpick_used;     /* (VOICE as the last intro took it: psy.c's par_used) */
 static volatile uint8_t vreq_stop, vreq_newset;
@@ -736,8 +741,15 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
         if (throwing && vp.last) {     /* the intro's last words: the loop emptied of the rest, then holding them */
             vp.last = vp.release = 0;
             vp.hold = 1.0f;
+            vp.clearing = 0;
             vp.held = 0;
             vp.flush = (uint32_t)s.echo_d + 1u;
+#ifdef PLAT_HOST
+            vp.rp_n = 0;
+            vp.rp_ph = vp.rp_pk = vp.jerk = 0.0f;
+            vp.was_d = s.echo_d;
+            vp.was_g = vp.ret;
+#endif
         }
         if (throwing)
             vp.fb_left = (uint32_t)(4.0f * (float)TPB * s.tick_len);
@@ -762,19 +774,44 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
 void ps_voice_play(int clip, int tail, int fx) { vreq_tail = (int8_t)tail, vreq_fx = (int8_t)fx, vreq_clip = (int8_t)clip; }
 void ps_voice_stop(void) { vreq_stop = 1; }
 /* a block, the echo's feedback fb as the knob and the effects have it: the hold's. From the last words' throw at 100
- * (never over: no crusher); from where the intro and its build are behind and the clip over (or after four bars at
- * the latest) back to fb over a bar */
+ * (never over: no crusher); from the intro's last bar's line the echo run down like a tape echo: its time (sw) to a
+ * quarter over a bar and a half, the feedback easing from 80 to 55 and off in the last half bar before the drop, the return
+ * (ret_to) fading out with it. Let go (the drop: the intro and its build behind and the clip over; the voice ended;
+ * four bars at the latest): the time the player's again, the loop emptied unheard for one echo's time, the others'
+ * sends back over a bar */
 static float vp_hold(float fb, uint32_t n, int frozen)
 {
-    float bar = 4.0f * (float)TPB * s.tick_len;
-    if (vp.hold <= 0.0f)
+    float bar = 4.0f * (float)TPB * s.tick_len, pos, q, u;
+    if (vp.hold <= 0.0f) {
+        vp.sw = 1.0f;
+        vp.ret_to = vp.clearing && vp.flush ? 0.0f : 1.0f;
         return fb;
+    }
     vp.held += n;
     if ((!vp.on && !s.intro && !s.ib) || (float)vp.held > 4.0f * bar)
         vp.release = 1;
-    if (vp.release)
+    if (vp.release) {
+        if (!vp.clearing) {
+            uint32_t full = (uint32_t)(s.echo_d / vp.sw + 0.05f * PS_SR);
+            vp.clearing = 1;
+            vp.flush = vp.flush > full ? vp.flush : full;
+            vp.fb_left = 0;
+        }
+        vp.sw = 1.0f;
+        vp.ret_to = vp.flush ? 0.0f : 1.0f;
         vp.hold = fm_maxf(vp.hold - (float)n / bar, 0.0f);
-    return frozen ? fb : vp.release ? fb + (1.0f - fb) * vp.hold : 1.0f;
+        return fb;
+    }
+    if (frozen) {
+        vp.sw = vp.ret_to = 1.0f;
+        return fb;
+    }
+    pos = (float)((s.tick ? s.tick - 1u : 0u) % TPBAR) / (float)TPB;   /* q: beats to the drop */
+    q = s.ib ? 4.0f - pos : s.intro && s.sec_bar + 1u == s.sec_len ? 8.0f - pos : 8.0f;
+    u = fm_clampf((8.0f - q) / 6.0f, 0.0f, 1.0f);
+    vp.sw = fm_exp2f(-2.0f * u);
+    vp.ret_to = fm_clampf((q - 0.4f) / 1.6f, 0.0f, 1.0f);
+    return (0.80f - 0.25f * u) * fm_clampf((q - 1.2f) / 0.8f, 0.0f, 1.0f);
 }
 void ps_voice_new_set(void) { vreq_newset = 1; }
 int ps_voice_busy(void) { return vp.on; }
@@ -801,6 +838,7 @@ static int vp_host(int which)          /* 10 the intro's bar the clip began in, 
         return (int)(100.0f * now[which - 16] + 0.5f);
     return which == 10 ? vp.at_bar : which == 11 ? vp.left : which == 12 ? (int)vp.used
          : which == 30 ? (int)((1.0f + VS_LIFT * vp.shut) * 100.0f + 0.5f)
+         : which == 31 ? vp.rp_n : which == 32 ? (int)(100.0f * vp.ret + 0.5f) : which == 33 ? (int)vp.jerk
          : which == 27 ? (int)(vp.hold * 100.0f + 0.5f) : which == 28 ? (int)((1.0f - vp.shut) * 100.0f + 0.5f)
          : vp.sum_v > 0.0 && vp.sum_a > 0.0 ? (int)(100.0f * __builtin_log10f((float)(vp.sum_v / vp.sum_a))) : 0;
 }
