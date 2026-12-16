@@ -75,6 +75,11 @@ wait 600
 shot light-perc.png
 tap ENV
 wait 40
+expect page 17
+wait 600
+shot light-wood.png
+tap ENV
+wait 40
 expect page 8
 wait 600
 shot light-events.png

@@ -2796,7 +2796,7 @@ int app_expect(const char *what, int *got)
                 least = c;
         *got = (int)least;
     }
-    else if (!strcmp(what, "page"))          /* 0 MAIN .. 8 EVENTS, 9 ATMOS, 10 LINE .. 13 LINE 2 SOUND, 14 MIX, 15 ECHO, 16 GLOBAL (PG_*) */
+    else if (!strcmp(what, "page"))          /* 0 MAIN .. 8 EVENTS, 9 ATMOS, 10 LINE .. 13 LINE 2 SOUND, 14 MIX, 15 ECHO, 16 GLOBAL, 17 WOOD (PG_*) */
         *got = ui.page;
     else if (!strcmp(what, "bar"))           /* bars since PLAY */
         *got = ps_bar();

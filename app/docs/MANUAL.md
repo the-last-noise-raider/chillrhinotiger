@@ -253,7 +253,7 @@ while you hold them there; AUTO does not choose them. HALF (ECHO's black key) pl
 | --- | --- |
 | ONE DROP | Reggae's: nothing on the 1, the kick and the clap together on 3 alone, four bass notes round them. |
 | STEPPER | The kick on every beat, the clap on 3, the bass between the kicks and doubled into 3 and into the next bar. |
-| BROKEN | A breakbeat: the kick on 1, on the "and" of 2 and just before the "and" of 3, the clap on 2 and 4, three bass notes. |
+| BROKEN | A breakbeat: the kick on 1, on the "and" of 2 and on the last sixteenth of 3, the clap on 2 and 4, three bass notes. |
 | LAZY | Downtempo: the kick on 1 and a sixteenth behind 3, the clap on 2 and 4, the bass dragging after them. |
 | TUMBLE | Two kicks falling into the middle of the bar after the one on 1, the clap on 3, the bass in pairs. |
 | BREATH | The emptiest: one kick a bar, the clap on 3, two long bass notes. |
