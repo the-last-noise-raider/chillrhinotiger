@@ -1,0 +1,164 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# FLUTE and WHISTLE, the line's two wind types (CHILL only: eleven line types there, PSY's nine as they were).
+# STILL WATER and FERN CAVE play the flute by themselves. Their notes folded up by octaves (FLUTE to 330 Hz and over,
+# WHISTLE to 880 Hz), held on to the next note; the line more present and, on STYLE AUTO, sparse.
+# STILL WATER, 76: a bar is 3.16 s; the line comes in after the intro's 16 bars.
+wait 2500
+expect world 11
+expect mode 1
+expect line_type 9
+expect line_ntypes 11
+expect lb_ntypes 12
+tap PLAY
+listen
+wait 56000
+expect line_hz_reset 0
+peakreset
+wait 90000
+expect line_notes >3
+expect line_hz_min >329
+expect line_gate_max >15
+expect line_riff 0
+expect peak_db_max <0
+# DRIVE all the way up (LINE's K4): blown harder, still under full scale
+tap LFO
+wait 50
+expect page 10
+turn K4 60
+peakreset
+wait 40000
+expect peak_db_max <0
+turn K4 -60
+tap HOME
+wait 50
+# the other flute world; a world without: ACID again; back: the flute again
+turn PRESET 1
+wait 8000
+expect world_playing 12
+expect line_type 9
+turn PRESET 1
+wait 8000
+expect world_playing 13
+expect line_type 0
+turn PRESET -2
+wait 8000
+expect world_playing 11
+expect line_type 9
+# ALGORITHM on LINE: on from FLUTE to WHISTLE, round to ACID, back again
+tap LFO
+wait 50
+expect page 10
+turn ALGO 1
+wait 50
+expect line_type 10
+said WHISTLE
+expect line_hz_reset 0
+peakreset
+wait 90000
+expect line_notes >3
+expect line_hz_min >879
+expect peak_db_max <0
+turn ALGO 1
+wait 50
+expect line_type 0
+turn ALGO -1
+wait 50
+expect line_type 10
+turn ALGO -1
+wait 50
+expect line_type 9
+said FLUTE
+# a world left with a type chosen by hand: it stays
+turn ALGO 1
+wait 50
+turn PRESET 2
+wait 8000
+expect world_playing 13
+expect line_type 10
+turn PRESET -2
+wait 8000
+expect line_type 10
+# the second voice: its own type FLUTE, then WHISTLE (the first ACID), CANON: it plays all of it
+turn ALGO 1
+wait 50
+expect line_type 0
+tap LFO
+tap LFO
+wait 50
+expect page 12
+turn K1 7
+wait 50
+turn ALGO -2
+wait 50
+expect lb_type 10
+said FLUTE
+expect line_hz_reset 0
+peakreset
+wait 60000
+expect lb_wind_notes >3
+expect lb_hz_min >329
+expect peak_db_max <0
+turn ALGO 1
+wait 50
+expect lb_type 11
+said WHISTLE
+expect line_hz_reset 0
+wait 60000
+expect lb_wind_notes >3
+expect lb_hz_min >879
+# MODE to PSY and back: a kit taken with FLUTE kept; the old world heard on in the glide with its eleven; then PSY's
+# nine, the wind types gone (A's, B's, the kits kept)
+tap HOME
+tap LFO
+wait 50
+expect page 10
+turn ALGO -1
+wait 50
+turn ALGO -1
+wait 50
+expect line_type 9
+tap HOME
+wait 50
+expect page 0
+turn ALGO 3
+wait 8000
+tap LFO
+wait 50
+turn ALGO 1
+wait 50
+tap HOME
+wait 50
+expect mode_flip 1
+wait 100
+expect mode 0
+expect line_ntypes 11
+wait 14000
+expect world_playing 2
+expect line_ntypes 9
+expect lb_ntypes 10
+expect line_type <9
+expect lb_type <10
+turn ALGO -1
+wait 4000
+expect line_type <9
+expect mode_flip 1
+wait 14000
+expect mode 1
+expect line_ntypes 11
+# stopped: MODE turned, the count at once; a flute world wanted, the flute; PSY, none
+tap PLAY
+wait 100
+expect playing 0
+expect mode_flip 1
+wait 100
+expect line_ntypes 9
+expect line_type <9
+expect mode_flip 1
+wait 100
+expect line_ntypes 11
+# the boot again: the flute, B's type SAME
+reboot
+wait 2500
+expect line_type 9
+expect lb_type 0

@@ -56,8 +56,8 @@ percussion, line, sounds, atmosphere and breaks; the knobs work inside it (see t
 
 | World | BPM | Root | Character |
 | --- | --- | --- | --- |
-| STILL WATER | 76 | D | The calmest: a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. The world it starts in. |
-| FERN CAVE | 78 | D# | Deep psydub: mostly DUB, a dark bass and dark hats, low sounds, a rare low line. |
+| STILL WATER | 76 | D | The calmest: a soft bass, the atmosphere all the way up, a flute, few sounds thrown. The world it starts in. |
+| FERN CAVE | 78 | D# | Deep psydub: mostly DUB, a dark bass and dark hats, low sounds, a flute. |
 | NIGHT BLOOM | 82 | E | Dark psybient: mostly HALF, a line creeping by semitones, low sounds. |
 | SLOW COMET | 86 | F# | Space chill: a bright high line floating with a wah, the atmosphere up, high sounds. |
 | CLAY DRUMS | 90 | G | Organic: a woody clap, long shaker-like hats, a ride, gurgling sounds, a sparse bass, a plucked line. |
