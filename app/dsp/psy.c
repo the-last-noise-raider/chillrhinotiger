@@ -95,6 +95,7 @@ typedef struct {
     float line_gate;                   /* its notes' length, of their step */
     float line_wah;                    /* the modulation swinging with the note, 0..1 */
     uint8_t line_type;                 /* the type it plays by itself (0: its own FM voice; a chill world's FLUTE) */
+    uint8_t wood, wood_level;          /* a chill world's own woody percussion (P_WOOD_PATTERN's value; 0 none), its level */
     uint8_t vg;                        /* its voice group: the bank's clips it speaks first (vox.c). CHILL: 0 deep and
                                         * dark, 1 space and width, 2 earthy, 3 moving; PSY: 4 deep and heavy, 5 cold and
                                         * tight, 6 bouncing and bright */
@@ -169,7 +170,7 @@ static const world_t W[PS_NWORLD] = {
      .line_ratio = 3.0f, .line_index = 2.2f, .line_ms = 12, .line_gate = 0.4f},
     /* (chill: MODE CHILL, PS_WORLD_CHILL0..) psybient: slow and deep, a soft round bass mostly in DUB, the atmos up
      * front, few sounds thrown; long breaks */
-    {.name = "MOSS TEMPLE", .vg = 1, .bpm = 100, .root = 28, .half = 25, .dub = 60, .bk = {5, 0, 30, 0, 5, 0, 20, 0, 20, 0, 10, 10},
+    {.name = "MOSS TEMPLE", .wood = 8, .wood_level = 30, .vg = 1, .bpm = 100, .root = 28, .half = 25, .dub = 60, .bk = {5, 0, 30, 0, 5, 0, 20, 0, 20, 0, 10, 10},
      .turn = 25, .tk = {40, 30, 10, 10, 10},
      .ratio = 0.5f, .index = 1.4f, .index_ms = 30, .floor = 0.15f, .gate = 0.85f, .drive = 1.0f, .kick_len = 1.0f, .kick_bright = 0.4f,
      .hat_ms = 20, .open_ms = 80, .hat_hp = 0.62f, .clap_hz = 800,
@@ -201,7 +202,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.1f, .line_dens = 0.15f, .line_oct = 24, .line_range = 5, .line_chrom = 0, .line_slide = 60,
      .line_ratio = 1.0f, .line_index = 0.8f, .line_ms = 200, .line_gate = 0.95f, .line_wah = 0.1f, .line_type = PS_LINE_FLUTE},
     /* deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a rare low line */
-    {.name = "FERN CAVE", .vg = 0, .bpm = 78, .root = 27, .half = 20, .dub = 55, .bk = {5, 0, 30, 0, 10, 0, 25, 0, 15, 0, 5, 10}, .skip = 5,
+    {.name = "FERN CAVE", .wood = 3, .wood_level = 35, .vg = 0, .bpm = 78, .root = 27, .half = 20, .dub = 55, .bk = {5, 0, 30, 0, 10, 0, 25, 0, 15, 0, 5, 10}, .skip = 5,
      .turn = 25, .tk = {35, 40, 5, 15, 5},
      .ratio = 0.5f, .index = 1.6f, .index_ms = 40, .floor = 0.2f, .gate = 0.9f, .drive = 1.2f, .kick_len = 1.0f, .kick_bright = 0.35f,
      .hat_ms = 22, .open_ms = 90, .hat_hp = 0.58f, .clap_hz = 700,
@@ -225,7 +226,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.6f, .line_dens = 0.25f, .line_oct = 36, .line_range = 9, .line_chrom = 5, .line_slide = 50,
      .line_ratio = 2.0f, .line_index = 1.4f, .line_ms = 180, .line_gate = 0.9f, .line_wah = 0.6f},
     /* organic: a woody clap, long hats like shakers, the ride, gurgling sounds thrown, a sparse bass, a plucked line */
-    {.name = "CLAY DRUMS", .vg = 2, .bpm = 90, .root = 31, .half = 30, .dub = 15, .bk = {10, 5, 25, 0, 15, 5, 10, 5, 10, 0, 10, 5}, .skip = 15,
+    {.name = "CLAY DRUMS", .wood = 9, .wood_level = 35, .vg = 2, .bpm = 90, .root = 31, .half = 30, .dub = 15, .bk = {10, 5, 25, 0, 15, 5, 10, 5, 10, 0, 10, 5}, .skip = 15,
      .turn = 30, .tk = {35, 30, 15, 15, 5},
      .ratio = 1.0f, .index = 1.8f, .index_ms = 22, .floor = 0.2f, .gate = 0.7f, .drive = 1.1f, .kick_len = 1.0f, .kick_bright = 0.6f,
      .hat_ms = 30, .open_ms = 60, .hat_hp = 0.60f, .clap_hz = 650, .ride = 1,
@@ -2046,6 +2047,101 @@ static int groove_bar(uint32_t rb, uint32_t *kick, uint32_t *bass)
     return 1;
 }
 
+/* CHILL's woody percussion (WOOD, PERC's second page): six sounds synthesised, each a voice of its own, each with its
+ * sixteenths in an even bar and an odd one. PATTERN: the world's own (W's wood), off, one sound alone, or a few. In the
+ * groove only (a build's too where the groove goes on), the world's own from bar 4. DENSITY under 50 leaves strokes out
+ * (each sound's first of a bar stays), over 50 adds soft ones: by a hash of the place, no dice */
+#define NWOOD 6u
+static const uint16_t WOOD_AT[NWOOD][2] = {
+    {0x4488, 0x4448},                  /* BLOCK */
+    {0x0441, 0x4841},                  /* LOG */
+    {0x1010, 0x9010},                  /* RIM */
+    {0x1449, 0x1449},                  /* CLAVE */
+    {0x0884, 0x4A04},                  /* UDU */
+    {0x5D5D, 0xD5D5},                  /* SHAKER */
+};
+static const uint8_t WOOD_SET[16] = {0, 0, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20,   /* the sounds of each pattern, bits */
+                                     0x03, 0x30, 0x28, 0x32, 0x25, 0x18, 0x07, 0x3F};
+const char *ps_wood_name(int v)
+{
+    static const char *const N[16] = {"WORLD", "OFF", "BLOCK", "LOG", "RIM", "CLAVE", "UDU", "SHAKER",
+                                      "FOREST", "CLAY", "SON", "GROVE", "RAIN", "TALK", "HUT", "ALL"};
+    return N[(unsigned)v & 15u];
+}
+/* a sound: its pitch (Hz), its second partial's ratio and share, how fast it falls (s to 1/e), its pitch's bend as it
+ * strikes (octaves, gone in ~25 ms), its noise, its level, where it stands (0 left .. 1 right) */
+enum { WS_HZ, WS_RATIO, WS_PART, WS_FALL, WS_BEND, WS_NOISE, WS_LEVEL, WS_PAN, WS_N };
+static const float WOOD_SND[NWOOD][WS_N] = {
+    {820.0f, 2.41f, 0.45f, 0.030f, 0.08f, 0.06f, 0.80f, 0.30f},
+    {196.0f, 2.76f, 0.25f, 0.140f, 0.22f, 0.03f, 0.95f, 0.62f},
+    {1720.0f, 1.47f, 0.60f, 0.011f, 0.0f, 0.55f, 0.55f, 0.55f},
+    {2450.0f, 1.0f, 0.0f, 0.026f, 0.0f, 0.0f, 0.55f, 0.72f},
+    {108.0f, 2.02f, 0.18f, 0.190f, -0.55f, 0.10f, 1.00f, 0.40f},
+    {5200.0f, 1.0f, 0.0f, 0.045f, 0.0f, 1.0f, 0.55f, 0.66f},
+};
+static struct {
+    float ph[NWOOD][2], e[NWOOD], d[NWOOD], g[NWOOD], v[NWOOD], b[NWOOD], inc[NWOOD];
+    float lp, hp;                      /* the noise's filter */
+    float lvl;
+    uint32_t rng;                      /* its own noise */
+    uint8_t on;                        /* the voices sounding, bits */
+} wd;
+#ifdef PLAT_HOST
+static struct { int hits, sounds; float peak, hz; } wdh;
+int ps_host_wood(int which)
+{
+    if (which == 0)
+        wdh.hits = wdh.sounds = 0, wdh.peak = 0.0f;
+    return which == 1 ? wdh.hits : which == 2 ? wdh.sounds : which == 3 ? (int)(wdh.peak * 1000.0f + 0.5f)
+         : which == 4 ? (int)(wdh.hz + 0.5f) : 0;
+}
+#endif
+static void wood_step(const world_t *w, uint32_t t, uint32_t beat, uint32_t bar, uint32_t rb)
+{
+    int p = par[P_WOOD_PATTERN], own = p == 0, lv = par[P_WOOD_LEVEL], dens = par[P_WOOD_DENSITY];
+    uint32_t i = beat * 4u + t / 6u, k, set;
+    if (t % 6u || !ps_world_is_chill(world) || s.ib || (own && bar < 4u))
+        return;
+    if (s.sec != SEC_MAIN && !(build_grooves() && !build_breath(beat) && filter_in(PART_PERC, beat)))
+        return;
+    if (own)
+        p = w->wood;
+    set = WOOD_SET[p & 15];
+    if (!set)
+        return;
+    wd.lvl = 0.30f * (float)(lv ? lv : w->wood_level ? w->wood_level : 45) / 100.0f;
+    for (k = 0; k < NWOOD; k++) {
+        uint32_t m = WOOD_AT[k][rb & 1u], at = rb * 16u + i, salt = 0x300Du + 977u * k;
+        float vel, hz;
+        if (!(set >> k & 1u))
+            continue;
+        if (m >> i & 1u) {
+            if (dens < 50 && (m & ((1u << i) - 1u)) && vary_u(at, salt) >= (float)dens / 50.0f)
+                continue;
+            vel = i % 4u == 0u || k == 5u ? 1.0f : 0.78f;
+            if (k == 5u && (i & 1u))
+                vel = 0.55f;
+        } else if (dens > 50 && vary_u(at, salt) < 0.008f * (float)(dens - 50))
+            vel = 0.38f;
+        else
+            continue;
+        hz = WOOD_SND[k][WS_HZ] * fm_exp2f((float)par[P_WOOD_TUNE] / 12.0f);
+        wd.inc[k] = hz / PS_SR;
+        wd.e[k] = 1.0f;
+        wd.d[k] = fm_expf(-1.0f / (WOOD_SND[k][WS_FALL] * PS_SR));
+        wd.b[k] = WOOD_SND[k][WS_BEND];
+        wd.v[k] = vel;
+        if (wd.g[k] < 0.001f)          /* (still sounding: on from where its wave is, no click) */
+            wd.ph[k][0] = wd.ph[k][1] = 0.0f;
+        wd.on |= (uint8_t)(1u << k);
+#ifdef PLAT_HOST
+        wdh.hits++;
+        wdh.sounds |= 1 << k;
+        wdh.hz = hz;
+#endif
+    }
+}
+
 /* the bass's turns: at a phrase's end, two beats a few notes off the root (semitones, by the sixteenth; the offbeat's
  * one note takes the last). Up only: below the root is too low to hear. The second beat is the last the bass sounds
  * (before a fill or ROLL: a beat earlier) */
@@ -2202,6 +2298,7 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
     perc_step(w, t, beat, bar, rb, groove && bass_rests && kf != KF_ROLL);   /* (ROLL: the kick's the fill) */
     if (kf == KF_ROLL)
         bass_rests = 1;
+    wood_step(w, t, beat, bar, rb);
     ev_step(w, t, rb, (uint32_t)((s.tick - s.origin * TPBAR) / 6u), (bar < 4u && !s.drops) || s.sec == SEC_BUILD);
     ln_step(w, t, bar, rb, (uint32_t)((s.tick - s.origin * TPBAR) / 6u));
     if (t == 0u && beat == 0u && rb % 8u == 0u && groove && mtg.on) {   /* a phrase in a MODE turn's glide: the old
@@ -2666,6 +2763,59 @@ static void perc(const world_t *w, float dt, float *l, float *r)
         *r += 1.1f * x;
         if ((s.x_t += dt) > 3.0f)
             s.x_t = -1.0f;
+    }
+}
+
+/* the woody percussion, a sample: l and r added to (only while a voice sounds) */
+static void wood(float *l, float *r)
+{
+    uint32_t k;
+    float n;
+    if (!wd.rng)
+        wd.rng = 0x3C6EF372u;
+    wd.rng ^= wd.rng << 13;
+    wd.rng ^= wd.rng >> 17;
+    wd.rng ^= wd.rng << 5;
+    n = (float)(int32_t)wd.rng * (1.0f / 2147483648.0f);
+    wd.lp += (n - wd.lp) * 0.55f;      /* (its top rounded, its lows off: a band up high) */
+    wd.hp += (wd.lp - wd.hp) * 0.22f;
+    n = wd.lp - wd.hp;
+    for (k = 0; k < NWOOD; k++) {
+        const float *q = WOOD_SND[k];
+        float x, inc;
+        if (!(wd.on >> k & 1u))
+            continue;
+        /* its level reaches a stroke's in about a millisecond (the shaker's in ten: its swish), and follows its fall */
+        wd.g[k] += (wd.e[k] * wd.v[k] - wd.g[k]) * (k == 5u ? 0.004f : 0.04f);
+        wd.e[k] *= wd.d[k];
+        if (wd.e[k] < 0.0004f && wd.g[k] < 0.0006f) {
+            wd.on &= (uint8_t)~(1u << k);
+            wd.g[k] = wd.e[k] = 0.0f;
+            continue;
+        }
+        x = q[WS_NOISE] > 0.0f ? q[WS_NOISE] * n * (k == 5u ? 1.0f : wd.e[k] * wd.e[k]) : 0.0f;
+        if (k != 5u) {
+            inc = wd.inc[k];
+            if (wd.b[k] != 0.0f) {
+                inc *= 1.0f + 0.69f * wd.b[k];
+                wd.b[k] *= 0.9991f;
+                if (fm_fabsf(wd.b[k]) < 0.0005f)
+                    wd.b[k] = 0.0f;
+            }
+            x += fm_sin_turns(wd.ph[k][0]);
+            if (q[WS_PART] > 0.0f)
+                x += q[WS_PART] * fm_sin_turns(wd.ph[k][1]);
+            if ((wd.ph[k][0] += inc) >= 1.0f)
+                wd.ph[k][0] -= 1.0f;
+            if ((wd.ph[k][1] += inc * q[WS_RATIO]) >= 1.0f)
+                wd.ph[k][1] -= 1.0f;
+        }
+        x *= wd.g[k] * q[WS_LEVEL] * wd.lvl;
+        *l += x * (1.0f - q[WS_PAN]) * 1.6f;
+        *r += x * q[WS_PAN] * 1.6f;
+#ifdef PLAT_HOST
+        wdh.peak = fm_maxf(wdh.peak, fm_fabsf(x));
+#endif
     }
 }
 
@@ -3229,6 +3379,12 @@ void ps_render(float *outl, float *outr, uint32_t n)
         s.trip_at = 255;
         s.turn = 0;
         s.kf = KF_NONE;
+        wd.on = 0;
+        {
+            uint32_t k;
+            for (k = 0; k < NWOOD; k++)
+                wd.g[k] = wd.e[k] = 0.0f;
+        }
         mtg.on = 0;
         ev.pending = 0;                /* (keys pressed while resting are not thrown in a heap) */
         take.n = take.arm = take.rec = 0;   /* (the keys' loop gone) */
@@ -3446,6 +3602,8 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 s.hp_b[0] = s.hp_b[1] = 0.0f;
             c = kick_g * pg[PART_KICK] * s_kick + bass_g * pg[PART_BASS] * s_bass;
             perc(w, dt, &l, &r);
+            if (wd.on)                 /* (the woody percussion: PERC's level, mute, TONE and send over it too) */
+                wood(&l, &r);
             if (cf.p_lp < 1.0f) {      /* TONE under 50: darker */
                 s.p_lp[0] += (l - s.p_lp[0]) * cf.p_lp;
                 s.p_lp[1] += (r - s.p_lp[1]) * cf.p_lp;

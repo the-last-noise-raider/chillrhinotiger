@@ -335,11 +335,26 @@ void app_init(void)
  * kick and the bass, ENV the percussion, the events and the atmos, LFO the line's four); EDIT the mix; FX the echo; GLO the global.
  * A button with two or three pages steps through them */
 enum { PG_MAIN, PG_GROOVE, PG_BREAK, PG_BUILD, PG_AUTO, PG_KICK, PG_BASS, PG_PERC, PG_EVENTS, PG_ATMOS, PG_LINE, PG_LINE_SEQ,
-       PG_LINE_B, PG_LINE_BS, PG_MIX, PG_ECHO, PG_GLOBAL, NPAGE };
+       PG_LINE_B, PG_LINE_BS, PG_MIX, PG_ECHO, PG_GLOBAL, PG_WOOD, NPAGE };
 static const char *const PAGE_NAME[NPAGE] = {"MAIN", "GROOVE", "BREAK", "BUILD", "AUTO", "KICK", "BASS", "PERC", "EVENTS", "ATMOS",
-                                             "LINE", "LINE SEQ", "LINE 2", "LINE 2 SOUND", "MIX", "ECHO", "GLOBAL"};
+                                             "LINE", "LINE SEQ", "LINE 2", "LINE 2 SOUND", "MIX", "ECHO", "GLOBAL", "WOOD"};
 static const uint8_t PAGE_BTN[NPAGE] = {B_HOME, B_HOME, B_SEQ, B_SEQ, B_SEQ, B_SEL, B_SEL, B_ENV, B_ENV, B_ENV, B_LFO, B_LFO, B_LFO, B_LFO, B_EDIT,
-                                        B_FX, B_GLO};
+                                        B_FX, B_GLO, B_ENV};
+/* the pages in their order: WOOD, PERC's second page, is CHILL's only, and stands after PERC (last in the enum: the
+ * other pages keep their numbers) */
+static int page_count(void) { return mode_chill() ? NPAGE : NPAGE - 1; }
+static int page_at(int i)                /* the i-th page */
+{
+    if (!mode_chill() || i <= PG_PERC)
+        return i;
+    return i == PG_PERC + 1 ? PG_WOOD : i - 1;
+}
+static int page_pos(int p)               /* where page p stands */
+{
+    if (p == PG_WOOD)
+        return PG_PERC + 1;
+    return mode_chill() && p > PG_PERC ? p + 1 : p;
+}
 /* MIX's tracks: the parts (PART_*), each its level, its send into the echo and its mute. The kick's and the bass's
  * sends are CHILL's only (track_send; the echo's high-pass keeps their low end out of it) */
 #define NTRACK NPART
@@ -384,6 +399,7 @@ static int page_par(int p, int k)
         {-1, -1, -1, -1},                                /* MIX: K1 the track, K2 its level, K3 its send, K4 its mute */
         {P_ECHO_FB, P_ECHO_TONE, P_ECHO_TIME, P_ECHO_LEVEL},
         {-1, -1, -1, -1},
+        {P_WOOD_PATTERN, P_WOOD_LEVEL, P_WOOD_TUNE, P_WOOD_DENSITY},   /* WOOD (CHILL) */
     };
     static const int8_t RIFF[4] = {P_RF_DENSITY, P_RF_MUTATE, P_RF_JUMP, P_RF_HOLD};   /* LINE SEQ on a riff */
     static const int8_t AUTO[4] = {P_LA_RIFF, P_LA_SWAP, P_LA_DENSITY, P_LA_MUTATE};  /* LINE SEQ on AUTO */
@@ -398,7 +414,7 @@ static int page_par(int p, int k)
 static const char *const LANE_NAME[NLANE] = {"KICK", "BASS", "PERC", "LINE", "EVENTS"};
 static int page_lane(int p)              /* the lane a page acts on (the screen brightens it), or -1 */
 {
-    return p == PG_KICK ? LANE_KICK : p == PG_BASS ? LANE_BASS : p == PG_PERC ? LANE_PERC : p == PG_EVENTS ? LANE_EVENTS
+    return p == PG_KICK ? LANE_KICK : p == PG_BASS ? LANE_BASS : p == PG_PERC || p == PG_WOOD ? LANE_PERC : p == PG_EVENTS ? LANE_EVENTS
          : p >= PG_LINE && p <= PG_LINE_BS ? LANE_LINE : -1;
 }
 
@@ -453,7 +469,8 @@ static int page_part(int p)              /* the part a page shows (PART_*), or -
     switch (p) {
     case PG_KICK: return PART_KICK;
     case PG_BASS: return PART_BASS;
-    case PG_PERC: return PART_PERC;
+    case PG_PERC:
+    case PG_WOOD: return PART_PERC;
     case PG_LINE:
     case PG_LINE_SEQ:
     case PG_LINE_B:
@@ -539,23 +556,24 @@ static void page_go(int p)
         return;
     k = str_put(t, sizeof t, PAGE_NAME[p]);
     k += str_put(t + k, sizeof t - k, " ");
-    int_text(p + 1, t + k);
+    int_text(page_pos(p) + 1, t + k);
     k += 1;
     k += str_put(t + k, sizeof t - k, " of ");
-    int_text(NPAGE, t + k);
+    int_text(page_count(), t + k);
     ann_say(t, 0, ANN_NOW);
 }
 
 static void page_button(int b)           /* a page's button: its first page, or (on one of its pages) the next */
 {
-    int p, first = -1;
-    for (p = 0; p < NPAGE; p++)
-        if (PAGE_BTN[p] == b && first < 0)
-            first = p;
+    int i, p, first = -1, n = page_count();
+    for (i = 0; i < n; i++)
+        if (PAGE_BTN[page_at(i)] == b && first < 0)
+            first = page_at(i);
     if (first < 0)
         return;
-    p = ui.page + 1;
-    page_go(PAGE_BTN[ui.page] == b && p < NPAGE && PAGE_BTN[p] == b ? p : first);
+    i = page_pos(ui.page) + 1;
+    p = i < n ? page_at(i) : first;
+    page_go(PAGE_BTN[ui.page] == b && PAGE_BTN[p] == b ? p : first);
 }
 
 #ifdef PLAT_HOST
@@ -605,11 +623,15 @@ static void par_text(int p, int v, char *t)   /* a parameter's value as the scre
         str_put(t, 12, ps_echo_time_name(v));
     else if (p == P_LB_MODE)
         str_put(t, 12, ps_lb_mode_name(v));
+    else if (p == P_WOOD_PATTERN)
+        str_put(t, 12, ps_wood_name(v));
+    else if (p == P_WOOD_LEVEL && !v)
+        str_put(t, 12, "WORLD");
     else if (p == P_LB_OCT)
         str_put(t, 12, v > 0 ? "+1 OCT" : v < 0 ? "-1 OCT" : "+0 OCT");
     else if (p >= P_BREAKS && p <= P_GAP && ps_phase_name(p, v))
         str_put(t, 12, ps_phase_name(p, v));
-    else if ((p == P_KICK_TUNE || p == P_EV_PITCH) && v > 0) {
+    else if ((p == P_KICK_TUNE || p == P_EV_PITCH || p == P_WOOD_TUNE) && v > 0) {
         t[0] = '+';
         int_text(v, t + 1);
     } else
@@ -902,6 +924,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         host_hit_mark[9] = (uint32_t)ps_stat(38);
         return 1;
     }
+    if (!strcmp(cmd, "wood") && !strcmp(a, "mark")) {   /* the woody percussion's strokes counted from here (wood_*) */
+        ps_host_wood(0);
+        return 1;
+    }
     if (!strcmp(cmd, "kv") && !strcmp(a, "mark")) {   /* the kicks' bars compared from here (kick_kinds, kick_run) */
         ps_host_kv(0);
         return 1;
@@ -969,6 +995,8 @@ static void mode_set(int chill)
     w = last_world[chill != 0];
     set.world = (uint8_t)w;
     ps_bass_shape(PS_SHAPE_AUTO);
+    if (!chill && ui.page == PG_WOOD)    /* (CHILL's page) */
+        page_go(PG_PERC);
     ps_world(w);
     mode_pend = 1;
     ui.world_until = plat_ms() + 400u;   /* (as PRESETS does; playing, the name is in the pending colour) */
@@ -1615,7 +1643,7 @@ static void input(void)
         if (down >> k & 1u)
             page_button((int)k);
     if ((e = plat_enc(EN_SELECT)) != 0) {
-        page_go((int)ui.page + (int)e);
+        page_go(page_at(clamp(page_pos(ui.page) + (int)e, 0, page_count() - 1)));
         ui.touched_at = app_ms();
     }
     if ((e = plat_enc(EN_PRESET)) != 0) {
@@ -2341,7 +2369,7 @@ static void draw_rule(void)
 {
     const char *ctx = 0, *name = PAGE_NAME[ui.page];
     static char rec_t[16];
-    int32_t xd = 231 - NPAGE * 5, xt = xd - 6 - text_w(&FONT_XS, name), xs = 0, i;
+    int32_t xd = 231 - page_count() * 5, xt = xd - 6 - text_w(&FONT_XS, name), xs = 0, i;
     int au_rule = 0;
     if (ps_rec_state() == 1)
         ctx = "REC: NEXT BAR";
@@ -2370,7 +2398,7 @@ static void draw_rule(void)
         xs = cv_text(xs, 0, &FONT_XS, ui.page == PG_GROOVE ? ps_bass_shape_name(ps_bass_shape_now())
                                                            : ps_echo_kind_name(ps_echo_kind_now()),
                      ui.page == PG_GROOVE && pend_shape() ? pend_col(pend_shape()) : C_HI) + 6;
-    } else if (((ui.page >= PG_KICK && ui.page <= PG_LINE_BS) || ui.page == PG_MIX) && ps_ntypes(algo_part()) > 1) {
+    } else if (((ui.page >= PG_KICK && ui.page <= PG_LINE_BS) || ui.page == PG_MIX || ui.page == PG_WOOD) && ps_ntypes(algo_part()) > 1) {
         /* a part's page, or MIX's track: its type */
         int part = algo_part();
         xs = 6;
@@ -2396,8 +2424,8 @@ static void draw_rule(void)
     } else if (xt - 6 > xs)
         cv_rect(xs, 5, xt - 6 - xs, 1, C_LINE);
     cv_text(xt, 0, &FONT_XS, name, C_HI);
-    for (i = 0; i < NPAGE; i++) {
-        int cur = i == (int32_t)ui.page, group = PAGE_BTN[i] == PAGE_BTN[ui.page];
+    for (i = 0; i < page_count(); i++) {
+        int cur = page_at(i) == ui.page, group = PAGE_BTN[page_at(i)] == PAGE_BTN[ui.page];
         cv_rect(xd + i * 5, cur ? 2 : 3, 3, cur ? 7 : 5, cur ? C_HI : group ? C_GRAY : C_LINE);
     }
 }
@@ -3075,6 +3103,8 @@ int app_expect(const char *what, int *got)
         *got = ps_stat(40);
     else if (!strcmp(what, "bass_lp"))
         *got = ps_stat(41);
+    else if (!strcmp(what, "wood_hits") || !strcmp(what, "wood_sounds") || !strcmp(what, "wood_peak") || !strcmp(what, "wood_hz"))
+        *got = ps_host_wood(what[5] == 's' ? 2 : what[5] == 'p' ? 3 : what[6] == 'z' ? 4 : 1);
     else if (!strcmp(what, "kick_kinds") || !strcmp(what, "kick_run"))   /* since "kv mark": the different bars of kicks,
                                               * the longest run of the same one */
         *got = ps_host_kv(what[5] == 'k' ? 1 : 2);

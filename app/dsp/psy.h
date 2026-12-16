@@ -101,11 +101,12 @@ enum { P_ENERGY, P_DETAIL, P_DARK, P_DRIFT,                  /* MAIN: the macros
                                                               * often a phrase turns to the other; the line's and the
                                                               * riff's Density and Mutate, less or more (50: as theirs) */
        P_KICK_SEND, P_BASS_SEND,                             /* MIX: the kick's, the bass's into the echo (CHILL only) */
-       P_WOOD_PATTERN, P_WOOD_LEVEL, P_WOOD_TUNE, P_WOOD_DENSITY,   /* a second PERC page's, to come: kept in the
-                                                              * settings already, no sound, no knob yet (pattern 0:
-                                                              * off; level 0: silent). A saved value outside the
-                                                              * table's range drops the whole record: widen the
-                                                              * ranges as need be, do not narrow them */
+       P_WOOD_PATTERN, P_WOOD_LEVEL, P_WOOD_TUNE, P_WOOD_DENSITY,   /* WOOD, PERC's second page (CHILL only): the woody
+                                                              * percussion's pattern (0 the world's own, 1 off: ps_wood_name)
+                                                              * and level (0 the world's), its semitones, how many strokes
+                                                              * (50: as written). 0 and 0 are what older records hold. A
+                                                              * saved value outside the table's range drops the whole
+                                                              * record: widen the ranges as need be, do not narrow them */
        P_NPARAMS };
 typedef struct {
     const char *name;
@@ -155,6 +156,11 @@ ps_motif_t *ps_auto_motif(int *id);    /* one to fill (the last one handed out g
 int ps_world_now(void);                /* the world chosen (the next bar's, if it changes) */
 int ps_world_bpm(int w);               /* a world's own */
 int ps_world_root(int w);
+const char *ps_wood_name(int v);       /* P_WOOD_PATTERN's values */
+#ifdef PLAT_HOST
+int ps_host_wood(int which);           /* (the host's checks) the wood: 0 counted from now; 1 its strokes, 2 which sounds
+                                        * struck (bits), 3 its peak x1000, 4 the last stroke's pitch, Hz */
+#endif
 const char *ps_echo_time_name(int v);  /* P_ECHO_TIME's values */
 const char *ps_phase_name(int p, int v);   /* P_BREAKS .. P_GAP's values as the screen says them */
 
