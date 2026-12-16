@@ -1000,8 +1000,8 @@ an octave below, a band closing in, a crush and a chop on the sixteenths. Each t
 twice the voice's strength, counted back from where the speech ends (a quiet end of the recording is skipped). The
 very last words get less of the octave below and the phaser, so the word stays clear, and they are held: the echo is
 emptied of everything else, nothing else is fed into it and it comes back a little louder. From the intro's last bar it
-runs down like a tape echo: its time shrinks over a bar and a half to a quarter, so the repeats come faster and squeal
-upward, while they die away. In the last half bar before the drop it is faded out, and at the drop it is gone: the
+winds down like a tape echo: its time shrinks ever faster, to a 32nd, with FEEDBACK at 80, so the repeats spiral upward
+and eat themselves up. By the drop it is gone: the
 echo's time and FEEDBACK are yours again, and the other parts return to it over one bar. (STOP or the defaults in the
 middle of it give you the echo back too.)
 
