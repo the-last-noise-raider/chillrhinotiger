@@ -96,15 +96,18 @@ typedef struct {
     float line_ratio, line_index, line_ms;   /* its FM: ratio, the modulation and its fall (ms to 1/e) */
     float line_gate;                   /* its notes' length, of their step */
     float line_wah;                    /* the modulation swinging with the note, 0..1 */
-    uint8_t line_type;                 /* the type it plays by itself (0: its own FM voice; a chill world's FLUTE) */
+    uint8_t line_type;                 /* the type it plays by itself (0: its own FM voice; a chill world's FLUTE or WHISTLE) */
     uint8_t wood, wood_level;          /* a chill world's own woody percussion (P_WOOD_PATTERN's value; 0 none), its level */
+    uint8_t groove, gpct;              /* a chill part's own groove (s.pat PAT_CHILL0..; 0 none), % of phrases in it */
+    int8_t funk;                       /* ... and how much funkier than FUNK's knob says (in the knob's steps) */
     uint8_t vg;                        /* its voice group: the bank's clips it speaks first (vox.c). CHILL: 0 deep and
                                         * dark, 1 space and width, 2 earthy, 3 moving; PSY: 4 deep and heavy, 5 cold and
                                         * tight, 6 bouncing and bright */
 } world_t;
 
-/* the eight worlds, slow and wet to fast and fine (notes/psytrance.md 6), then the nine chill ones (the first three,
- * then six slower: PRESETS goes round them by tempo) */
+/* the eight worlds, slow and wet to fast and fine (notes/psytrance.md 6), then the chill ones: nine as they came, then
+ * the further parts of them. Only ever added to (a world's number is kept in the settings); the order a chill world
+ * comes in is ROUTE's, below */
 static const world_t W[PS_NWORLD] = {
     /* low and muffled, a soft stuttering bass, wet clicks, a thick murmur */
     {.name = "SWAMP RADIO", .vg = 4, .bpm = 145, .root = 29, .gallop = 20, .off = 15, .bk = {25, 15, 30, 5, 10, 5, 10, 10, 15, 15, 5, 5}, .skip = 9,
@@ -172,7 +175,7 @@ static const world_t W[PS_NWORLD] = {
      .line_ratio = 3.0f, .line_index = 2.2f, .line_ms = 12, .line_gate = 0.4f},
     /* (chill: MODE CHILL, PS_WORLD_CHILL0..) psybient: slow and deep, a soft round bass mostly in DUB, the atmos up
      * front, few sounds thrown; long breaks */
-    {.name = "MOSS TEMPLE", .wood = 8, .wood_level = 30, .vg = 1, .bpm = 100, .root = 28, .half = 25, .dub = 60, .bk = {5, 0, 20, 0, 0, 0, 5, 0, 15, 0, 5, 0, 30, 25},
+    {.name = "MOSS TEMPLE 1", .wood = 8, .wood_level = 30, .vg = 1, .bpm = 100, .root = 28, .half = 25, .dub = 60, .bk = {5, 0, 20, 0, 0, 0, 5, 0, 15, 0, 5, 0, 30, 25},
      .turn = 25, .tk = {40, 30, 10, 10, 10},
      .ratio = 0.5f, .index = 1.4f, .index_ms = 30, .floor = 0.15f, .gate = 0.85f, .drive = 1.0f, .kick_len = 1.0f, .kick_bright = 0.4f,
      .hat_ms = 20, .open_ms = 80, .hat_hp = 0.62f, .clap_hz = 800,
@@ -180,7 +183,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.2f, .line_dens = 0.2f, .line_oct = 24, .line_range = 7, .line_chrom = 10, .line_slide = 50,
      .line_ratio = 1.0f, .line_index = 1.2f, .line_ms = 150, .line_gate = 0.9f, .line_wah = 0.2f},
     /* psydub: the bass mostly in HALF, a little stutter, a line swinging like a wah */
-    {.name = "SLOW TIDE", .vg = 3, .bpm = 108, .root = 29, .half = 60, .dub = 25, .bk = {5, 0, 20, 0, 0, 0, 5, 0, 20, 0, 5, 0, 25, 25}, .skip = 5,
+    {.name = "SLOW TIDE 1", .vg = 3, .bpm = 108, .root = 29, .half = 60, .dub = 25, .bk = {5, 0, 20, 0, 0, 0, 5, 0, 20, 0, 5, 0, 25, 25}, .skip = 5,
      .turn = 30, .tk = {35, 35, 15, 10, 5},
      .ratio = 1.0f, .index = 2.0f, .index_ms = 28, .floor = 0.25f, .gate = 0.9f, .drive = 1.3f, .kick_len = 1.0f, .kick_bright = 0.6f,
      .hat_ms = 16, .open_ms = 70, .hat_hp = 0.66f, .clap_hz = 900,
@@ -188,7 +191,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.4f, .line_dens = 0.25f, .line_oct = 12, .line_range = 6, .line_chrom = 30, .line_slide = 40,
      .line_ratio = 1.0f, .line_index = 2.5f, .line_ms = 120, .line_gate = 0.8f, .line_wah = 0.6f},
     /* melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter line playing more */
-    {.name = "AMBER ORBIT", .vg = 3, .bpm = 116, .root = 30, .half = 25, .dub = 20, .bk = {5, 0, 20, 0, 0, 0, 5, 0, 10, 0, 10, 0, 25, 25},
+    {.name = "AMBER ORBIT 1", .vg = 3, .bpm = 116, .root = 30, .half = 25, .dub = 20, .bk = {5, 0, 20, 0, 0, 0, 5, 0, 10, 0, 10, 0, 25, 25},
      .turn = 40, .tk = {30, 30, 20, 10, 10},
      .ratio = 1.0f, .index = 2.4f, .index_ms = 18, .floor = 0.25f, .gate = 0.78f, .drive = 1.2f, .kick_len = 1.0f, .kick_bright = 0.8f,
      .hat_ms = 14, .open_ms = 60, .hat_hp = 0.70f, .clap_hz = 1000,
@@ -196,7 +199,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.6f, .line_dens = 0.35f, .line_oct = 24, .line_range = 9, .line_chrom = 10, .line_slide = 25,
      .line_ratio = 2.0f, .line_index = 2.0f, .line_ms = 60, .line_gate = 0.7f, .line_wah = 0.3f},
     /* the calmest: the kick as ever, a soft bass, the atmos all the way up, hardly a line, few sounds thrown */
-    {.name = "STILL WATER", .vg = 0, .bpm = 76, .root = 26, .half = 30, .dub = 20, .bk = {5, 0, 20, 0, 0, 0, 10, 0, 15, 0, 5, 0, 30, 20},
+    {.name = "STILL WATER 1", .vg = 0, .bpm = 76, .root = 26, .half = 30, .dub = 20, .bk = {5, 0, 20, 0, 0, 0, 10, 0, 15, 0, 5, 0, 30, 20},
      .turn = 15, .tk = {50, 30, 10, 10, 0},
      .ratio = 0.5f, .index = 1.0f, .index_ms = 35, .floor = 0.1f, .gate = 0.85f, .drive = 0.9f, .kick_len = 1.0f, .kick_bright = 0.3f,
      .hat_ms = 18, .open_ms = 90, .hat_hp = 0.64f, .clap_hz = 750,
@@ -204,7 +207,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.1f, .line_dens = 0.15f, .line_oct = 24, .line_range = 5, .line_chrom = 0, .line_slide = 60,
      .line_ratio = 1.0f, .line_index = 0.8f, .line_ms = 200, .line_gate = 0.95f, .line_wah = 0.1f, .line_type = PS_LINE_FLUTE},
     /* deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a rare low line */
-    {.name = "FERN CAVE", .wood = 3, .wood_level = 35, .vg = 0, .bpm = 78, .root = 27, .half = 20, .dub = 55, .bk = {5, 0, 20, 0, 0, 0, 10, 0, 15, 0, 5, 0, 30, 20}, .skip = 5,
+    {.name = "FERN CAVE 1", .wood = 3, .wood_level = 35, .vg = 0, .bpm = 78, .root = 27, .half = 20, .dub = 55, .bk = {5, 0, 20, 0, 0, 0, 10, 0, 15, 0, 5, 0, 30, 20}, .skip = 5,
      .turn = 25, .tk = {35, 40, 5, 15, 5},
      .ratio = 0.5f, .index = 1.6f, .index_ms = 40, .floor = 0.2f, .gate = 0.9f, .drive = 1.2f, .kick_len = 1.0f, .kick_bright = 0.35f,
      .hat_ms = 22, .open_ms = 90, .hat_hp = 0.58f, .clap_hz = 700,
@@ -212,7 +215,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.2f, .line_dens = 0.2f, .line_oct = 12, .line_range = 5, .line_chrom = 20, .line_slide = 50,
      .line_ratio = 1.0f, .line_index = 2.0f, .line_ms = 140, .line_gate = 0.85f, .line_wah = 0.5f, .line_type = PS_LINE_FLUTE},
     /* dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low */
-    {.name = "NIGHT BLOOM", .vg = 0, .bpm = 82, .root = 28, .half = 50, .dub = 20, .bk = {5, 0, 15, 0, 0, 0, 10, 0, 20, 0, 5, 0, 30, 20},
+    {.name = "NIGHT BLOOM 1", .vg = 0, .bpm = 82, .root = 28, .half = 50, .dub = 20, .bk = {5, 0, 15, 0, 0, 0, 10, 0, 20, 0, 5, 0, 30, 20},
      .turn = 30, .tk = {30, 45, 10, 5, 10},
      .ratio = 0.5f, .index = 1.8f, .index_ms = 32, .floor = 0.2f, .gate = 0.85f, .drive = 1.1f, .kick_len = 1.0f, .kick_bright = 0.45f,
      .hat_ms = 16, .open_ms = 75, .hat_hp = 0.62f, .clap_hz = 850,
@@ -220,7 +223,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.4f, .line_dens = 0.25f, .line_oct = 12, .line_range = 6, .line_chrom = 45, .line_slide = 40,
      .line_ratio = 1.5f, .line_index = 1.8f, .line_ms = 110, .line_gate = 0.8f, .line_wah = 0.3f},
     /* space chill: a bright high line floating with a wah, the atmos up, more of the high sounds thrown */
-    {.name = "SLOW COMET", .vg = 1, .bpm = 86, .root = 30, .half = 25, .dub = 25, .bk = {5, 0, 20, 0, 0, 0, 10, 0, 15, 0, 10, 0, 25, 20},
+    {.name = "SLOW COMET 3", .vg = 1, .bpm = 86, .root = 30, .half = 25, .dub = 25, .bk = {5, 0, 20, 0, 0, 0, 10, 0, 15, 0, 10, 0, 25, 20},
      .turn = 30, .tk = {30, 25, 25, 15, 5},
      .ratio = 1.0f, .index = 1.6f, .index_ms = 25, .floor = 0.2f, .gate = 0.8f, .drive = 1.0f, .kick_len = 1.0f, .kick_bright = 0.5f,
      .hat_ms = 14, .open_ms = 70, .hat_hp = 0.70f, .clap_hz = 1000,
@@ -228,7 +231,7 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.6f, .line_dens = 0.25f, .line_oct = 36, .line_range = 9, .line_chrom = 5, .line_slide = 50,
      .line_ratio = 2.0f, .line_index = 1.4f, .line_ms = 180, .line_gate = 0.9f, .line_wah = 0.6f},
     /* organic: a woody clap, long hats like shakers, the ride, gurgling sounds thrown, a sparse bass, a plucked line */
-    {.name = "CLAY DRUMS", .wood = 9, .wood_level = 35, .vg = 2, .bpm = 90, .root = 31, .half = 30, .dub = 15, .bk = {10, 0, 20, 0, 0, 0, 5, 0, 15, 0, 5, 0, 20, 30}, .skip = 15,
+    {.name = "CLAY DRUMS 1", .wood = 9, .wood_level = 35, .vg = 2, .bpm = 90, .root = 31, .half = 30, .dub = 15, .bk = {10, 0, 20, 0, 0, 0, 5, 0, 15, 0, 5, 0, 20, 30}, .skip = 15,
      .turn = 30, .tk = {35, 30, 15, 15, 5},
      .ratio = 1.0f, .index = 1.8f, .index_ms = 22, .floor = 0.2f, .gate = 0.7f, .drive = 1.1f, .kick_len = 1.0f, .kick_bright = 0.6f,
      .hat_ms = 30, .open_ms = 60, .hat_hp = 0.60f, .clap_hz = 650, .ride = 1,
@@ -236,14 +239,136 @@ static const world_t W[PS_NWORLD] = {
      .line = 0.35f, .line_dens = 0.25f, .line_oct = 24, .line_range = 7, .line_chrom = 10, .line_slide = 20,
      .line_ratio = 3.0f, .line_index = 1.5f, .line_ms = 30, .line_gate = 0.5f, .line_wah = 0.1f},
     /* downtempo with drive: the roll most of the time, a warm gliding line */
-    {.name = "DUST LANTERN", .vg = 2, .bpm = 94, .root = 29, .half = 30, .dub = 10, .bk = {10, 0, 20, 0, 0, 0, 5, 0, 15, 0, 5, 0, 20, 30},
+    {.name = "DUST LANTERN 1", .vg = 2, .bpm = 94, .root = 29, .half = 30, .dub = 10, .bk = {10, 0, 20, 0, 0, 0, 5, 0, 15, 0, 5, 0, 20, 30},
      .turn = 40, .tk = {30, 30, 20, 10, 10},
      .ratio = 1.0f, .index = 2.2f, .index_ms = 20, .floor = 0.25f, .gate = 0.8f, .drive = 1.25f, .kick_len = 1.0f, .kick_bright = 0.7f,
      .hat_ms = 15, .open_ms = 65, .hat_hp = 0.68f, .clap_hz = 950,
      .ev_density = 4, .ev_low = 30, .ev_mid = 50, .ev_runs = 10, .atmos = 0.45f, .brk = 8,
      .line = 0.55f, .line_dens = 0.3f, .line_oct = 24, .line_range = 8, .line_chrom = 10, .line_slide = 55,
      .line_ratio = 1.0f, .line_index = 1.6f, .line_ms = 90, .line_gate = 0.85f, .line_wah = 0.25f},
+    /* (the further parts: each its world's key and voice, another groove, density, line or wood. Appended; where they
+     * come is ROUTE's) */
+    /* STILL WATER 2: lazy, a whistle far off, a little shaker */
+    {.name = "STILL WATER 2", .wood = 7, .wood_level = 20, .groove = 9, .gpct = 55, .vg = 0, .bpm = 78, .root = 26, .half = 15, .dub = 15, .bk = {5, 0, 20, 0, 0, 0, 10, 0, 10, 0, 5, 0, 35, 20},
+     .turn = 15, .tk = {50, 30, 10, 10, 0},
+     .ratio = 0.5f, .index = 1.1f, .index_ms = 35, .floor = 0.1f, .gate = 0.85f, .drive = 0.9f, .kick_len = 1.0f, .kick_bright = 0.32f,
+     .hat_ms = 16, .open_ms = 85, .hat_hp = 0.66f, .clap_hz = 780,
+     .ev_density = 2, .ev_low = 25, .ev_mid = 45, .ev_runs = 0, .atmos = 0.95f, .brk = 16,
+     .line = 0.3f, .line_dens = 0.18f, .line_oct = 24, .line_range = 7, .line_chrom = 0, .line_slide = 60,
+     .line_ratio = 1.0f, .line_index = 0.8f, .line_ms = 200, .line_gate = 0.95f, .line_wah = 0.1f, .line_type = PS_LINE_WHISTLE},
+    /* FERN CAVE 2: one drop, a grove of wood, a low wah line in the flute's place */
+    {.name = "FERN CAVE 2", .wood = 11, .wood_level = 38, .groove = 6, .gpct = 60, .vg = 0, .bpm = 80, .root = 27, .half = 10, .dub = 25, .bk = {5, 0, 20, 0, 0, 0, 10, 0, 10, 0, 5, 0, 25, 35}, .skip = 5,
+     .turn = 30, .tk = {35, 40, 5, 15, 5},
+     .ratio = 0.5f, .index = 1.8f, .index_ms = 36, .floor = 0.2f, .gate = 0.88f, .drive = 1.25f, .kick_len = 1.0f, .kick_bright = 0.42f,
+     .hat_ms = 18, .open_ms = 80, .hat_hp = 0.60f, .clap_hz = 720,
+     .ev_density = 4, .ev_low = 55, .ev_mid = 35, .ev_runs = 10, .atmos = 0.55f, .brk = 16,
+     .line = 0.4f, .line_dens = 0.28f, .line_oct = 12, .line_range = 7, .line_chrom = 25, .line_slide = 45,
+     .line_ratio = 1.0f, .line_index = 2.4f, .line_ms = 120, .line_gate = 0.75f, .line_wah = 0.7f},
+    /* NIGHT BLOOM 2: lazy, a rim, the line up an octave and playing more */
+    {.name = "NIGHT BLOOM 2", .wood = 4, .wood_level = 28, .groove = 9, .gpct = 60, .funk = 6, .vg = 0, .bpm = 86, .root = 28, .half = 20, .dub = 15, .bk = {5, 0, 15, 0, 0, 0, 10, 0, 15, 0, 5, 0, 25, 30},
+     .turn = 35, .tk = {30, 45, 10, 5, 10},
+     .ratio = 0.5f, .index = 2.0f, .index_ms = 28, .floor = 0.22f, .gate = 0.8f, .drive = 1.15f, .kick_len = 1.0f, .kick_bright = 0.52f,
+     .hat_ms = 13, .open_ms = 65, .hat_hp = 0.66f, .clap_hz = 900,
+     .ev_density = 4, .ev_low = 40, .ev_mid = 45, .ev_runs = 15, .atmos = 0.6f, .brk = 16,
+     .line = 0.55f, .line_dens = 0.33f, .line_oct = 24, .line_range = 8, .line_chrom = 30, .line_slide = 30,
+     .line_ratio = 1.5f, .line_index = 2.0f, .line_ms = 80, .line_gate = 0.65f, .line_wah = 0.4f},
+    /* CLAY DRUMS 2: tumbling, the log drums talking, a busier pluck */
+    {.name = "CLAY DRUMS 2", .wood = 13, .wood_level = 44, .groove = 10, .gpct = 60, .funk = 8, .vg = 2, .bpm = 92, .root = 31, .half = 15, .dub = 10, .bk = {10, 0, 20, 0, 0, 0, 5, 0, 10, 0, 10, 0, 15, 35}, .skip = 10,
+     .turn = 40, .tk = {25, 25, 20, 20, 10},
+     .ratio = 1.0f, .index = 2.1f, .index_ms = 19, .floor = 0.22f, .gate = 0.66f, .drive = 1.2f, .kick_len = 1.0f, .kick_bright = 0.72f,
+     .hat_ms = 24, .open_ms = 55, .hat_hp = 0.64f, .clap_hz = 720, .ride = 1,
+     .ev_density = 5, .ev_low = 25, .ev_mid = 60, .ev_runs = 20, .atmos = 0.35f, .brk = 8,
+     .line = 0.5f, .line_dens = 0.38f, .line_oct = 24, .line_range = 9, .line_chrom = 10, .line_slide = 15,
+     .line_ratio = 3.0f, .line_index = 1.9f, .line_ms = 25, .line_gate = 0.45f, .line_wah = 0.2f},
+    /* DUST LANTERN 2: a breakbeat, claves, funkier, the line more awake */
+    {.name = "DUST LANTERN 2", .wood = 10, .wood_level = 32, .groove = 8, .gpct = 55, .funk = 14, .vg = 2, .bpm = 98, .root = 29, .half = 15, .dub = 10, .bk = {10, 0, 25, 0, 0, 0, 5, 0, 10, 0, 15, 0, 15, 30},
+     .turn = 50, .tk = {20, 25, 25, 15, 15},
+     .ratio = 1.0f, .index = 2.5f, .index_ms = 17, .floor = 0.28f, .gate = 0.72f, .drive = 1.35f, .kick_len = 1.0f, .kick_bright = 0.82f,
+     .hat_ms = 12, .open_ms = 55, .hat_hp = 0.72f, .clap_hz = 1050, .ride = 1,
+     .ev_density = 5, .ev_low = 25, .ev_mid = 50, .ev_runs = 20, .atmos = 0.3f, .brk = 8,
+     .line = 0.7f, .line_dens = 0.4f, .line_oct = 24, .line_range = 10, .line_chrom = 15, .line_slide = 40,
+     .line_ratio = 1.0f, .line_index = 2.2f, .line_ms = 60, .line_gate = 0.7f, .line_wah = 0.4f},
+    /* MOSS TEMPLE 2: the temple stepping, four kicks under it, a hut's wood, the line out of hiding */
+    {.name = "MOSS TEMPLE 2", .wood = 14, .wood_level = 35, .groove = 7, .gpct = 60, .funk = 10, .vg = 1, .bpm = 104, .root = 28, .half = 10, .dub = 25, .bk = {5, 0, 25, 0, 0, 0, 5, 0, 10, 0, 10, 0, 35, 15},
+     .turn = 35, .tk = {35, 25, 20, 10, 10},
+     .ratio = 0.5f, .index = 1.9f, .index_ms = 24, .floor = 0.2f, .gate = 0.78f, .drive = 1.2f, .kick_len = 1.0f, .kick_bright = 0.62f,
+     .hat_ms = 15, .open_ms = 65, .hat_hp = 0.68f, .clap_hz = 900,
+     .ev_density = 4, .ev_low = 35, .ev_mid = 50, .ev_runs = 15, .atmos = 0.6f, .brk = 16,
+     .line = 0.5f, .line_dens = 0.3f, .line_oct = 24, .line_range = 9, .line_chrom = 10, .line_slide = 35,
+     .line_ratio = 1.0f, .line_index = 1.8f, .line_ms = 90, .line_gate = 0.7f, .line_wah = 0.4f},
+    /* SLOW TIDE 2: the tide in: a stepper, clay under it, funk, the wah line forward */
+    {.name = "SLOW TIDE 2", .wood = 9, .wood_level = 35, .groove = 7, .gpct = 65, .funk = 18, .vg = 3, .bpm = 110, .root = 29, .half = 15, .dub = 15, .bk = {10, 0, 25, 0, 0, 0, 5, 0, 10, 0, 15, 0, 25, 10},
+     .turn = 45, .tk = {30, 30, 20, 10, 10},
+     .ratio = 1.0f, .index = 2.5f, .index_ms = 20, .floor = 0.28f, .gate = 0.8f, .drive = 1.4f, .kick_len = 1.0f, .kick_bright = 0.82f,
+     .hat_ms = 13, .open_ms = 58, .hat_hp = 0.70f, .clap_hz = 1000, .ride = 1,
+     .ev_density = 5, .ev_low = 30, .ev_mid = 50, .ev_runs = 20, .atmos = 0.35f, .brk = 8,
+     .line = 0.65f, .line_dens = 0.38f, .line_oct = 24, .line_range = 8, .line_chrom = 25, .line_slide = 35,
+     .line_ratio = 1.0f, .line_index = 2.8f, .line_ms = 85, .line_gate = 0.7f, .line_wah = 0.8f},
+    /* SLOW TIDE 3, the breather: the same tide at rest: one kick a bar, the flute, the atmos back up, no wood */
+    {.name = "SLOW TIDE 3", .groove = 11, .gpct = 65, .funk = -15, .vg = 3, .bpm = 110, .root = 29, .half = 20, .dub = 15, .bk = {5, 0, 20, 0, 0, 0, 15, 0, 15, 0, 5, 0, 30, 10},
+     .turn = 15, .tk = {50, 30, 10, 10, 0},
+     .ratio = 0.5f, .index = 1.3f, .index_ms = 34, .floor = 0.15f, .gate = 0.9f, .drive = 1.0f, .kick_len = 1.0f, .kick_bright = 0.35f,
+     .hat_ms = 20, .open_ms = 90, .hat_hp = 0.60f, .clap_hz = 800,
+     .ev_density = 2, .ev_low = 35, .ev_mid = 40, .ev_runs = 0, .atmos = 0.95f, .brk = 16,
+     .line = 0.35f, .line_dens = 0.18f, .line_oct = 24, .line_range = 6, .line_chrom = 5, .line_slide = 60,
+     .line_ratio = 1.0f, .line_index = 1.0f, .line_ms = 200, .line_gate = 0.95f, .line_wah = 0.2f, .line_type = PS_LINE_FLUTE},
+    /* AMBER ORBIT 2: round again, faster: a breakbeat, forest wood, the ride, the line up */
+    {.name = "AMBER ORBIT 2", .wood = 8, .wood_level = 30, .groove = 8, .gpct = 50, .funk = 20, .vg = 3, .bpm = 118, .root = 30, .half = 10, .dub = 10, .bk = {10, 0, 25, 0, 0, 0, 5, 0, 5, 0, 25, 0, 20, 10},
+     .turn = 50, .tk = {20, 25, 25, 15, 15},
+     .ratio = 1.0f, .index = 2.7f, .index_ms = 15, .floor = 0.28f, .gate = 0.72f, .drive = 1.35f, .kick_len = 1.0f, .kick_bright = 0.92f,
+     .hat_ms = 12, .open_ms = 52, .hat_hp = 0.74f, .clap_hz = 1150, .ride = 1,
+     .ev_density = 5, .ev_low = 20, .ev_mid = 45, .ev_runs = 25, .atmos = 0.28f, .brk = 8,
+     .line = 0.75f, .line_dens = 0.45f, .line_oct = 24, .line_range = 11, .line_chrom = 10, .line_slide = 20,
+     .line_ratio = 2.0f, .line_index = 2.4f, .line_ms = 48, .line_gate = 0.6f, .line_wah = 0.4f},
+    /* AMBER ORBIT 3, the climax: the stepper, all the wood, the most funk, the line high and busy */
+    {.name = "AMBER ORBIT 3", .wood = 15, .wood_level = 36, .groove = 7, .gpct = 70, .funk = 28, .vg = 3, .bpm = 120, .root = 30, .half = 5, .dub = 5, .bk = {15, 0, 30, 0, 0, 0, 5, 0, 5, 0, 30, 0, 10, 5},
+     .turn = 60, .tk = {10, 15, 25, 25, 25},
+     .ratio = 1.0f, .index = 3.0f, .index_ms = 14, .floor = 0.3f, .gate = 0.74f, .drive = 1.5f, .kick_len = 1.0f, .kick_bright = 1.05f,
+     .hat_ms = 11, .open_ms = 48, .hat_hp = 0.78f, .clap_hz = 1250, .ride = 1,
+     .ev_density = 7, .ev_low = 15, .ev_mid = 40, .ev_runs = 35, .atmos = 0.2f, .brk = 8,
+     .line = 0.9f, .line_dens = 0.55f, .line_oct = 36, .line_range = 12, .line_chrom = 10, .line_slide = 20,
+     .line_ratio = 2.0f, .line_index = 2.7f, .line_ms = 42, .line_gate = 0.6f, .line_wah = 0.55f},
+    /* SLOW COMET 1: the way down begins: tumbling still, claves, the bright line playing */
+    {.name = "SLOW COMET 1", .wood = 5, .wood_level = 25, .groove = 10, .gpct = 50, .funk = 8, .vg = 1, .bpm = 106, .root = 30, .half = 20, .dub = 20, .bk = {5, 0, 20, 0, 0, 0, 10, 0, 10, 0, 10, 0, 25, 20},
+     .turn = 40, .tk = {30, 25, 25, 15, 5},
+     .ratio = 1.0f, .index = 2.1f, .index_ms = 20, .floor = 0.25f, .gate = 0.76f, .drive = 1.2f, .kick_len = 1.0f, .kick_bright = 0.75f,
+     .hat_ms = 12, .open_ms = 60, .hat_hp = 0.72f, .clap_hz = 1100,
+     .ev_density = 5, .ev_low = 15, .ev_mid = 40, .ev_runs = 20, .atmos = 0.55f, .brk = 16,
+     .line = 0.7f, .line_dens = 0.35f, .line_oct = 36, .line_range = 10, .line_chrom = 5, .line_slide = 35,
+     .line_ratio = 2.0f, .line_index = 1.9f, .line_ms = 110, .line_gate = 0.75f, .line_wah = 0.6f},
+    /* SLOW COMET 2: further down: lazy, a whistle, a little rain */
+    {.name = "SLOW COMET 2", .wood = 12, .wood_level = 22, .groove = 9, .gpct = 55, .vg = 1, .bpm = 96, .root = 30, .half = 20, .dub = 20, .bk = {5, 0, 20, 0, 0, 0, 10, 0, 15, 0, 5, 0, 30, 15},
+     .turn = 30, .tk = {30, 25, 25, 15, 5},
+     .ratio = 1.0f, .index = 1.8f, .index_ms = 24, .floor = 0.2f, .gate = 0.82f, .drive = 1.1f, .kick_len = 1.0f, .kick_bright = 0.6f,
+     .hat_ms = 15, .open_ms = 75, .hat_hp = 0.68f, .clap_hz = 950,
+     .ev_density = 3, .ev_low = 20, .ev_mid = 35, .ev_runs = 10, .atmos = 0.75f, .brk = 16,
+     .line = 0.5f, .line_dens = 0.25f, .line_oct = 24, .line_range = 9, .line_chrom = 5, .line_slide = 55,
+     .line_ratio = 2.0f, .line_index = 1.4f, .line_ms = 180, .line_gate = 0.9f, .line_wah = 0.4f, .line_type = PS_LINE_WHISTLE},
 };
+
+/* CHILL's route: the order PRESETS steps through and AUTO PLAY plays (auto.h), and how high each part stands (0..100):
+ * up, a breather in the second half (SLOW TIDE 3), on to the climax (AMBER ORBIT 3), down over SLOW COMET's three */
+static const uint8_t ROUTE[PS_NROUTE][2] = {   /* {world, how high} */
+    {11, 8},  {17, 16},                        /* STILL WATER 1, 2 */
+    {12, 22}, {18, 28},                        /* FERN CAVE 1, 2 */
+    {13, 30}, {19, 38},                        /* NIGHT BLOOM 1, 2 */
+    {15, 44}, {20, 50},                        /* CLAY DRUMS 1, 2 */
+    {16, 52}, {21, 58},                        /* DUST LANTERN 1, 2 */
+    {8, 54},  {22, 63},                        /* MOSS TEMPLE 1, 2 */
+    {9, 68},  {23, 74}, {24, 36},              /* SLOW TIDE 1, 2, 3 (the breather) */
+    {10, 70}, {25, 84}, {26, 96},              /* AMBER ORBIT 1, 2, 3 (the climax) */
+    {27, 62}, {28, 42}, {14, 24},              /* SLOW COMET 1, 2, 3 */
+};
+int ps_route_world(int i) { return ROUTE[(unsigned)i % PS_NROUTE][0]; }
+int ps_route_high(int i) { return ROUTE[(unsigned)i % PS_NROUTE][1]; }
+int ps_route_at(int w)                 /* a chill world's place in the route (another: the first) */
+{
+    int i;
+    for (i = 0; i < PS_NROUTE; i++)
+        if (ROUTE[i][0] == w)
+            return i;
+    return 0;
+}
 
 const char *ps_world_name(int w) { return W[(unsigned)w % PS_NWORLD].name; }
 int ps_world_is_chill(int w) { return (unsigned)w % PS_NWORLD >= PS_WORLD_CHILL0; }
@@ -351,6 +476,8 @@ static float host_mtg_mid;             /* (so too) the last one's tempo halfway 
 static int host_mtg_bars;              /* (so too) the bars it went before the new world began */
 static float host_bpm_was, host_bpm_jump;   /* (so too) the tempo's largest step from a block to the next, playing */
 #endif
+static struct { float from; uint32_t t0, t1; uint8_t on; } wtg;   /* from a chill world to another: the tempo from `from`
+                                        * (at tick t0) to the new world's by t1, two bars on; the world is there at once */
 static uint8_t chill_fade;               /* CHILL turned: this block the echo's return fades out, the next it changes */
 static volatile uint32_t restart_n;    /* restarts asked for, counted */
 static uint32_t restart_seen;
@@ -1237,11 +1364,13 @@ static int groove_bar(uint32_t rb, uint32_t *kick, uint32_t *bass);
 static int clap_at(uint32_t rb, uint32_t i);
 static uint32_t first_pat(const world_t *w)   /* a drop's first phrase: the roll; a chill world's own most of all */
 {
-    uint32_t d = (uint32_t)w->gallop + w->off + w->half + w->dub;
+    uint32_t d = (uint32_t)w->gallop + w->off + w->half + w->dub + w->gpct;
+    if (w->groove && w->gpct >= w->half && w->gpct >= w->dub && w->gpct > 100u - d)
+        return w->groove;
     return w->dub >= w->half ? (w->dub > 100u - d ? 5u : 0u) : (w->half > 100u - d ? 4u : 0u);
 }
 /* CHILL's further grooves (GROOVE's ALGORITHM after DUB: s.pat PAT_CHILL0..): the sixteenths the kick, the bass and the
- * clap take, bit i the i-th. A bass note two sixteenths after a kick at least: the kick rings up to it, as DUB's.
+ * clap take, bit i the i-th. A chill part may have one as its own (W's groove), for gpct % of its phrases. A bass note two sixteenths after a kick at least: the kick rings up to it, as DUB's.
  *   ONE DROP  nothing on the 1: the kick and the clap on 3 alone, the bass round them
  *   STEPPER   the kick on every beat, the bass between, doubled into 3 and into the next bar
  *   BROKEN    a breakbeat's kick (1, the "and" of 2, the last of 3)
@@ -1521,8 +1650,11 @@ static int mtg_due(void)
 {
     return playing && ext_bpm <= 0.0f && s.tick > 0u && ps_world_is_chill(want_world) != ps_world_is_chill(world);
 }
-int ps_bpm_now(void) { return mtg.on || mtg_due() ? (int)(m.bpm + 0.5f) : ps_bpm(); }
+int ps_bpm_now(void) { return mtg.on || wtg.on || mtg_due() ? (int)(m.bpm + 0.5f) : ps_bpm(); }
 int ps_tempo_glide(void) { return mtg.on; }
+#ifdef PLAT_HOST
+int ps_host_wglide(void) { return wtg.on; }
+#endif
 void ps_auto_bpm(float bpm) { auto_bpm = bpm; }
 void ps_auto_root(int note) { auto_root = note; }
 void ps_stage(int w, int root) { stage = w < 0 ? 0u : 1u + (unsigned)w % PS_NWORLD + ((uint32_t)(root & 255) << 8); }
@@ -1647,7 +1779,7 @@ static void mods(const world_t *w)     /* the macros and the moved tempo and roo
         float d = (float)(par[P_DARK] - 50) / 50.0f;
         int chill = ps_world_is_chill(world);
         m.dark = chill ? 0.0f : d;
-        m.funk = chill ? d : 0.0f;
+        m.funk = chill ? fm_clampf(d + (float)w->funk / 50.0f, -1.0f, 1.0f) : 0.0f;   /* (a part's own on top) */
         m.round = fm_maxf(-m.funk, 0.0f);
         m.tone = fm_clampf(2.0f * m.funk, 0.0f, 1.0f);
         m.groove = fm_clampf(2.0f * m.funk - 1.0f, 0.0f, 1.0f);
@@ -1677,6 +1809,12 @@ static void mods(const world_t *w)     /* the macros and the moved tempo and roo
             if (mtg.on && f >= 0.5f && host_mtg_mid == 0.0f)
                 host_mtg_mid = b;
 #endif
+        }
+        if (wtg.on) {                  /* from a chill world to another */
+            if (!playing || ext_bpm > 0.0f || auto_bpm > 0.0f || mtg.on || s.tick < wtg.t0 || s.tick >= wtg.t1)
+                wtg.on = 0;
+            else
+                b = wtg.from + (b - wtg.from) * (float)(s.tick - wtg.t0) / (float)(wtg.t1 - wtg.t0);
         }
         m.bpm = fm_maxf(ext_bpm > 0.0f ? ext_bpm : b, PS_BPM_MIN);
 #ifdef PLAT_HOST
@@ -2487,7 +2625,8 @@ static void step(const world_t *w)     /* a tick begins: what strikes on it */
         s.kf = KF_NONE;
     } else if (t == 0u && beat == 0u && rb % 8u == 0u && groove) {   /* a phrase: the bass's shape, now and then another */
         uint32_t r = rnd() % 100u, g = w->gallop, o = g + w->off, h = o + w->half, d = h + w->dub;
-        s.pat = (uint8_t)(rb == 0u ? first_pat(w) : r < g ? 1 : r < o ? 3 : r < h ? 4 : r < d ? 5 : 0);
+        s.pat = (uint8_t)(rb == 0u ? first_pat(w) : r < g ? 1 : r < o ? 3 : r < h ? 4 : r < d ? 5
+                          : r < d + w->gpct ? w->groove : 0);
         r = rnd() % 100u;              /* a bar of triplets: the half's end, the 4th bar or the 8th */
         s.trip_at = (uint8_t)(rb != 0u && r < w->trip ? (r & 1u ? 3u : 7u) : 255u);
         s.turn = 0;                    /* the bass's turn as it ends (not in the intro, nor a drop's first phrase) */
@@ -3739,6 +3878,16 @@ void ps_render(float *outl, float *outr, uint32_t n)
                         if (glide)
                             host_mtg_bars = (int)((s.tick - mtg.t0) / TPBAR);
 #endif
+                        if (!other && ps_world_is_chill(to) && s.tick > 0u) {   /* (from a chill world to another) */
+                            if (ext_bpm <= 0.0f && auto_bpm <= 0.0f && W[to].bpm != w->bpm) {
+                                wtg.from = m.bpm;
+                                wtg.t0 = s.tick;
+                                wtg.t1 = s.tick + 2u * TPBAR;
+                                wtg.on = 1;
+                            }
+                            if (shape_want == PS_SHAPE_AUTO && (w->groove || W[to].groove))   /* (a part's groove: with it) */
+                                s.pat = (uint8_t)first_pat(&W[to]);
+                        }
                         world = to;
                         w = &W[world];
                         wind_sync();   /* (before the kit and the first notes) */

@@ -164,7 +164,7 @@ expect mode_flip 1
 wait 500
 expect tempo_glide 1
 expect world_playing 2
-turn PRESET 1               # (SLOW TIDE, 108)
+turn PRESET 2               # (SLOW TIDE 1, 108)
 wait 9000
 expect tempo_glide 0
 expect world_playing 9

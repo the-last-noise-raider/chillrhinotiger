@@ -50,7 +50,7 @@ download M-VAVE's own firmware (FM-1.fwsc), choose it there and press the button
 
 ## 2. Starting up
 
-Switch the FM-1 on and the logo shows. When it goes, the FM-1 waits, paused, in STILL WATER, the slowest world: in
+Switch the FM-1 on and the logo shows. When it goes, the FM-1 waits, paused, in STILL WATER 1, the first part of CHILL's route: in
 CHILL, with the light screen (see 9.1). It starts there every time, whatever world and mode you saved; your knobs, Lights
 and Theme come back as you saved them (see 10. Saving). Press PLAY to start (or send MIDI start).
 
@@ -162,7 +162,7 @@ Only LFO does one more thing. On LINE, LINE SEQ, LINE 2 and LINE 2 SOUND, hold i
 | Number | Control | What it does |
 | --- | --- | --- |
 | 1 | MASTER | The volume. |
-| 3 | PRESETS | Picks the world (see 9. Worlds). The mode's worlds (eight in PSY, nine in CHILL, slowest to fastest: see 9.1), and it goes round at the ends. The new one begins from the next bar; till then its name and tempo are coloured (see 3. The screen). |
+| 3 | PRESETS | Picks the world (see 9. Worlds). The mode's worlds (eight in PSY, slowest to fastest; 21 in CHILL, along its route: see 9.1), and it goes round at the ends. The new one begins from the next bar; till then its name and tempo are coloured (see 3. The screen). |
 | 4 | ALGORITHM | Picks a type, for the page you are on (see below). |
 | 5 | OCT− · OCT+ | Move the octave of the keys' sounds, one octave at a time, from one down to two up (see 6. The keys). |
 | 7 | K1 to K4 | The four knobs of the page that is shown. Knobs with a wide range (0 to 100, and FEEDBACK) move one at a step when turned slowly, two at a step when turned faster, and four when faster still. |
@@ -264,8 +264,9 @@ ALGORITHM picks the shape of the bass. The new shape begins from the next bar.
 
 In AUTO, HALF and DUB come only in the chill worlds (see 9.1).
 
-In CHILL, six more grooves follow DUB as you turn ALGORITHM (in PSY it goes round from DUB to AUTO). They play only
-while you hold them there; AUTO does not choose them. HALF (ECHO's black key) plays them over two bars.
+In CHILL, six more grooves follow DUB as you turn ALGORITHM (in PSY it goes round from DUB to AUTO). They play while
+you hold them there, and on AUTO in the chill parts that have one as their own (see 9.1). HALF (ECHO's black key) plays
+them over two bars.
 
 | Groove | How it plays |
 | --- | --- |
@@ -379,8 +380,15 @@ chapter thins out (the low end, the bass and the kick going), a drop brings the 
 comes in part by part. The world and the key change at these and nowhere else. The tempo
 glides all the way through. The set begins at the tempo it is turned on with: GROOVE's TEMPO while the music rests, the
 tempo it plays at while it plays (a MIDI clock's, if one comes). Every later tempo moves as far with it, between 125 and
-206 BPM. In CHILL (MODE on GLOBAL, see 9.1) it plays a chill set: only the chill worlds, between 75 and 125 BPM, with
-ENERGY and DETAIL a little lower, and FUNK between 35 and 80 (so it swings only now and then). Turning MODE while a set plays plans the set anew in that mode, from the mode's
+206 BPM.
+
+In CHILL (MODE on GLOBAL, see 9.1) it plays a chill set along CHILL's route (see 9.1), a chapter a part, from the part
+it is turned on in. Every set has the breather (SLOW TIDE 3) and the climax (AMBER ORBIT 3, its peak) and comes down
+over SLOW COMET at its end. In between it leaves parts out, evenly, to fit: 30 minutes play 6 parts, 60 minutes 10, 90
+minutes 15, and ENDLESS every part, round and round (its bar fills once a round, about two hours). Turned on past the
+breather, it plays that part and then a set from STILL WATER 1. Each part brings its own tempo (moved as far as the
+tempo it was turned on with is from the first part's) and its own key; SEED changes the rest. Tempos stay between 75
+and 125 BPM, ENERGY and DETAIL a little lower, FUNK between 35 and 80 (so it swings only now and then). Turning MODE while a set plays plans the set anew in that mode, from the mode's
 world, once the two bars of the turn are over (see MODE, on GLOBAL); until then the old world plays on, AUTO PLAY off.
 A set of 30, 60 or 90 minutes ends in a break that fades out, and then the music rests. ARP in that last break calls the music back: AUTO PLAY turns off and it goes on.
 
@@ -485,8 +493,8 @@ ALGORITHM picks the type.
 Press ENV on PERC and you are on WOOD, the percussion's second page: six woody sounds, a woodblock, a log drum, a rim,
 a clave, an udu (a clay pot, its pitch bending up) and a shaker. PSY has no such page.
 
-- PATTERN (default WORLD): what plays. WORLD is the world's own: MOSS TEMPLE plays FOREST, FERN CAVE the LOG and CLAY
-  DRUMS CLAY, quietly, from bar 5; the other worlds none. OFF is none. BLOCK, LOG, RIM, CLAVE, UDU and SHAKER play one
+- PATTERN (default WORLD): what plays. WORLD is the world's own, quietly, from bar 5: MOSS TEMPLE 1 plays FOREST, FERN
+  CAVE 1 the LOG, CLAY DRUMS 1 CLAY, most of the further parts a pattern of their own; the other worlds none. OFF is none. BLOCK, LOG, RIM, CLAVE, UDU and SHAKER play one
   sound alone, and after them a few play together: FOREST (block, log), CLAY (udu, shaker), SON (clave, shaker), GROVE
   (log, udu, shaker), RAIN (block, rim, shaker), TALK (clave, udu), HUT (block, log, rim), ALL.
 - LEVEL (default WORLD): how loud. WORLD is the world's own level (in a world without wood of its own, a middling one).
@@ -577,8 +585,8 @@ ALGORITHM picks the type.
 | WHISTLE | CHILL only. A whistle: a nearly pure high tone that glides from note to note, with a wider vibrato. |
 
 **The winds (CHILL only).** FLUTE and WHISTLE are there in CHILL's worlds, on both voices; in PSY the line has the nine
-types above them. STILL WATER and FERN CAVE play the flute by themselves: as you come into one of them with the line on
-ACID, it is a flute, and it goes back to ACID as you leave for a world without it. A type you choose yourself with
+types above them. STILL WATER 1, FERN CAVE 1 and SLOW TIDE 3 play the flute by themselves, STILL WATER 2 and SLOW COMET 2 the whistle: as you
+come into one of them with the line on ACID, it is that wind, and it goes back to ACID as you leave for a world without it. A type you choose yourself with
 ALGORITHM stays. While a wind plays:
 
 - Its notes are folded up by whole octaves (the flute to about 330 Hz and higher, the whistle to about 880 Hz), so low
@@ -1006,7 +1014,7 @@ then one from another group; once all have played, it takes the last words of on
 below), with another treatment than it had. PLAY after a rest, and every new set of AUTO PLAY, start the count again.
 The worlds' groups:
 
-| Group | Worlds |
+| Group | Worlds (a CHILL world: all its parts) |
 | --- | --- |
 | 0 | STILL WATER, FERN CAVE, NIGHT BLOOM (deep and dark) |
 | 1 | SLOW COMET, MOSS TEMPLE (space and width) |
@@ -1060,10 +1068,16 @@ and fine, and nine for psy-chill (see 9.1).
 
 ### 9.1 Chill mode
 
-Turn MODE on GLOBAL to CHILL and the FM-1 plays psy-chill: nine worlds of their own, from 76 to 116 BPM, slower and
-rounder, the bass often in half time or dub. MAIN's third knob is FUNK here (see 5.1). PRESETS then goes round these nine only, slowest to fastest; turn MODE back
-to PSY for the eight above. While it plays, a turn of MODE takes two bars to get there, the tempo gliding (see MODE,
-on GLOBAL). The FM-1 always starts in CHILL, in STILL WATER (see 2. Starting up).
+Turn MODE on GLOBAL to CHILL and the FM-1 plays psy-chill: nine worlds of their own in 21 parts, from 76 to 120 BPM,
+slower and rounder. MAIN's third knob is FUNK here (see 5.1). The parts make one route, in the order of the table below:
+it builds up, takes a breather in its second half (SLOW TIDE 3), rises to the climax (AMBER ORBIT 3) and comes down over
+SLOW COMET. PRESETS steps along the route and round its end, and AUTO PLAY plays it (see 5.5); turn MODE back to PSY for
+the eight above. From one part to another while it plays, the new part is there from the next bar and the tempo glides
+to its own over two bars. A turn of MODE takes two bars to get there, the old world playing on (see MODE, on GLOBAL).
+The FM-1 always starts in CHILL, in STILL WATER 1 (see 2. Starting up).
+
+The parts of a world share its key and its sound and differ in groove, line and wood. Where a part names a groove
+below, most of its phrases play it on GROOVE's AUTO, and some are a little funkier or plainer than FUNK's knob says.
 
 In CHILL the screen is light: a warm white, dark text, and the parts' colours deepened so that every word reads (at least
 4.5:1 against the white, the marks at least 3:1). Each THEME has its light colours. The rare system screens (starting,
@@ -1071,15 +1085,27 @@ updating, a crash) stay black.
 
 | World | Tempo | Root | Break | Character |
 | --- | --- | --- | --- | --- |
-| STILL WATER | 76 | D | 16 bars | The calmest: the kick as ever, a soft bass, the atmosphere all the way up, a flute, few sounds thrown. This is the world you start in. |
-| FERN CAVE | 78 | D# | 16 bars | Deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a flute. |
-| NIGHT BLOOM | 82 | E | 16 bars | Dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low. |
-| SLOW COMET | 86 | F# | 16 bars | Space chill: a bright high line floating with a wah, the atmosphere up, more of the high sounds thrown. |
-| CLAY DRUMS | 90 | G | 8 bars | Organic: a woody clap, long hats like shakers, a ride, gurgling sounds thrown, a sparse bass, a plucked line. |
-| DUST LANTERN | 94 | F | 8 bars | Downtempo with drive: the roll most of the time, a warm gliding line. |
-| MOSS TEMPLE | 100 | E | 16 bars | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front, few sounds thrown. |
-| SLOW TIDE | 108 | F | 16 bars | Psydub: the bass mostly in HALF, a line that swings like a wah. |
-| AMBER ORBIT | 116 | F# | 8 bars | Melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter line that plays more. |
+| STILL WATER 1 | 76 | D | 16 bars | The calmest: the kick as ever, a soft bass, the atmosphere all the way up, a flute, few sounds thrown. This is the world you start in. |
+| STILL WATER 2 | 78 | D | 16 bars | LAZY, a whistle far off, a little shaker. |
+| FERN CAVE 1 | 78 | D# | 16 bars | Deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a flute. |
+| FERN CAVE 2 | 80 | D# | 16 bars | ONE DROP, a grove of wood (log, udu, shaker), a low wah line. |
+| NIGHT BLOOM 1 | 82 | E | 16 bars | Dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low. |
+| NIGHT BLOOM 2 | 86 | E | 16 bars | LAZY, a rim, the line an octave up and playing more. |
+| CLAY DRUMS 1 | 90 | G | 8 bars | Organic: a woody clap, long hats like shakers, a ride, gurgling sounds thrown, a sparse bass, a plucked line. |
+| CLAY DRUMS 2 | 92 | G | 8 bars | TUMBLE, clave and udu talking, a ride, a busier pluck. |
+| DUST LANTERN 1 | 94 | F | 8 bars | Downtempo with drive: the roll most of the time, a warm gliding line. |
+| DUST LANTERN 2 | 98 | F | 8 bars | BROKEN, clave and shaker, funkier, a ride, the line more awake. |
+| MOSS TEMPLE 1 | 100 | E | 16 bars | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front, few sounds thrown. |
+| MOSS TEMPLE 2 | 104 | E | 16 bars | STEPPER, block, log and rim, the line out of hiding. |
+| SLOW TIDE 1 | 108 | F | 16 bars | Psydub: the bass mostly in HALF, a line that swings like a wah. |
+| SLOW TIDE 2 | 110 | F | 8 bars | STEPPER, udu and shaker, funk, a ride, the wah line forward. |
+| SLOW TIDE 3 | 110 | F | 16 bars | The breather: BREATH, plainer, a flute, the atmosphere back up, no wood. |
+| AMBER ORBIT 1 | 116 | F# | 8 bars | Melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter line that plays more. |
+| AMBER ORBIT 2 | 118 | F# | 8 bars | BROKEN, block and log, a ride, more funk, the line wider. |
+| AMBER ORBIT 3 | 120 | F# | 8 bars | The climax: STEPPER, all the wood, the most funk, a ride, a high busy line, more sounds thrown. |
+| SLOW COMET 1 | 106 | F# | 16 bars | The way down begins: TUMBLE, claves, the bright line still playing. |
+| SLOW COMET 2 | 96 | F# | 16 bars | LAZY, a whistle, a little rain of wood. |
+| SLOW COMET 3 | 86 | F# | 16 bars | Space chill: a bright high line floating with a wah, the atmosphere up, more of the high sounds thrown. |
 
 In CHILL, AUTO on GROOVE's ALGORITHM brings HALF and DUB as well as the roll (see 5.2), and a change of the kit's groove
 (MAIN's ALGORITHM, MORPH) moves between those three. The builds are CHILL's own and lean to DUB, STRIP, FILTER and HALF (see 5.4). TEMPO goes
@@ -1098,7 +1124,7 @@ TIME also 1/4 and 3/8 (see 5.16). The DUB effect stretches 3/16 and 1/4 half aga
 ## 10. Saving
 
 On GLOBAL, tap SAVE to keep every knob of every page, Lights and Theme. They come back the next time the FM-1 starts.
-The mode and the world do not: it always starts in STILL WATER, the slowest world. A TEMPO saved turned far down in a
+The mode and the world do not: it always starts in STILL WATER 1. A TEMPO saved turned far down in a
 faster world plays there at 75, the slowest the FM-1 goes. While something is not saved, the rule there says `SAVE: KEEP IT` and SAVE stays lit, and the header says
 `SAVED` when it is done, or `SAVE FAILED` if it could not be. Elsewhere SAVE calls a break (see 8. Sections), so go to GLOBAL to save.
 

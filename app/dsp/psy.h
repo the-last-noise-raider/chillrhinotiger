@@ -16,9 +16,13 @@
 #define PS_BPM_MIN 75.0f               /* the slowest it goes, the world's, TEMPO's, a clock's or AUTO PLAY's: the
                                          * echo's dotted eighth (18 ticks, 26460 frames at 75) and a beat of the effects' (35280) still fit */
 
-#define PS_NWORLD 17                   /* the eight psytrance worlds, then the nine chill ones (MODE CHILL) */
+#define PS_NWORLD 29                   /* the eight psytrance worlds, then the 21 chill ones (MODE CHILL) */
 #define PS_NWORLD_PSY 8
-#define PS_WORLD_CHILL0 8              /* MOSS TEMPLE, the first chill world */
+#define PS_WORLD_CHILL0 8              /* MOSS TEMPLE 1, the chill worlds' lowest number */
+#define PS_NROUTE (PS_NWORLD - PS_WORLD_CHILL0)   /* the chill worlds in the order they come (psy.c ROUTE) */
+int ps_route_world(int i);             /* the route's i-th world */
+int ps_route_high(int i);              /* ... how high it stands, 0..100 */
+int ps_route_at(int w);                /* a chill world's place in it */
 int ps_world_is_chill(int w);
 int ps_fit(void);                       /* (the host's checks) at the tempo now: 1 the echo's longest fits its
                                         * buffer, 2 a beat fits the effects' buffer */
@@ -120,6 +124,7 @@ int ps_get(int p);
 int ps_bpm(void);                      /* the tempo now (the world's, moved) */
 int ps_bpm_now(void);                  /* the tempo as it is this moment: a MODE turn's, waiting or gliding (else ps_bpm) */
 int ps_tempo_glide(void);              /* 1 while a MODE turn's tempo glides, the old world heard on */
+int ps_host_wglide(void);              /* (the host's checks) 1 while the tempo glides from a chill world to another */
 int ps_bpm_with(int tempo);            /* ps_bpm with TEMPO at tempo (the screen: the tempo set, not yet the music's) */
 int ps_root(void);                     /* the root now, MIDI note of the bass */
 /* AUTO PLAY (app/auto.h): a tempo and a root of its own over the worlds' and the knobs' (0: theirs), and a world and a
@@ -210,7 +215,7 @@ const char *ps_end_name(int k);
 /* the bass's shape (ALGORITHM on GROOVE): AUTO (the world's: K-B-B-B, now and then a gallop, an offbeat, a bar of
  * triplets; a chill world's HALF and DUB too), or one held: K-B-B-B, GALLOP, OFFBEAT, HALF (half time: the kick on 1 and
  * 3, an eighth's roll after each, the clap on 3), DUB (the kick on 1 and on 3's "and", three long notes between) (from
- * the next bar, no triplets). CHILL has six more, held only (AUTO never takes them; psy.c GROOVE): ONE DROP, STEPPER,
+ * the next bar, no triplets). CHILL has six more, held, or a chill part's own on AUTO (psy.c GROOVE, W's groove): ONE DROP, STEPPER,
  * BROKEN, LAZY, TUMBLE, BREATH. PSY's ALGORITHM goes round the first PS_NSHAPE_PSY */
 enum { PS_SHAPE_AUTO, PS_SHAPE_ROLL, PS_SHAPE_GALLOP, PS_SHAPE_OFF, PS_SHAPE_HALF, PS_SHAPE_DUB, PS_NSHAPE_PSY,
        PS_SHAPE_ONEDROP = PS_NSHAPE_PSY, PS_SHAPE_STEPPER, PS_SHAPE_BROKEN, PS_SHAPE_LAZY, PS_SHAPE_TUMBLE,

@@ -7,7 +7,7 @@
 # the first, 2 in the second, 4 a pending colour): 3 as ever, 7 coloured, 1 blinking. look_name the header's world,
 # look_msg the message's value, look_rule the shape named over GROOVE's knobs
 wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 2370
 press PLAY
 release PLAY
@@ -21,7 +21,7 @@ expect pend_shape 0
 expect pend_kit 0
 
 # PRESETS a step: a small change, gone with the bar
-turn PRESET 1
+turn PRESET 2
 expect pend_world 1
 expect look_name 1
 wait 4000
@@ -29,7 +29,7 @@ expect pend_world 0
 expect pend_bpm 0
 expect look_name 3
 # further off in the tempos: the BPM redder, the name blinking all the same
-turn PRESET 5
+turn PRESET 10
 expect pend_world 1
 expect look_name 1
 expect pend_bpm >30
@@ -40,7 +40,7 @@ expect pend_bpm 0
 tap PLAY
 wait 300
 expect playing 0
-turn PRESET -5
+turn PRESET -10
 wait 40
 expect pend_world 0
 expect pend_bpm 0
@@ -59,13 +59,13 @@ expect pend_bpm 0
 # GROOVE's TEMPO knob says a BPM: PRESETS pending, it too, with the new world's
 turn K1 -5
 wait 1500
-turn PRESET 1
+turn PRESET 3
 expect pend_knob >0
 expect shown_tempo 116
 wait 5000
 expect pend_knob 0
 expect shown_tempo 116
-turn PRESET -1
+turn PRESET -3
 wait 5000
 # GROOVE's shape: from the next bar; turned back before it, nothing waits
 turn ALGO 1
@@ -252,7 +252,7 @@ expect pend_world 0
 # (100 BPM: a bar 2.4 s)
 reboot
 wait 30
-turn PRESET -3 0
+turn PRESET 10 0
 wait 2370
 press PLAY
 release PLAY
@@ -331,13 +331,13 @@ turn K3 -1
 expect pend_k3 0
 wait 19300
 expect pend_k4 0
-turn PRESET 1
+turn PRESET 2
 expect pend_k2 1
 expect look_k2 1
 wait 5000
 expect pend_k2 0
 expect look_k2 3
-turn PRESET -1
+turn PRESET -2
 wait 5000
 
 # BREAK: BREAKS, GAP and MORPH are read every 32 bars, LENGTH as a break comes on its own (DRIFT 100, BREAKS 100: at

@@ -7,7 +7,7 @@
 # drums, bass, line out by turns, all back at the drop. MOSS TEMPLE, 100: a bar 2.4 s. A cue 100 ms after PLAY:
 # the build from bar 1 (2.4 s).
 wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1; no time passes)
 wait 2370
 expect world 8
 expect page 0
@@ -117,7 +117,7 @@ expect build_dubs >4
 expect build_strips >3
 expect build_fav >24
 expect build_events >20
-turn PRESET 2
+turn PRESET 5
 wait 3000
 expect world 10
 builds reset
@@ -165,7 +165,7 @@ wait 3000
 expect builds 20
 expect build_heavy 0
 expect build_loud 0
-turn PRESET -2
+turn PRESET -5
 wait 3000
 expect world 8
 # K1 steps through CHILL's kinds: ROLL, FILTER, SINK, HALF, STAIRS, DUB, STRIP

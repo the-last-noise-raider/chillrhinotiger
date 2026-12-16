@@ -10,7 +10,7 @@
 # (x100), pad_low (the atmos's lowest note over the root, semitones), line_wah (x100).
 # DUST LANTERN, 94: a bar 2.55 s. The clap comes in at bar 16.
 wait 30
-turn PRESET -4 0            # (boots in STILL WATER: on to DUST LANTERN; no time passes)
+turn PRESET 8 0            # (boots in STILL WATER: on to DUST LANTERN; no time passes)
 wait 30
 knobs live                  # (K3 one a detent, at spin)
 listen

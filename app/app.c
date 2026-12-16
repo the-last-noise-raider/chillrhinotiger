@@ -58,7 +58,7 @@
  *                            the world, the lights and the theme stay
  * A value set but not yet the music's (it waits for the beat, a phrase, a build) is marked: a number in a colour, green
  * for a small change, redder the bigger (pend_col); a word (a world's, a shape's, ...) blinking (pend_knob).
- * PRESETS: the world, from the next bar (the header's name changes, till then blinking, resting white a
+ * PRESETS: the world (CHILL: along its route, psy.c ROUTE; the tempo gliding to it), from the next bar (the header's name changes, till then blinking, resting white a
  * moment; no message over the BPM). PLAY:
  * play or rest. ALGORITHM: the type of the page's part (the bass's: a drop chooses another on its own); on LINE 2 the line's second voice's; on GROOVE the bass's shape, on ECHO the echo's kind; on MAIN the kit (forward: one part or a few of
  * those heard another type as the next bar begins, more turns more parts, and the groove another shape for four
@@ -187,16 +187,12 @@ void app_overload(void)                  /* the render over 90 % of its time: li
 }
 
 /* --------------------------------------------------------------- settings --- */
-/* power-on: always the slowest world (of equals the table's first: STILL WATER) and its mode, whatever was saved; the
- * knobs, Lights and THEME stay as they are */
+/* power-on: always CHILL, the route's first world (STILL WATER 1), whatever was saved; the knobs, Lights and THEME stay
+ * as they are */
 static void boot_world(void)
 {
-    int w, slow = 0;
-    for (w = 1; w < PS_NWORLD; w++)
-        if (ps_world_bpm(w) < ps_world_bpm(slow))
-            slow = w;
-    set.world = (uint8_t)slow;
-    set.flags = (uint8_t)(ps_world_is_chill(slow) ? set.flags | SET_CHILL : set.flags & ~SET_CHILL);
+    set.world = (uint8_t)ps_route_world(0);
+    set.flags = (uint8_t)(set.flags | SET_CHILL);
 }
 
 static void settings_defaults(void)
@@ -1192,14 +1188,19 @@ static void knob_turn(int k, int32_t d)
 
 static void world_step(int32_t d)
 {
-    int lo = mode_chill() ? PS_WORLD_CHILL0 : 0, n = mode_chill() ? PS_NWORLD - PS_WORLD_CHILL0 : PS_NWORLD_PSY;
+    int n = mode_chill() ? PS_NROUTE : PS_NWORLD_PSY;
     int order[PS_NWORLD], at = 0, i, j, w;
-    for (i = 0; i < n; i++) {            /* the mode's worlds, slowest to fastest (the same tempo: as the table has them) */
-        for (j = i; j > 0 && ps_world_bpm(order[j - 1]) > ps_world_bpm(lo + i); j--)
+    for (i = 0; i < n; i++) {            /* CHILL's in the route's order; PSY's slowest to fastest (the same tempo: as the
+                                          * table has them) */
+        if (mode_chill()) {
+            order[i] = ps_route_world(i);
+            continue;
+        }
+        for (j = i; j > 0 && ps_world_bpm(order[j - 1]) > ps_world_bpm(i); j--)
             order[j] = order[j - 1];
-        order[j] = lo + i;
+        order[j] = i;
     }
-    for (i = 0; i < n; i++)              /* (a world of the other mode: from the mode's slowest) */
+    for (i = 0; i < n; i++)              /* (a world of the other mode: from the mode's first) */
         if (order[i] == ps_world_now())
             at = i;
     w = order[(at + d % n + n) % n];     /* (round the mode's worlds only) */
@@ -3028,6 +3029,33 @@ int app_expect(const char *what, int *got)
         *got = ps_root();
     else if (!strcmp(what, "mode"))          /* MODE: 0 PSY, 1 CHILL */
         *got = mode_chill();
+    else if (!strcmp(what, "wglide"))        /* the tempo gliding from a chill world to another */
+        *got = ps_host_wglide();
+    else if (!strcmp(what, "route_ok")) {    /* every chill world once in the route */
+        int i, k, n;
+        for (*got = 1, i = PS_WORLD_CHILL0; i < PS_NWORLD; i++) {
+            for (n = k = 0; k < PS_NROUTE; k++)
+                n += ps_route_world(k) == i;
+            *got = *got && n == 1 && ps_route_world(ps_route_at(i)) == i;
+        }
+    } else if (!strcmp(what, "name_room")) { /* the least room between a world's name and the tempo, px (the battery
+                                              * there, three digits) */
+        int i, room;
+        for (*got = 1000, i = 0; i < PS_NWORLD; i++) {
+            room = 216 - (int)text_w(&FONT_B, "120") - 14 - (10 + (int)text_w(&FONT_B, ps_world_name(i)));
+            if (room < *got)
+                *got = room;
+        }
+    } else if (!strcmp(what, "au_nch"))      /* AUTO PLAY's plan: how many chapters, chapter N's world, the peak's */
+        *got = au.nch;
+    else if (!strncmp(what, "au_ch", 5) && what[5] >= '0' && what[5] <= '9')
+        *got = au.ch[atoi(what + 5) % AU_NCH].world;
+    else if (!strcmp(what, "au_peak")) {
+        int i;
+        for (*got = -1, i = 0; i < au.nch; i++)
+            if (au.ch[i].peak)
+                *got = au.ch[i].world;
+    }
     else if (!strcmp(what, "setworld"))      /* the world as the settings keep it */
         *got = set.world;
     else if (!strcmp(what, "lines"))         /* the line's notes so far */
