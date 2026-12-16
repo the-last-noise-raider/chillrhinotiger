@@ -2,10 +2,10 @@
 # Copyright (C) 2026 Franz Hörler
 # MIX's ATM strip while AUTO PLAY rides the atmosphere down: the strip's cap stays where the knob is (LEVEL 70, as its
 # number says) and a second, bright mark shows what is heard (down to 0). Turned, the hand's: AUTO lets go, both
-# together again. CHILL, set 2 (its ride of the atmos from bar 136, 32 bars, at 0 bars 144..160: about 5.8 to 6.4 min).
+# together again. CHILL, set 5 (its ride of the atmos from bar 184, 32 bars, at 0 bars 192..208: about 7.7 to 8.3 min).
 # atm_cap: the ATM strip's cap (its LEVEL); atm_heard: its mark of what is heard (= atm_cap when not ridden)
 wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 2370
 expect world 8
 tap SEQ
@@ -15,12 +15,12 @@ wait 30
 tap SEQ
 wait 30
 expect page 4
-turn K3 2
+turn K3 5
 wait 30
 turn K1 1
 wait 30
 tap PLAY
-wait 365000
+wait 480000
 expect autoplay 1
 tap EDIT
 wait 30

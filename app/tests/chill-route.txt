@@ -1,0 +1,410 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# CHILL's route: the nine chill worlds in parts, 21 of them, one way through: up, a breather in the second half
+# (SLOW TIDE 3), on to the climax (AMBER ORBIT 3), down over SLOW COMET's three. PRESETS steps it, AUTO PLAY plays it,
+# the device boots into its first. A part brings its own groove and line. Between chill worlds the tempo glides.
+
+# boot: the route's first
+wait 2500
+expect mode 1
+expect world 11
+expect setworld 11
+expect bpm 76
+expect route_ok 1           # every chill world once in the route
+
+# every name fits the header, the battery there and a three-digit tempo
+expect name_room >0
+
+# PRESETS, resting: the whole route, round from its end to its start, and back
+turn PRESET 1
+wait 100
+expect world 17             # STILL WATER 2
+expect bpm 78
+turn PRESET 1
+wait 100
+expect world 12             # FERN CAVE 1
+expect bpm 78
+turn PRESET 1
+wait 100
+expect world 18             # FERN CAVE 2
+expect bpm 80
+turn PRESET 1
+wait 100
+expect world 13             # NIGHT BLOOM 1
+expect bpm 82
+turn PRESET 1
+wait 100
+expect world 19             # NIGHT BLOOM 2
+expect bpm 86
+turn PRESET 1
+wait 100
+expect world 15             # CLAY DRUMS 1
+expect bpm 90
+turn PRESET 1
+wait 100
+expect world 20             # CLAY DRUMS 2
+expect bpm 92
+turn PRESET 1
+wait 100
+expect world 16             # DUST LANTERN 1
+expect bpm 94
+turn PRESET 1
+wait 100
+expect world 21             # DUST LANTERN 2
+expect bpm 98
+turn PRESET 1
+wait 100
+expect world 8              # MOSS TEMPLE 1
+expect bpm 100
+turn PRESET 1
+wait 100
+expect world 22             # MOSS TEMPLE 2
+expect bpm 104
+turn PRESET 1
+wait 100
+expect world 9              # SLOW TIDE 1
+expect bpm 108
+turn PRESET 1
+wait 100
+expect world 23             # SLOW TIDE 2
+expect bpm 110
+turn PRESET 1
+wait 100
+expect world 24             # SLOW TIDE 3
+expect bpm 110
+turn PRESET 1
+wait 100
+expect world 10             # AMBER ORBIT 1
+expect bpm 116
+turn PRESET 1
+wait 100
+expect world 25             # AMBER ORBIT 2
+expect bpm 118
+turn PRESET 1
+wait 100
+expect world 26             # AMBER ORBIT 3
+expect bpm 120
+turn PRESET 1
+wait 100
+expect world 27             # SLOW COMET 1
+expect bpm 106
+turn PRESET 1
+wait 100
+expect world 28             # SLOW COMET 2
+expect bpm 96
+turn PRESET 1
+wait 100
+expect world 14             # SLOW COMET 3
+expect bpm 86
+turn PRESET 1
+wait 100
+expect world 11             # STILL WATER 1
+expect bpm 76
+turn PRESET -1
+wait 100
+expect world 14             # SLOW COMET 3
+turn PRESET -3
+wait 100
+expect world 26             # AMBER ORBIT 3
+
+# a part's own groove: AMBER ORBIT 3 begins in STEPPER, SLOW TIDE 3 in BREATH with the flute
+press PLAY
+release PLAY
+wait 1500
+expect playing 1
+expect bar_shape 7
+tap PLAY
+wait 300
+expect playing 0
+turn PRESET -3
+wait 100
+expect world 24             # SLOW TIDE 3
+press PLAY
+release PLAY
+wait 1500
+expect bar_shape 11
+expect line_type 9
+tap PLAY
+wait 300
+expect playing 0
+
+# STILL WATER 2 keeps two kicks a bar (LAZY); only FERN CAVE 2 (ONE DROP) and the breather have one
+turn PRESET -13
+wait 100
+expect world 17             # STILL WATER 2
+press PLAY
+release PLAY
+wait 1500
+expect bar_shape 9
+tap PLAY
+wait 300
+expect playing 0
+
+# resting: no glide, the tempo at once
+turn PRESET -1
+wait 100
+expect world 11
+expect wglide 0
+expect bpm 76
+
+# playing: the next bar brings the part, the tempo glides to it over two bars
+press PLAY
+release PLAY
+wait 5000
+expect playing 1
+expect bpm_now 76
+expect wglide 0
+turn PRESET 14
+wait 4000
+expect world_playing 24
+expect wglide 1
+expect bpm_now >76
+expect bpm_now <110
+expect pend_world 0
+wait 8000
+expect wglide 0
+expect bpm_now 110
+# and down again, turned twice: on from the tempo it has reached
+turn PRESET -14
+wait 4000
+expect world_playing 11
+expect wglide 1
+turn PRESET 17
+wait 12000
+expect world_playing 26
+expect wglide 0
+expect bpm_now 120
+# a MODE turn's glide is its own
+tap GLO
+wait 60
+turn K4 -1
+wait 3000
+expect wglide 0
+wait 15000
+expect bpm_now >140
+turn K4 1
+wait 20000
+expect mode 1
+expect world_playing 26
+expect wglide 0
+expect bpm_now 120
+tap PLAY
+wait 300
+expect playing 0
+
+tap HOME
+wait 60
+turn PRESET -17
+wait 100
+expect world 11             # STILL WATER 1
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+expect page 4
+turn K2 -3
+wait 60
+expect auto_len 0
+# 30 minutes from the start: six parts, the breather and the climax in, down over two comets
+turn K1 1                   # AUTO PLAY on, resting: the set planned
+wait 100
+expect autoplay 1
+expect au_nch 6
+expect au_ch0 11             # STILL WATER 1
+expect au_ch1 20             # CLAY DRUMS 2
+expect au_ch2 24             # SLOW TIDE 3
+expect au_ch3 26             # AMBER ORBIT 3
+expect au_ch4 28             # SLOW COMET 2
+expect au_ch5 14             # SLOW COMET 3
+expect au_peak 26           # the highest chapter: the climax
+turn K1 -1
+wait 100
+expect autoplay 0
+turn K2 1
+wait 60
+# 60 minutes: ten
+turn K1 1                   # AUTO PLAY on, resting: the set planned
+wait 100
+expect autoplay 1
+expect au_nch 10
+expect au_ch0 11             # STILL WATER 1
+expect au_ch1 18             # FERN CAVE 2
+expect au_ch2 19             # NIGHT BLOOM 2
+expect au_ch3 20             # CLAY DRUMS 2
+expect au_ch4 8              # MOSS TEMPLE 1
+expect au_ch5 9              # SLOW TIDE 1
+expect au_ch6 24             # SLOW TIDE 3
+expect au_ch7 26             # AMBER ORBIT 3
+expect au_ch8 28             # SLOW COMET 2
+expect au_ch9 14             # SLOW COMET 3
+expect au_peak 26           # the highest chapter: the climax
+turn K1 -1
+wait 100
+expect autoplay 0
+turn K2 1
+wait 60
+# 90 minutes: fifteen
+turn K1 1                   # AUTO PLAY on, resting: the set planned
+wait 100
+expect autoplay 1
+expect au_nch 15
+expect au_ch0 11             # STILL WATER 1
+expect au_ch1 17             # STILL WATER 2
+expect au_ch2 12             # FERN CAVE 1
+expect au_ch3 18             # FERN CAVE 2
+expect au_ch4 13             # NIGHT BLOOM 1
+expect au_ch5 19             # NIGHT BLOOM 2
+expect au_ch6 20             # CLAY DRUMS 2
+expect au_ch7 16             # DUST LANTERN 1
+expect au_ch8 8              # MOSS TEMPLE 1
+expect au_ch9 9              # SLOW TIDE 1
+expect au_ch10 24             # SLOW TIDE 3
+expect au_ch11 10             # AMBER ORBIT 1
+expect au_ch12 26             # AMBER ORBIT 3
+expect au_ch13 28             # SLOW COMET 2
+expect au_ch14 14             # SLOW COMET 3
+expect au_peak 26           # the highest chapter: the climax
+turn K1 -1
+wait 100
+expect autoplay 0
+turn K2 1
+wait 60
+expect auto_len 3
+# without end: every part
+turn K1 1                   # AUTO PLAY on, resting: the set planned
+wait 100
+expect autoplay 1
+expect au_nch 21
+expect au_ch0 11             # STILL WATER 1
+expect au_ch1 17             # STILL WATER 2
+expect au_ch2 12             # FERN CAVE 1
+expect au_ch3 18             # FERN CAVE 2
+expect au_ch4 13             # NIGHT BLOOM 1
+expect au_ch5 19             # NIGHT BLOOM 2
+expect au_ch6 15             # CLAY DRUMS 1
+expect au_ch7 20             # CLAY DRUMS 2
+expect au_ch8 16             # DUST LANTERN 1
+expect au_ch9 21             # DUST LANTERN 2
+expect au_ch10 8              # MOSS TEMPLE 1
+expect au_ch11 22             # MOSS TEMPLE 2
+expect au_ch12 9              # SLOW TIDE 1
+expect au_ch13 23             # SLOW TIDE 2
+expect au_ch14 24             # SLOW TIDE 3
+expect au_ch15 10             # AMBER ORBIT 1
+expect au_ch16 25             # AMBER ORBIT 2
+expect au_ch17 26             # AMBER ORBIT 3
+expect au_ch18 27             # SLOW COMET 1
+expect au_ch19 28             # SLOW COMET 2
+expect au_ch20 14             # SLOW COMET 3
+expect au_peak 26           # the highest chapter: the climax
+turn K1 -1
+wait 100
+expect autoplay 0
+turn K2 -3
+wait 60
+tap HOME
+wait 60
+turn PRESET 10
+wait 100
+expect world 8              # MOSS TEMPLE 1
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+expect page 4
+# turned on in MOSS TEMPLE 1: from there to the route's end
+turn K1 1                   # AUTO PLAY on, resting: the set planned
+wait 100
+expect autoplay 1
+expect au_nch 6
+expect au_ch0 8              # MOSS TEMPLE 1
+expect au_ch1 9              # SLOW TIDE 1
+expect au_ch2 24             # SLOW TIDE 3
+expect au_ch3 26             # AMBER ORBIT 3
+expect au_ch4 28             # SLOW COMET 2
+expect au_ch5 14             # SLOW COMET 3
+expect au_peak 26           # the highest chapter: the climax
+turn K1 -1
+wait 100
+expect autoplay 0
+tap HOME
+wait 60
+turn PRESET 6
+wait 100
+expect world 25             # AMBER ORBIT 2
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+expect page 4
+# turned on past the breather: that part first, then the route from its start
+turn K1 1                   # AUTO PLAY on, resting: the set planned
+wait 100
+expect autoplay 1
+expect au_nch 6
+expect au_ch0 25             # AMBER ORBIT 2
+expect au_ch1 11             # STILL WATER 1
+expect au_ch2 24             # SLOW TIDE 3
+expect au_ch3 26             # AMBER ORBIT 3
+expect au_ch4 28             # SLOW COMET 2
+expect au_ch5 14             # SLOW COMET 3
+expect au_peak 26           # the highest chapter: the climax
+turn K1 -1
+wait 100
+expect autoplay 0
+tap HOME
+wait 60
+turn PRESET -16
+wait 100
+expect world 11             # STILL WATER 1
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+expect page 4
+# a set played to its end: from 76 up to the climax's tempo, down into SLOW COMET 3, over in its time
+turn K1 1
+wait 100
+tap PLAY
+wait 8000
+expect playing 1
+expect world_playing 11
+expect bpm 76
+wait 1500000
+expect autoplay 1
+expect au_lo >74
+expect au_hi >110
+expect au_hi <126
+wait 800000
+expect autoplay 0
+expect playing 0
+
+# turned on while the tempo glides (STILL WATER 1 to AMBER ORBIT 3): the set is not moved down by where the glide was
+reboot
+wait 2500
+expect world 11
+press PLAY
+release PLAY
+wait 5000
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+expect page 4
+turn PRESET 17
+wait 4000
+expect world_playing 26
+expect wglide 1
+turn K1 1
+wait 300
+expect autoplay 1
+expect au_hi >110           # the route's own tempos: AMBER ORBIT 3's 120 among them

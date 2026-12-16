@@ -7,7 +7,7 @@
 # (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
 # play began, the logo's end)   (was: the logo (face, characters, all): silent, the play begins as it goes)
 tap GLO
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 30
 expect world 8
 turn K4 -1
@@ -50,23 +50,23 @@ expect world_playing 8
 expect param4 0
 expect engine4 0
 expect bpm 100
-turn PRESET 1
+turn PRESET 2
 wait 3000
 expect world 9              # SLOW TIDE
 expect bpm 108
-turn PRESET 2
+turn PRESET 9
 wait 3000
-expect world 11             # round, slowest to fastest: 9, 10, then STILL WATER
+expect world 11             # on along the route and round its end: STILL WATER 1
 expect bpm 76
-turn PRESET -1
+turn PRESET -6
 wait 3500                   # (a bar at 76: 3.2 s)
 expect world 10             # AMBER ORBIT
 expect bpm 116
-turn PRESET 3
+turn PRESET 10
 wait 3000
-expect world 13             # 11, 12, 13: NIGHT BLOOM
+expect world 13             # round again: NIGHT BLOOM 1
 expect bpm 82
-turn PRESET -3
+turn PRESET -10
 wait 3500
 expect world 10
 turn K4 1                   # at its end: stays
@@ -97,7 +97,7 @@ expect mode 1
 expect world 11             # switched on: STILL WATER, whatever was saved
 expect setworld 11
 expect bpm 76
-turn PRESET -1              # AMBER ORBIT again (round, fastest)
+turn PRESET -6              # AMBER ORBIT 1 again (back round the route)
 wait 30
 expect world 10
 expect bpm 116

@@ -18,7 +18,8 @@
  *                            bars: the world's, 4..32), Gap (bars after a drop before one comes on its own); K4 Morph
  *                            (how often the kit changes on its own: at a drop, or a long groove's 32-bar block)
  *   4 BUILD (SEQ again)      the builds: K1 Type (AUTO, or one held), K2 Ending (their last bar's: AUTO, or one held),
- *                            K3 Length (2, 4, 8 bars)
+ *                            K3 Length (2, 4, 8 bars). K1, K2 offer the mode's own (ps_build_ok, ps_end_ok): CHILL
+ *                            DUB and STRIP, and nothing heavy
  *   5 AUTO (SEQ, a third)    AUTO PLAY (auto.h), a set played as a DJ would: K1 on or off, K2 its minutes (30, 60, 90,
  *                            endless), K3 its seed (0: a random one each time), K4 how much it plays the effects, the parts
  *                            and the keys (hands.h)
@@ -39,7 +40,7 @@
  *  13 LINE 2 (LFO, a third)  the line's second voice, B: K1 Mode (how it shares the phrase: OFF, AUTO, FILL, ANSWER
  *                            1/2, ANSWER 1, ANSWER 2, ANSWER 4, CANON), K2 its Level, K3 its Octave (-1 one under A's,
  *                            +0 A's, +1 one over), K4 its Density;
- *                            ALGORITHM its type (A's FM voice: SAME, A's type; or ACID .. TWIN, the line's)
+ *                            ALGORITHM its type (A's FM voice: SAME, A's type; or ACID .. TWIN, the line's; CHILL: FLUTE, WHISTLE too)
  *  14 LINE 2 SOUND (LFO, a fourth)  B's sound, moved from A's (50: as A's): K1..K4 Tone (darker, brighter), Decay
  *                            (its fall and its notes shorter, longer), Mod (its own: 0 none; low, its modulation
  *                            swinging on the beat's divisions, a wobble; high, fast, its level too, a buzz), Drive
@@ -55,9 +56,9 @@
  *                            it all (tapped: as it is let go); held 1.5 s, every knob of every page back where it
  *                            began (the world's own sound: the knobs move from it), not kept until SAVE (SAVE lit);
  *                            the world, the lights and the theme stay
- * A value set but not yet the music's (it waits for the beat) is drawn in the pending colour, green for a small change,
- * redder the bigger (pend_col): a world, a MODE, SAVE's glide, the bass's shape, the kit.
- * PRESETS: the world, from the next bar (the header's name changes, till then in the pending colour, resting white a
+ * A value set but not yet the music's (it waits for the beat, a phrase, a build) is marked: a number in a colour, green
+ * for a small change, redder the bigger (pend_col); a word (a world's, a shape's, ...) blinking (pend_knob).
+ * PRESETS: the world (CHILL: along its route, psy.c ROUTE; the tempo gliding to it), from the next bar (the header's name changes, till then blinking, resting white a
  * moment; no message over the BPM). PLAY:
  * play or rest. ALGORITHM: the type of the page's part (the bass's: a drop chooses another on its own); on LINE 2 the line's second voice's; on GROOVE the bass's shape, on ECHO the echo's kind; on MAIN the kit (forward: one part or a few of
  * those heard another type as the next bar begins, more turns more parts, and the groove another shape for four
@@ -186,16 +187,12 @@ void app_overload(void)                  /* the render over 90 % of its time: li
 }
 
 /* --------------------------------------------------------------- settings --- */
-/* power-on: always the slowest world (of equals the table's first: STILL WATER) and its mode, whatever was saved; the
- * knobs, Lights and THEME stay as they are */
+/* power-on: always CHILL, the route's first world (STILL WATER 1), whatever was saved; the knobs, Lights and THEME stay
+ * as they are */
 static void boot_world(void)
 {
-    int w, slow = 0;
-    for (w = 1; w < PS_NWORLD; w++)
-        if (ps_world_bpm(w) < ps_world_bpm(slow))
-            slow = w;
-    set.world = (uint8_t)slow;
-    set.flags = (uint8_t)(ps_world_is_chill(slow) ? set.flags | SET_CHILL : set.flags & ~SET_CHILL);
+    set.world = (uint8_t)ps_route_world(0);
+    set.flags = (uint8_t)(set.flags | SET_CHILL);
 }
 
 static void settings_defaults(void)
@@ -335,11 +332,26 @@ void app_init(void)
  * kick and the bass, ENV the percussion, the events and the atmos, LFO the line's four); EDIT the mix; FX the echo; GLO the global.
  * A button with two or three pages steps through them */
 enum { PG_MAIN, PG_GROOVE, PG_BREAK, PG_BUILD, PG_AUTO, PG_KICK, PG_BASS, PG_PERC, PG_EVENTS, PG_ATMOS, PG_LINE, PG_LINE_SEQ,
-       PG_LINE_B, PG_LINE_BS, PG_MIX, PG_ECHO, PG_GLOBAL, NPAGE };
+       PG_LINE_B, PG_LINE_BS, PG_MIX, PG_ECHO, PG_GLOBAL, PG_WOOD, NPAGE };
 static const char *const PAGE_NAME[NPAGE] = {"MAIN", "GROOVE", "BREAK", "BUILD", "AUTO", "KICK", "BASS", "PERC", "EVENTS", "ATMOS",
-                                             "LINE", "LINE SEQ", "LINE 2", "LINE 2 SOUND", "MIX", "ECHO", "GLOBAL"};
+                                             "LINE", "LINE SEQ", "LINE 2", "LINE 2 SOUND", "MIX", "ECHO", "GLOBAL", "WOOD"};
 static const uint8_t PAGE_BTN[NPAGE] = {B_HOME, B_HOME, B_SEQ, B_SEQ, B_SEQ, B_SEL, B_SEL, B_ENV, B_ENV, B_ENV, B_LFO, B_LFO, B_LFO, B_LFO, B_EDIT,
-                                        B_FX, B_GLO};
+                                        B_FX, B_GLO, B_ENV};
+/* the pages in their order: WOOD, PERC's second page, is CHILL's only, and stands after PERC (last in the enum: the
+ * other pages keep their numbers) */
+static int page_count(void) { return mode_chill() ? NPAGE : NPAGE - 1; }
+static int page_at(int i)                /* the i-th page */
+{
+    if (!mode_chill() || i <= PG_PERC)
+        return i;
+    return i == PG_PERC + 1 ? PG_WOOD : i - 1;
+}
+static int page_pos(int p)               /* where page p stands */
+{
+    if (p == PG_WOOD)
+        return PG_PERC + 1;
+    return mode_chill() && p > PG_PERC ? p + 1 : p;
+}
 /* MIX's tracks: the parts (PART_*), each its level, its send into the echo and its mute. The kick's and the bass's
  * sends are CHILL's only (track_send; the echo's high-pass keeps their low end out of it) */
 #define NTRACK NPART
@@ -384,6 +396,7 @@ static int page_par(int p, int k)
         {-1, -1, -1, -1},                                /* MIX: K1 the track, K2 its level, K3 its send, K4 its mute */
         {P_ECHO_FB, P_ECHO_TONE, P_ECHO_TIME, P_ECHO_LEVEL},
         {-1, -1, -1, -1},
+        {P_WOOD_PATTERN, P_WOOD_LEVEL, P_WOOD_TUNE, P_WOOD_DENSITY},   /* WOOD (CHILL) */
     };
     static const int8_t RIFF[4] = {P_RF_DENSITY, P_RF_MUTATE, P_RF_JUMP, P_RF_HOLD};   /* LINE SEQ on a riff */
     static const int8_t AUTO[4] = {P_LA_RIFF, P_LA_SWAP, P_LA_DENSITY, P_LA_MUTATE};  /* LINE SEQ on AUTO */
@@ -398,11 +411,11 @@ static int page_par(int p, int k)
 static const char *const LANE_NAME[NLANE] = {"KICK", "BASS", "PERC", "LINE", "EVENTS"};
 static int page_lane(int p)              /* the lane a page acts on (the screen brightens it), or -1 */
 {
-    return p == PG_KICK ? LANE_KICK : p == PG_BASS ? LANE_BASS : p == PG_PERC ? LANE_PERC : p == PG_EVENTS ? LANE_EVENTS
+    return p == PG_KICK ? LANE_KICK : p == PG_BASS ? LANE_BASS : p == PG_PERC || p == PG_WOOD ? LANE_PERC : p == PG_EVENTS ? LANE_EVENTS
          : p >= PG_LINE && p <= PG_LINE_BS ? LANE_LINE : -1;
 }
 
-enum { MSG_MODE = 1, MSG_SHAPE, MSG_KIT };   /* ui.msg_pend */
+enum { MSG_MODE = 1, MSG_SHAPE, MSG_KIT, MSG_KNOB };   /* ui.msg_pend */
 
 static struct {
     char msg[2][32];
@@ -440,6 +453,7 @@ static struct {
     float meter_s[NPART];                /* the mix's meters as drawn (falling back) */
     uint8_t msg_kit;                     /* the message a kit's: its words its parts' types, in their hues (the parts) */
     uint8_t msg_pend;                    /* the message's second part a value that may wait for the beat (MSG_*) */
+    uint8_t msg_page, msg_k;             /* (MSG_KNOB: the knob it says) */
     int8_t thrown_type;
     uint8_t page;
     uint8_t redraw;
@@ -453,7 +467,8 @@ static int page_part(int p)              /* the part a page shows (PART_*), or -
     switch (p) {
     case PG_KICK: return PART_KICK;
     case PG_BASS: return PART_BASS;
-    case PG_PERC: return PART_PERC;
+    case PG_PERC:
+    case PG_WOOD: return PART_PERC;
     case PG_LINE:
     case PG_LINE_SEQ:
     case PG_LINE_B:
@@ -539,23 +554,24 @@ static void page_go(int p)
         return;
     k = str_put(t, sizeof t, PAGE_NAME[p]);
     k += str_put(t + k, sizeof t - k, " ");
-    int_text(p + 1, t + k);
+    int_text(page_pos(p) + 1, t + k);
     k += 1;
     k += str_put(t + k, sizeof t - k, " of ");
-    int_text(NPAGE, t + k);
+    int_text(page_count(), t + k);
     ann_say(t, 0, ANN_NOW);
 }
 
 static void page_button(int b)           /* a page's button: its first page, or (on one of its pages) the next */
 {
-    int p, first = -1;
-    for (p = 0; p < NPAGE; p++)
-        if (PAGE_BTN[p] == b && first < 0)
-            first = p;
+    int i, p, first = -1, n = page_count();
+    for (i = 0; i < n; i++)
+        if (PAGE_BTN[page_at(i)] == b && first < 0)
+            first = page_at(i);
     if (first < 0)
         return;
-    p = ui.page + 1;
-    page_go(PAGE_BTN[ui.page] == b && p < NPAGE && PAGE_BTN[p] == b ? p : first);
+    i = page_pos(ui.page) + 1;
+    p = i < n ? page_at(i) : first;
+    page_go(PAGE_BTN[ui.page] == b && PAGE_BTN[p] == b ? p : first);
 }
 
 #ifdef PLAT_HOST
@@ -605,11 +621,15 @@ static void par_text(int p, int v, char *t)   /* a parameter's value as the scre
         str_put(t, 12, ps_echo_time_name(v));
     else if (p == P_LB_MODE)
         str_put(t, 12, ps_lb_mode_name(v));
+    else if (p == P_WOOD_PATTERN)
+        str_put(t, 12, ps_wood_name(v));
+    else if (p == P_WOOD_LEVEL && !v)
+        str_put(t, 12, "WORLD");
     else if (p == P_LB_OCT)
         str_put(t, 12, v > 0 ? "+1 OCT" : v < 0 ? "-1 OCT" : "+0 OCT");
     else if (p >= P_BREAKS && p <= P_GAP && ps_phase_name(p, v))
         str_put(t, 12, ps_phase_name(p, v));
-    else if ((p == P_KICK_TUNE || p == P_EV_PITCH) && v > 0) {
+    else if ((p == P_KICK_TUNE || p == P_EV_PITCH || p == P_WOOD_TUNE) && v > 0) {
         t[0] = '+';
         int_text(v, t + 1);
     } else
@@ -623,6 +643,10 @@ static int32_t tempo_lo(void)            /* TEMPO's lowest for the world now: wh
     return clamp((int32_t)PS_BPM_MIN - ps_world_bpm(ps_world_now()), pi->lo, pi->hi);
 }
 
+static int build_has(int k, int j)     /* BUILD's K1 (k 0: kinds), K2 (endings): the mode chosen has j */
+{
+    return k == 0 ? ps_build_ok(j, mode_chill()) : ps_end_ok(j, mode_chill());
+}
 static void knob_value(int page, int k, char *t, int32_t *pos, int32_t *span)   /* text, and where in its range */
 {
     if (page == PG_GLOBAL) {
@@ -668,8 +692,15 @@ static void knob_value(int page, int k, char *t, int32_t *pos, int32_t *span)   
     }
     if (page == PG_BUILD && k < 2) {     /* the builds' type, their ending (AUTO, or one held) */
         str_put(t, 12, k == 0 ? ps_build_name(ps_build_kind_now()) : ps_end_name(ps_build_end_now()));
-        *pos = k == 0 ? ps_build_kind_now() : ps_build_end_now();
-        *span = k == 0 ? PS_NBUILD - 1 : PS_NEND - 1;
+        {                                /* (the ring: of those the mode has) */
+            int j, now = k == 0 ? ps_build_kind_now() : ps_build_end_now(), all = k == 0 ? PS_NBUILD : PS_NEND;
+            *pos = *span = 0;
+            for (j = 1; j < all; j++)
+                if (build_has(k, j)) {
+                    ++*span;
+                    *pos += j <= now;
+                }
+        }
         return;
     }
     if (page == PG_AUTO && k == 3) {     /* its hands */
@@ -781,6 +812,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     if (!strcmp(cmd, "mode_world")) {    /* (a script's: the world a MODE turn into its mode goes to, whatever the boot's) */
         int w = atoi(a) % PS_NWORLD;
         last_world[ps_world_is_chill(w)] = (uint8_t)w;
+        return 1;
+    }
+    if (!strcmp(cmd, "builds") && !strcmp(a, "reset")) {   /* the builds' counts from here (ps_host_build) */
+        ps_host_build(0);
         return 1;
     }
     if (!strcmp(cmd, "echopeak") && !strcmp(a, "reset")) {   /* the echo loop's highest from here (echo_peak) */
@@ -902,6 +937,14 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         host_hit_mark[9] = (uint32_t)ps_stat(38);
         return 1;
     }
+    if (!strcmp(cmd, "wood") && !strcmp(a, "mark")) {   /* the woody percussion's strokes counted from here (wood_*) */
+        ps_host_wood(0);
+        return 1;
+    }
+    if (!strcmp(cmd, "kv") && !strcmp(a, "mark")) {   /* the kicks' bars compared from here (kick_kinds, kick_run) */
+        ps_host_kv(0);
+        return 1;
+    }
     if (strcmp(cmd, "knobs"))
         return 0;
     host_knobs_live = !strcmp(a, "live");
@@ -965,9 +1008,11 @@ static void mode_set(int chill)
     w = last_world[chill != 0];
     set.world = (uint8_t)w;
     ps_bass_shape(PS_SHAPE_AUTO);
+    if (!chill && ui.page == PG_WOOD)    /* (CHILL's page) */
+        page_go(PG_PERC);
     ps_world(w);
     mode_pend = 1;
-    ui.world_until = plat_ms() + 400u;   /* (as PRESETS does; playing, the name is in the pending colour) */
+    ui.world_until = plat_ms() + 400u;   /* (as PRESETS does; playing, the name blinks) */
 }
 static void mode_frame(void)             /* each frame: a MODE turned, its glide begun, then over (resting: at once) */
 {
@@ -1003,6 +1048,15 @@ static int save_lit_now(void)            /* SAVE's light: on GLOBAL, unsaved; el
          : ps_ui.section == SEC_BREAK || ps_ui.cued == PS_CUE_BREAK || ps_ui.cued == PS_CUE_INTRO;
 }
 
+/* a knob's value said in the header (pending: marked there too) */
+static void say_knob(int page, int k, const char *t)
+{
+    app_say(knob_name(page, k), t);
+    ui.msg_pend = MSG_KNOB;
+    ui.msg_page = (uint8_t)page;
+    ui.msg_k = (uint8_t)k;
+}
+
 static void knob_turn(int k, int32_t d)
 {
     int page = ui.page;
@@ -1028,23 +1082,22 @@ static void knob_turn(int k, int32_t d)
             return;
         ps_voice_pick((int)c);
         knob_value(page, k, t, &pos, &span);
-        app_say(knob_name(page, k), t);
+        say_knob(page, k, t);
         return;
     } else if (page == PG_BUILD && k < 2) {   /* the builds' type (K1), their ending (K2): AUTO at the left */
-        int32_t c;
-        if (k == 0) {
-            c = clamp(ps_build_kind_now() + d, 0, PS_NBUILD - 1);
-            if (c == ps_build_kind_now())
-                return;
-            ps_build_kind((int)c);
-        } else if (k == 1) {
-            c = clamp(ps_build_end_now() + d, 0, PS_NEND - 1);
-            if (c == ps_build_end_now())
-                return;
-            ps_build_end((int)c);
-        }
+        int now = k == 0 ? ps_build_kind_now() : ps_build_end_now(), all = k == 0 ? PS_NBUILD : PS_NEND;
+        int c = now, j = now, step = d > 0 ? 1 : -1, left = d > 0 ? (int)d : -(int)d;
+        while (left && (j += step) >= 0 && j < all)   /* a step: the next the mode has */
+            if (build_has(k, j))
+                c = j, left--;
+        if (c == now)
+            return;
+        if (k == 0)
+            ps_build_kind(c);
+        else
+            ps_build_end(c);
         knob_value(page, k, t, &pos, &span);
-        app_say(knob_name(page, k), t);
+        say_knob(page, k, t);
         return;
     } else if (page == PG_AUTO) {        /* AUTO PLAY: on, off; its minutes and its seed, while off */
         if (k == 0) {
@@ -1100,7 +1153,7 @@ static void knob_turn(int k, int32_t d)
             if (!au_turn(p, step * d))
                 return;
             knob_value(page, k, t, &pos, &span);
-            app_say(knob_name(page, k), t);
+            say_knob(page, k, t);
             return;
         }
         {
@@ -1128,21 +1181,26 @@ static void knob_turn(int k, int32_t d)
         str_put(v + n, sizeof v - n, t);
         app_say(TRACK_NAME[mix_track % NTRACK], v);
     } else
-        app_say(knob_name(page, k), t);
+        say_knob(page, k, t);
     if (page == PG_GLOBAL && k == 3)
         ui.msg_pend = MSG_MODE;
 }
 
 static void world_step(int32_t d)
 {
-    int lo = mode_chill() ? PS_WORLD_CHILL0 : 0, n = mode_chill() ? PS_NWORLD - PS_WORLD_CHILL0 : PS_NWORLD_PSY;
+    int n = mode_chill() ? PS_NROUTE : PS_NWORLD_PSY;
     int order[PS_NWORLD], at = 0, i, j, w;
-    for (i = 0; i < n; i++) {            /* the mode's worlds, slowest to fastest (the same tempo: as the table has them) */
-        for (j = i; j > 0 && ps_world_bpm(order[j - 1]) > ps_world_bpm(lo + i); j--)
+    for (i = 0; i < n; i++) {            /* CHILL's in the route's order; PSY's slowest to fastest (the same tempo: as the
+                                          * table has them) */
+        if (mode_chill()) {
+            order[i] = ps_route_world(i);
+            continue;
+        }
+        for (j = i; j > 0 && ps_world_bpm(order[j - 1]) > ps_world_bpm(i); j--)
             order[j] = order[j - 1];
-        order[j] = lo + i;
+        order[j] = i;
     }
-    for (i = 0; i < n; i++)              /* (a world of the other mode: from the mode's slowest) */
+    for (i = 0; i < n; i++)              /* (a world of the other mode: from the mode's first) */
         if (order[i] == ps_world_now())
             at = i;
     w = order[(at + d % n + n) % n];     /* (round the mode's worlds only) */
@@ -1151,7 +1209,7 @@ static void world_step(int32_t d)
         set_dirty = 1;
     }
     ps_world(w);
-    ui.msg_until = 0;                    /* no message: the header's own name and BPM say it (pending: in colour) */
+    ui.msg_until = 0;                    /* no message: the header's own name and BPM say it (pending: marked) */
     ui.world_until = plat_ms() + 400u;
     ui.redraw = 1;
     if (ann_on()) {
@@ -1611,7 +1669,7 @@ static void input(void)
         if (down >> k & 1u)
             page_button((int)k);
     if ((e = plat_enc(EN_SELECT)) != 0) {
-        page_go((int)ui.page + (int)e);
+        page_go(page_at(clamp(page_pos(ui.page) + (int)e, 0, page_count() - 1)));
         ui.touched_at = app_ms();
     }
     if ((e = plat_enc(EN_PRESET)) != 0) {
@@ -1621,7 +1679,7 @@ static void input(void)
     if ((e = plat_enc(EN_ALGO)) != 0)
         ui.touched_at = app_ms();
     if (e != 0 && ui.page == PG_GROOVE) {   /* GROOVE: the bass's shape */
-        int c = (ps_bass_shape_now() + (int)e % PS_NSHAPE + PS_NSHAPE) % PS_NSHAPE;
+        int n = mode_chill() ? PS_NSHAPE : PS_NSHAPE_PSY, c = (ps_bass_shape_now() + (int)e % n + n) % n;
         ps_bass_shape(c);
         app_say("BASS", ps_bass_shape_name(c));
         ui.msg_pend = MSG_SHAPE;
@@ -1634,7 +1692,7 @@ static void input(void)
         ps_line_style(c);
         app_say("STYLE", ps_line_style_name(c));
     } else if (e != 0 && (ui.page == PG_LINE_B || ui.page == PG_LINE_BS)) {   /* LINE 2, its SOUND: B's type */
-        int n = PS_NLBTYPE, c = (ps_line_b_type_now() + (int)e % n + n) % n;
+        int n = ps_line_b_ntypes(), c = (ps_line_b_type_now() + (int)e % n + n) % n;
         ps_line_b_type(c);
         app_say("LINE 2", ps_line_b_type_name(c));
     } else if (e != 0 && algo_part() >= 0) {      /* a part's page: its type */
@@ -1948,13 +2006,15 @@ static void draw_battery(int b)
 }
 
 /* ------------------------------------------------------ set, not yet taken --- */
-/* A value set but not yet the music's waits for the beat: the screen shows what was set, in a colour that says how big
- * the change is (green a small one, redder the bigger), so a knob is not turned too far before it takes effect. Each
- * pend_*: 0 nothing waits (and resting nothing does), else 1..100. It is what is set against what plays, asked of the
- * engine: PRESETS (the name and the BPM, till the next bar; 100: 50 BPM off; a tempo that stays, a clock's or AUTO
- * PLAY's: the name green, the BPM as it is), MODE (100, till the new mode's world
- * plays and its tempo has glided), SAVE's glide (a knob's way still to go, of its range; TEMPO's, 50 BPM), GROOVE's
- * shape and MAIN's kit (till the next bar; always green) */
+/* A value set but not yet the music's waits for the beat, a phrase or a build: the screen shows what was set and marks
+ * it. A number (digits) in a colour that says how big the change is (green a small one, redder the bigger), so a knob
+ * is not turned too far before it takes effect; a word (a world's, a shape's, a kit's, MODE, a build's, a voice's, a
+ * note: no measure) in its own colour, blinking. Each pend_*: 0 nothing waits (and resting nothing does), else 1..100
+ * (a word's: any but 0). It is what is set against what plays, asked of the engine: PRESETS (the name, the root and
+ * the BPM, till the next bar; 100: 50 BPM off; a tempo that stays, a clock's or AUTO PLAY's: the BPM as it is), MODE
+ * (till the new mode's world plays and its tempo has glided), SAVE's glide (a knob's way still to go, of its range;
+ * TEMPO's, 50 BPM), GROOVE's shape and MAIN's kit (till the next bar), and the knobs the music reads only now and then
+ * (waiting: below) */
 static int pend_mag(int32_t delta, int32_t span)
 {
     delta = delta < 0 ? -delta : delta;
@@ -1969,16 +2029,7 @@ static int tempo_stays(void)             /* a MIDI clock's or AUTO PLAY's: the s
 {
     return ps_bpm_with(0) == ps_bpm_with(ps_param(P_TEMPO)->hi);
 }
-static int pend_world(void)              /* the header's world name */
-{
-    int w = ps_world_now(), was = ps_world_playing(), m;
-    if (!ps_playing() || w == was)
-        return 0;
-    if (pend_mode())
-        return 100;
-    m = tempo_stays() ? 0 : pend_mag(ps_world_bpm(w) - ps_world_bpm(was), 50);
-    return m ? m : 1;                    /* (the same tempo: another world all the same) */
-}
+static int pend_world(void) { return ps_playing() && ps_world_now() != ps_world_playing(); }   /* the header's name */
 static int gliding(int p)                /* SAVE's glide has it on its way */
 {
     return ps_playing() && kg.on && kg.mv[p] && !au_owns(p);
@@ -2004,17 +2055,38 @@ static int head_bpm(void)                /* the header's number: pending, the te
 {
     return pend_bpm() && !pend_mode() ? bpm_set() : ps_bpm_now();
 }
+/* knob p set, the music's last read of it another (psy.c par_used: every other knob is taken at once, or within a
+ * bar): red from 50 off, or half a short range. AUTO PLAY's own values are not marked, the hand's on them are; a
+ * break's LENGTH and GAP wait for nothing while no break comes on its own */
+static int waiting(int p)
+{
+    int span = ps_param(p)->hi - ps_param(p)->lo;
+    if (!ps_playing() || !ps_late(p) || (au_owns(p) && !au_held(p)) ||
+        ((p == P_BREAK_LEN || p == P_GAP) && !ps_get(P_BREAKS)))
+        return 0;
+    return pend_mag((gliding(p) ? ps_param(p)->def : ps_get(p)) - ps_taken(p), span >= 50 ? 50 : (span + 1) / 2);
+}
 static int pend_knob(int page, int k)    /* (GLOBAL's K4: MODE) */
 {
-    int p;
+    int p, m = 0, w;
     if (page == PG_GLOBAL)
         return k == 3 ? pend_mode() : 0;
+    if (page == PG_BUILD && k != 2)      /* the type, the ending, the intro's voice: the next build's, intro's */
+        return !ps_playing() ? 0 : k == 0 ? ps_build_kind_now() != ps_build_kind_taken()
+             : k == 1 ? ps_build_end_now() != ps_build_end_taken() : ps_voice_pick_now() != ps_voice_pick_taken();
+    if (page == PG_AUTO && k == 3)       /* PERFORM: the hands' next plan (0: at once) */
+        return ps_playing() && au.on && set.auto_perf ? pend_mag(set.auto_perf - hd_perf_used, 50) : 0;
     p = page_par(page, k);
     if (p == P_TEMPO)                    /* (it says a BPM: the header's) */
         return pend_bpm();
-    if (p < 0 || !gliding(p))
+    if (p < 0)
         return 0;
-    return pend_mag(ps_param(p)->def - ps_get(p), par_hi(p) - ps_param(p)->lo);
+    if (p == P_ROOT && !au.on && pend_world() && ps_world_root(ps_world_now()) != ps_world_root(ps_world_playing()))
+        m = 1;                           /* (the new world's root) */
+    if (gliding(p))
+        m = pend_mag(ps_param(p)->def - ps_get(p), par_hi(p) - ps_param(p)->lo);
+    w = waiting(p);
+    return w > m ? w : m;
 }
 static int pend_shape(void) { return ps_playing() && ps_shape_pending() ? 1 : 0; }
 static int pend_kit(void) { return ps_playing() && ps_kit_pending() ? 1 : 0; }
@@ -2026,13 +2098,18 @@ static uint16_t pend_col(int m)
     uint16_t c = RGB(clamp(v, 0, 255), clamp(510 - v, 0, 255), 0);
     return light ? ink(c, 1) : c;
 }
+static int blink_on(uint32_t now) { return now % 400u < 260u; }   /* a pending word: 2.5 times a second */
+static int is_number(const char *t)      /* digits (a sign before them): coloured while pending; else a word: blinks */
+{
+    return (t[*t == '+' || *t == '-'] >= '0' && t[*t == '+' || *t == '-'] <= '9');
+}
 
 static void knob_shown(int page, int k, char *t, int32_t *pos, int32_t *span)   /* knob_value as the screen has it: a
                                           * pending one the value set (the bar under it where it is) */
 {
     knob_value(page, k, t, pos, span);
-    if (pend_knob(page, k) && page != PG_GLOBAL) {
-        int p = page_par(page, k);
+    int p = page_par(page, k);
+    if (p >= 0 && pend_knob(page, k) && (p == P_TEMPO || gliding(p))) {
         if (p == P_TEMPO)                /* (par_text says TEMPO and ROOT as the engine has them now) */
             int_text(bpm_set(), t);
         else if (p == P_ROOT)
@@ -2074,14 +2151,17 @@ static void draw_header(uint32_t now)
             }
         } else {
             int m = ui.msg_pend == MSG_MODE ? pend_mode() : ui.msg_pend == MSG_SHAPE ? pend_shape()
-                  : ui.msg_pend == MSG_KIT ? pend_kit() : 0;
-            cv_text(x + 8, y, f, ui.msg[1], m ? pend_col(m) : C_HI);
+                  : ui.msg_pend == MSG_KIT ? pend_kit()
+                  : ui.msg_pend == MSG_KNOB ? pend_knob(ui.msg_page, ui.msg_k) : 0;
+            const int num = m && ui.msg_pend == MSG_KNOB && is_number(ui.msg[1]);
+            if (!m || num || blink_on(now))
+                cv_text(x + 8, y, f, ui.msg[1], num ? pend_col(m) : C_HI);
         }
     } else {
         uint32_t tick = ps_ui.tick, beat = tick / PS_TPB % 4u;
         const int pw = pend_world(), pb = pend_bpm();
-        if (pw)                              /* (set, the old one still playing) */
-            cv_text(10, 6, &FONT_B, ps_world_name(ps_world_now()), pend_col(pw));
+        if (pw && !blink_on(now))            /* (set, the old one still playing: blinking) */
+            ;
         else if (now < ui.world_until)       /* just turned to */
             cv_text(10, 6, &FONT_B, ps_world_name(ps_world_now()), C_FG);
         else if (ps_playing()) {             /* the world's name, a rainbow drifting with the hues and flowing to the
@@ -2333,11 +2413,11 @@ static void draw_lanes(uint32_t now)
  * it), else on a part's page its type (ALGORITHM chooses it; MAIN's kit: nothing here, what it changed a moment
  * over the header as it lands); at its right the page's name, then a short bar a page,
  * the one shown lit, its button's other pages a little brighter */
-static void draw_rule(void)
+static void draw_rule(uint32_t now)
 {
     const char *ctx = 0, *name = PAGE_NAME[ui.page];
     static char rec_t[16];
-    int32_t xd = 231 - NPAGE * 5, xt = xd - 6 - text_w(&FONT_XS, name), xs = 0, i;
+    int32_t xd = 231 - page_count() * 5, xt = xd - 6 - text_w(&FONT_XS, name), xs = 0, i;
     int au_rule = 0;
     if (ps_rec_state() == 1)
         ctx = "REC: NEXT BAR";
@@ -2362,11 +2442,13 @@ static void draw_rule(void)
         xs = cv_text(xs, 0, &FONT_XS, ps_build_name(ps_ui.build_kind), C_HI) + 6;
         xs = cv_text(xs, 0, &FONT_XS, ps_end_name(ps_ui.build_end), C_HI) + 6;
     } else if (ui.page == PG_GROOVE || ui.page == PG_ECHO) {   /* the bass's shape; the echo's kind */
-        xs = 6;
-        xs = cv_text(xs, 0, &FONT_XS, ui.page == PG_GROOVE ? ps_bass_shape_name(ps_bass_shape_now())
-                                                           : ps_echo_kind_name(ps_echo_kind_now()),
-                     ui.page == PG_GROOVE && pend_shape() ? pend_col(pend_shape()) : C_HI) + 6;
-    } else if (((ui.page >= PG_KICK && ui.page <= PG_LINE_BS) || ui.page == PG_MIX) && ps_ntypes(algo_part()) > 1) {
+        const char *nm = ui.page == PG_GROOVE ? ps_bass_shape_name(ps_bass_shape_now())
+                                              : ps_echo_kind_name(ps_echo_kind_now());
+        if (ui.page == PG_GROOVE && pend_shape() && !blink_on(now))
+            xs = 6 + text_w(&FONT_XS, nm) + 6;
+        else
+            xs = cv_text(6, 0, &FONT_XS, nm, C_HI) + 6;
+    } else if (((ui.page >= PG_KICK && ui.page <= PG_LINE_BS) || ui.page == PG_MIX || ui.page == PG_WOOD) && ps_ntypes(algo_part()) > 1) {
         /* a part's page, or MIX's track: its type */
         int part = algo_part();
         xs = 6;
@@ -2392,8 +2474,8 @@ static void draw_rule(void)
     } else if (xt - 6 > xs)
         cv_rect(xs, 5, xt - 6 - xs, 1, C_LINE);
     cv_text(xt, 0, &FONT_XS, name, C_HI);
-    for (i = 0; i < NPAGE; i++) {
-        int cur = i == (int32_t)ui.page, group = PAGE_BTN[i] == PAGE_BTN[ui.page];
+    for (i = 0; i < page_count(); i++) {
+        int cur = page_at(i) == ui.page, group = PAGE_BTN[page_at(i)] == PAGE_BTN[ui.page];
         cv_rect(xd + i * 5, cur ? 2 : 3, 3, cur ? 7 : 5, cur ? C_HI : group ? C_GRAY : C_LINE);
     }
 }
@@ -2404,7 +2486,7 @@ static void draw_knobs(uint32_t now)
     int32_t i;
     int page = ui.page;
     cv_begin(240, 60, C_BG);
-    draw_rule();
+    draw_rule(now);
     for (i = 0; i < 4; i++) {
         int32_t x = 6 + i * 59, w = 52, pos, span;
         int lit = ui.turned_at[i] && now - ui.turned_at[i] < 600u;
@@ -2415,9 +2497,11 @@ static void draw_knobs(uint32_t now)
             continue;
         knob_shown(page, (int)i, t, &pos, &span);
         m = pend_knob(page, (int)i);
-        vc = m ? pend_col(m) : lit ? C_FG : C_HI;
+        vc = m && is_number(t) ? pend_col(m) : lit ? C_FG : C_HI;
         cv_text(x, 14, &FONT_XS, name, lit ? C_FG : C_GRAY);
-        if (text_w(&FONT_B, t) <= w)         /* (a long name: the narrower; longer still, smaller: ANSWER 1/2) */
+        if (m && !is_number(t) && !blink_on(now))   /* (a word waiting: blinking) */
+            ;
+        else if (text_w(&FONT_B, t) <= w)    /* (a long name: the narrower; longer still, smaller: ANSWER 1/2) */
             cv_text(x, 29, &FONT_B, t, vc);
         else if (text_w(&FONT_S, t) <= w || text_w(&FONT_XS, t) <= w)
             cv_text(x, 29, text_w(&FONT_S, t) <= w ? &FONT_S : &FONT_XS, t, vc);
@@ -2723,11 +2807,66 @@ void app_frame(void)
 }
 
 #ifdef PLAT_HOST
+static int host_ink(int x0, int y0, int w, int h)   /* the canvas's box: 0 empty, 1 ink, 5 ink in a pending colour */
+{
+    int x, y, m, r = 0;
+    for (y = y0; y < y0 + h; y++)
+        for (x = x0; x < x0 + w && x < (int)cv_w; x++) {
+            uint16_t c = cv_px[y * (int)cv_w + x];
+            if (c == swap16(C_BG))
+                continue;
+            r |= 1;
+            for (m = 1; m <= 100; m++)
+                if (c == swap16(pend_col(m)))
+                    r |= 4;
+        }
+    return r;
+}
+/* a value as drawn, in both halves of a blink: 1 ink in the first, 2 ink in the second, 4 a pending colour in either;
+ * what: 0..3 a knob's value, 4 the header's name, 5 the message's second part, 6 the bass's shape or a part's type
+ * over the knobs */
+static int host_look(int what)
+{
+    uint32_t t0 = plat_ms() / 400u * 400u;
+    int h, r = 0;
+    for (h = 0; h < 2; h++) {
+        uint32_t now = t0 + (h ? 390u : 10u);
+        int i = 0;
+        if (what < 4) {
+            draw_knobs(now);
+            i = host_ink(6 + what * 59, 31, 52, 16);
+        } else if (what == 6) {
+            draw_knobs(now);
+            i = host_ink(6, 0, 40, 4);
+        } else if (what == 4 && now >= ui.msg_until) {
+            draw_header(now);
+            i = host_ink(10, 9, 110, 14);
+        } else if (what == 5 && now < ui.msg_until) {
+            int big = 18 + text_w(&FONT_B, ui.msg[0]) + text_w(&FONT_B, ui.msg[1]) <= (plat_battery() >= 0 ? 216 : 230);
+            const felucca_font_t *f = big ? &FONT_B : &FONT_XS;
+            draw_header(now);
+            i = host_ink(10 + text_w(f, ui.msg[0]) + 8, big ? 9 : 10, 60, big ? 14 : 8);
+        }
+        r |= (i & 1) << h | (i & 4);
+    }
+    draw();
+    return r;
+}
 int app_expect(const char *what, int *got)
 {
-    if (!strcmp(what, "world"))
+    if (!strncmp(what, "pend_k", 6) && what[6] >= '1' && what[6] <= '4' && !what[7])
+        *got = pend_knob(ui.page, what[6] - '1');
+    else if (!strncmp(what, "look_k", 6) && what[6] >= '1' && what[6] <= '4' && !what[7])
+        *got = host_look(what[6] - '1');
+    else if (!strcmp(what, "look_name"))
+        *got = host_look(4);
+    else if (!strcmp(what, "look_msg"))
+        *got = host_look(5);
+    else if (!strcmp(what, "look_rule"))
+        *got = host_look(6);
+    else if (!strcmp(what, "world"))
         *got = ps_world_now();
-    else if (!strcmp(what, "pend_world"))    /* a value set, not yet the music's: 0 none, else 1..100 (green..red) */
+    else if (!strcmp(what, "pend_world"))    /* a value set, not yet the music's: 0 none, else 1 (a word) .. 100 */
         *got = pend_world();
     else if (!strcmp(what, "head_bpm"))
         *got = head_bpm();
@@ -2764,7 +2903,7 @@ int app_expect(const char *what, int *got)
                 least = c;
         *got = (int)least;
     }
-    else if (!strcmp(what, "page"))          /* 0 MAIN .. 8 EVENTS, 9 ATMOS, 10 LINE .. 13 LINE 2 SOUND, 14 MIX, 15 ECHO, 16 GLOBAL (PG_*) */
+    else if (!strcmp(what, "page"))          /* 0 MAIN .. 8 EVENTS, 9 ATMOS, 10 LINE .. 13 LINE 2 SOUND, 14 MIX, 15 ECHO, 16 GLOBAL, 17 WOOD (PG_*) */
         *got = ui.page;
     else if (!strcmp(what, "bar"))           /* bars since PLAY */
         *got = ps_bar();
@@ -2784,6 +2923,18 @@ int app_expect(const char *what, int *got)
         *got = ps_colour_now();
     else if (!strcmp(what, "line_type"))     /* the line's type, 0.. (ps_ntypes) */
         *got = ps_type_now(PART_LINE);
+    else if (!strcmp(what, "line_ntypes"))   /* how many types the line has now (PSY's 9, CHILL's 11); LINE 2's */
+        *got = ps_ntypes(PART_LINE);
+    else if (!strcmp(what, "lb_ntypes"))
+        *got = ps_line_b_ntypes();
+    else if (!strcmp(what, "line_hz_reset"))   /* (a script's: the winds' measures from now; 0) */
+        *got = ps_host_wind(0);
+    else if (!strcmp(what, "line_hz_min") || !strcmp(what, "lb_hz_min"))   /* A's, B's lowest wind note, Hz */
+        *got = ps_host_wind(what[1] == 'b' ? 2 : 1);
+    else if (!strcmp(what, "line_notes") || !strcmp(what, "lb_wind_notes"))   /* and how many */
+        *got = ps_host_wind(what[1] == 'b' ? 4 : 3);
+    else if (!strcmp(what, "line_gate_max")) /* A's longest wind note, tenths of a step */
+        *got = ps_host_wind(5);
     else if (!strcmp(what, "line_style"))    /* LINE SEQ's ALGORITHM: 0 AUTO, 1 SPARSE, 2 RIFF */
         *got = ps_line_style_now();
     else if (!strcmp(what, "line_riff"))     /* the line a riff now */
@@ -2878,6 +3029,33 @@ int app_expect(const char *what, int *got)
         *got = ps_root();
     else if (!strcmp(what, "mode"))          /* MODE: 0 PSY, 1 CHILL */
         *got = mode_chill();
+    else if (!strcmp(what, "wglide"))        /* the tempo gliding from a chill world to another */
+        *got = ps_host_wglide();
+    else if (!strcmp(what, "route_ok")) {    /* every chill world once in the route */
+        int i, k, n;
+        for (*got = 1, i = PS_WORLD_CHILL0; i < PS_NWORLD; i++) {
+            for (n = k = 0; k < PS_NROUTE; k++)
+                n += ps_route_world(k) == i;
+            *got = *got && n == 1 && ps_route_world(ps_route_at(i)) == i;
+        }
+    } else if (!strcmp(what, "name_room")) { /* the least room between a world's name and the tempo, px (the battery
+                                              * there, three digits) */
+        int i, room;
+        for (*got = 1000, i = 0; i < PS_NWORLD; i++) {
+            room = 216 - (int)text_w(&FONT_B, "120") - 14 - (10 + (int)text_w(&FONT_B, ps_world_name(i)));
+            if (room < *got)
+                *got = room;
+        }
+    } else if (!strcmp(what, "au_nch"))      /* AUTO PLAY's plan: how many chapters, chapter N's world, the peak's */
+        *got = au.nch;
+    else if (!strncmp(what, "au_ch", 5) && what[5] >= '0' && what[5] <= '9')
+        *got = au.ch[atoi(what + 5) % AU_NCH].world;
+    else if (!strcmp(what, "au_peak")) {
+        int i;
+        for (*got = -1, i = 0; i < au.nch; i++)
+            if (au.ch[i].peak)
+                *got = au.ch[i].world;
+    }
     else if (!strcmp(what, "setworld"))      /* the world as the settings keep it */
         *got = set.world;
     else if (!strcmp(what, "lines"))         /* the line's notes so far */
@@ -2917,6 +3095,34 @@ int app_expect(const char *what, int *got)
         *got = ps_host_crush(what[6] == 'h');
     else if (!strcmp(what, "echo_peak"))     /* the echo loop's highest since "echopeak reset", x100 */
         *got = ps_host_echo_peak(0);
+    else if (!strcmp(what, "builds"))        /* builds since "builds reset", and of them: */
+        *got = ps_host_build(1);
+    else if (!strcmp(what, "build_dubs"))
+        *got = ps_host_build(2);
+    else if (!strcmp(what, "build_strips"))
+        *got = ps_host_build(3);
+    else if (!strcmp(what, "build_heavy"))
+        *got = ps_host_build(4);
+    else if (!strcmp(what, "build_loud"))    /* ending in RUSH or VOID */
+        *got = ps_host_build(5);
+    else if (!strcmp(what, "build_fav"))     /* DUB, STRIP, FILTER or HALF */
+        *got = ps_host_build(6);
+    else if (!strcmp(what, "build_events"))  /* events begun in them */
+        *got = ps_host_build(7);
+    else if (!strcmp(what, "throws_echo"))   /* claps thrown into the echo */
+        *got = ps_host_build(8);
+    else if (!strcmp(what, "splashes"))      /* the spring's */
+        *got = ps_host_build(9);
+    else if (!strcmp(what, "strip"))         /* STRIP's parts out now, 1 << PART_* */
+        *got = ps_host_build(10);
+    else if (!strcmp(what, "riser_g"))       /* the riser's level now, x1000 */
+        *got = ps_host_build(11);
+    else if (!strcmp(what, "riser_hz"))
+        *got = ps_host_build(12);
+    else if (!strcmp(what, "crash_lv"))      /* the last drop's crash's level, x100 */
+        *got = ps_host_build(13);
+    else if (!strcmp(what, "echo_shift"))    /* the echo's time moved since "builds reset", frames */
+        *got = ps_host_build(14);
     else if (!strcmp(what, "echo_fb"))      /* (the echo's feedback as the last block had it, x100) */
         *got = ps_host_fb();
     else if (!strcmp(what, "panic")) {      /* (a script's: app_panic, as base calls it before its own screens; 1) */
@@ -3059,6 +3265,17 @@ int app_expect(const char *what, int *got)
         *got = ps_stat(40);
     else if (!strcmp(what, "bass_lp"))
         *got = ps_stat(41);
+    else if (!strcmp(what, "wood_hits") || !strcmp(what, "wood_sounds") || !strcmp(what, "wood_peak") || !strcmp(what, "wood_hz"))
+        *got = ps_host_wood(what[5] == 's' ? 2 : what[5] == 'p' ? 3 : what[6] == 'z' ? 4 : 1);
+    else if (!strcmp(what, "kick_kinds") || !strcmp(what, "kick_run"))   /* since "kv mark": the different bars of kicks,
+                                              * the longest run of the same one */
+        *got = ps_host_kv(what[5] == 'k' ? 1 : 2);
+    else if (!strcmp(what, "clap_mask")) {   /* the clap's steps in the bar now (not on the open hats' sixteenths) */
+        uint8_t st[24];
+        int n = ps_lane(LANE_PERC, st), k;
+        for (*got = 0, k = 0; k < n; k++)
+            *got |= (st[k] == 3 && k % 4 != 2) << k;
+    }
     else if (!strcmp(what, "kicks"))         /* kicks struck since "hits mark" */
         *got = (int)(ps_ui.hits[HIT_KICK] - host_hit_mark[0]);
     else if (!strcmp(what, "basses"))        /* bass notes struck since "hits mark" */

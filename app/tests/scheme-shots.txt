@@ -14,7 +14,7 @@ wait 40
 # the boot, again: the logo whole, then gone
 reboot
 wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the shots' world)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the shots' world)
 wait 1870
 expect world 8
 shot light-logo.png
@@ -73,6 +73,11 @@ wait 40
 expect page 7
 wait 600
 shot light-perc.png
+tap ENV
+wait 40
+expect page 17
+wait 600
+shot light-wood.png
 tap ENV
 wait 40
 expect page 8

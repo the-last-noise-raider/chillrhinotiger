@@ -4,7 +4,7 @@
 # A build not from an intro is as ever. (MOSS TEMPLE, 100 BPM: a bar 2.4 s; the intro armed, from PLAY: its build's
 # bar 38.4 to 40.8 s with 16 bars, 19.2 to 21.6 s with 8, as AUTO asks mid-set.)
 wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 2370
 expect world 8
 # (BUILD's length at its longest and ROLL: neither touches an intro's)

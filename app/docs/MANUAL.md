@@ -50,7 +50,7 @@ download M-VAVE's own firmware (FM-1.fwsc), choose it there and press the button
 
 ## 2. Starting up
 
-Switch the FM-1 on and the logo shows. When it goes, the FM-1 waits, paused, in STILL WATER, the slowest world: in
+Switch the FM-1 on and the logo shows. When it goes, the FM-1 waits, paused, in STILL WATER 1, the first part of CHILL's route: in
 CHILL, with the light screen (see 9.1). It starts there every time, whatever world and mode you saved; your knobs, Lights
 and Theme come back as you saved them (see 10. Saving). Press PLAY to start (or send MIDI start).
 
@@ -71,7 +71,7 @@ PLAY rests it. Press it again and it begins anew, sparse as before.
 
 ![The MAIN page while it plays, with the parts numbered 1 to 10: 1 the world's name, 2 the tempo, 3 the beat lamp, 4 the battery, 5 the lanes, 6 the phrase, 7 the sound thrown, 8 the left of the rule, 9 the page's name and bars, 10 the knobs](img/screen-map.svg "The parts of the screen")
 
-1. **The world's name** (see 9. Worlds). Its colours flow to the right with each beat while the music plays, and turn grey while it rests. A world you have just picked shows in one colour, green to red, until it begins (see below). For a moment after you do something (turn a knob, press a button), it says what happened instead.
+1. **The world's name** (see 9. Worlds). Its colours flow to the right with each beat while the music plays, and turn grey while it rests. A world you have just picked blinks until it begins (see below). For a moment after you do something (turn a knob, press a button), it says what happened instead.
 2. **The tempo**, in beats per minute.
 3. **The beat lamp.** It blinks on the beat, and is white on the first beat of a bar.
 4. **The battery.** At the far right end. It stands upright and fills from the bottom: three cells when full, then two, then one cell in red, and last an empty red case, which means it is time to charge. While the FM-1 is powered over USB, the tip of the battery lights up and it shows three cells. The emulator on the website has no battery, so none is shown there, and the tempo and the lamp sit at the right end.
@@ -82,21 +82,39 @@ PLAY rests it. Press it again and it begins anew, sparse as before.
 9. **The page.** The name of the page you are on, and a row of 17 small bars, one for each page, with the shown one lit.
 10. **The knobs.** The name, the value and a thin bar for each of K1 to K4. A knob you have just turned lights up.
 
-**Set, but not heard yet.** Some changes wait for the beat. While the music plays, such a value shows what you have set
-(not what still sounds) in a colour that says how big the change is: **green** for a small one, over yellow to **red**
-for a big one, so you can see how far you have turned before you hear it. When the music has it, the colour goes back to
-normal. These colours are the same in every THEME (in CHILL darker, to read on the light screen).
+**Set, but not heard yet.** Some changes wait for the next bar, the next phrase or the next build. While the music
+plays, such a value shows what you have set (not what still sounds) and is marked until the music has it:
 
-| What | Where it shows | Until | Its colour |
-| --- | --- | --- | --- |
-| PRESETS: a new world | the world's name and the tempo, and GROOVE's TEMPO | the next bar | by the difference in tempo: 50 BPM or more is red. The same tempo: green, on the name only |
-| MODE | the same, and MODE on GLOBAL | the new world plays (after two bars, the tempo going over: the header counts it) | red |
-| SAVE held (the knobs gliding back) | the knobs on their way (TEMPO: in the header too) | the knob has arrived | by the way it still has to go, of the knob's range (TEMPO: 50 BPM is red). A knob that starts from the middle of its range can go half of it at most: yellow |
-| GROOVE's bass shape (ALGORITHM) | the rule and the header | the next bar | green |
-| The kit (ALGORITHM on MAIN) | `NEXT BAR` in the header | the next bar | green |
+- **A number** takes a colour that says how big the change is: **green** for a small one, over yellow to **red** for a
+  big one, so you can see how far you have turned before you hear it. It does not blink. These colours are the same in
+  every THEME (in CHILL darker, to read on the light screen).
+- **A word** (a world, a shape, the kit, MODE, a build's type, a voice, a note) keeps its own colour and **blinks**,
+  between two and three times a second. There is no "how far" for a word.
 
-Stopped, nothing waits for a beat, and nothing is coloured. While the tempo is a MIDI clock's or AUTO PLAY's, a new
-world does not change it: its name is green, the tempo stays as it is.
+The value under the knob is marked, and so is the message in the header when you turn it.
+
+| What | Until | Marked how |
+| --- | --- | --- |
+| PRESETS: a new world | the next bar | the world's name blinks; the tempo (header and GROOVE's TEMPO) is coloured, 50 BPM or more red; GROOVE's ROOT blinks if the new world's note differs |
+| MODE | the new world plays and the tempo has gone over (about two bars) | MODE and the name blink; the tempo is red, the header counting it |
+| SAVE held (the knobs gliding back) | the knob has arrived (and, for the knobs below, the music has read it) | numbers coloured by the way still to go (a knob starting mid-range goes half of it at most: yellow); words blink |
+| GROOVE's bass shape (ALGORITHM) | the next bar | the name blinks, in the rule and the header |
+| The kit (ALGORITHM on MAIN) | the next bar | `NEXT BAR` blinks in the header |
+| LINE SEQ: MUTATE (all three: AUTO's, SPARSE's, the riff's) | every 4th bar | coloured: 50 or more red |
+| LINE SEQ on AUTO: RIFF, SWAP | the next phrase (8 bars; SWAP is not read on a drop's first phrase) | coloured |
+| GROOVE: SIT OUT | the next phrase | coloured |
+| BREAK: BREAKS, GAP | the next 32nd bar of the groove | coloured; `CUED` blinks |
+| BREAK: LENGTH | the next break that comes on its own | numbers coloured, `WORLD` blinks. With BREAKS at `CUED` neither LENGTH nor GAP is marked |
+| BREAK: MORPH | the next drop, or a 32nd bar of the groove where no break begins | coloured |
+| BUILD: TYPE, ENDING | the next build (an intro's own one-bar build does not count) | blink |
+| BUILD: LENGTH | the next build (not an intro's) | coloured (one step is red) |
+| BUILD: VOICE | the voice of the next intro begins (it comes late in the intro) | blinks |
+| AUTO: PERFORM (while AUTO PLAY plays) | the hands' next plan: the next phrase, or in a break | coloured. At 0 it acts at once |
+
+For the knobs from LINE SEQ down, the change is measured from the value the music last took: turn back to it and the
+mark goes. Stopped, nothing waits, and nothing is coloured or blinking. Every other knob acts at once, within a beat or
+a bar. Under a MIDI clock's or AUTO PLAY's tempo a new world does not change the tempo: its name blinks, the tempo
+stays as it is. The values AUTO PLAY moves itself are not marked.
 
 Two pages have a picture of their own instead of the lanes. On MIX it is the mixer, six strips (see 5.15). On ECHO it is the grid of sixteen effects and the six parts (see 7. The performance).
 
@@ -131,7 +149,7 @@ Every button glows dim, and the button of the page you are on glows bright. The 
 | HOME | MAIN, GROOVE |
 | SEQ | BREAK, BUILD, AUTO |
 | SEL | KICK, BASS |
-| ENV | PERC, EVENTS, ATMOS |
+| ENV | PERC (in CHILL again: WOOD, its second page), EVENTS, ATMOS |
 | LFO | LINE, LINE SEQ, LINE 2, LINE 2 SOUND |
 | EDIT | MIX |
 | FX | ECHO |
@@ -144,7 +162,7 @@ Only LFO does one more thing. On LINE, LINE SEQ, LINE 2 and LINE 2 SOUND, hold i
 | Number | Control | What it does |
 | --- | --- | --- |
 | 1 | MASTER | The volume. |
-| 3 | PRESETS | Picks the world (see 9. Worlds). The mode's worlds (eight in PSY, nine in CHILL, slowest to fastest: see 9.1), and it goes round at the ends. The new one begins from the next bar; till then its name and tempo are coloured (see 3. The screen). |
+| 3 | PRESETS | Picks the world (see 9. Worlds). The mode's worlds (eight in PSY, slowest to fastest; 21 in CHILL, along its route: see 9.1), and it goes round at the ends. The new one begins from the next bar; till then its name and tempo are coloured (see 3. The screen). |
 | 4 | ALGORITHM | Picks a type, for the page you are on (see below). |
 | 5 | OCT− · OCT+ | Move the octave of the keys' sounds, one octave at a time, from one down to two up (see 6. The keys). |
 | 7 | K1 to K4 | The four knobs of the page that is shown. Knobs with a wide range (0 to 100, and FEEDBACK) move one at a step when turned slowly, two at a step when turned faster, and four when faster still. |
@@ -162,7 +180,7 @@ They are not saved (see 10. Saving).
 | --- | --- |
 | MAIN | Turns the kit. Turn it forward and one or a few of the sounding parts take another type from the next bar; the more you turn within a bar, the more parts change, up to three. Turn it back for the kit before, up to eight steps. |
 | GROOVE | The shape of the bass. |
-| KICK, BASS, PERC, EVENTS, ATMOS, LINE | The type of that part, one of five or six (LINE: nine). The new type begins from the part's next note. |
+| KICK, BASS, PERC (and WOOD), EVENTS, ATMOS, LINE | The type of that part, one of five or six (LINE: nine). The new type begins from the part's next note. |
 | LINE SEQ | The line's style: AUTO, SPARSE or RIFF. |
 | LINE 2, LINE 2 SOUND | The type of the line's second voice, B: SAME (A's type, following it) or one of the line's nine. |
 | MIX | The type of the track TRACK has chosen. |
@@ -227,6 +245,9 @@ The base of the groove: the speed, the root, the fills and the percussion's rest
 - FILLS (default 8): how often the last beat of a bar turns into a fill, with the bass resting and a clap rolling up, and how often a
   phrase ends in a twist of the kick. OFF, or every 32, 16, 8 or 4 bars. That is the usual distance; for a while it may be
   halved or doubled, more often with DRIFT higher. The fills always fall on the ends of 4, 8, 16 or 32 bars.
+  In CHILL, FILLS also keeps the kick from repeating (at anything but OFF, from bar 17): every fourth bar has a kick
+  more, a phrase's last bar two, and now and then a bar between them too, more often with FILLS higher. In HALF, DUB
+  and the six grooves below as well. At OFF the kick plays each shape as written.
 - SIT OUT (default 25): how often one of the percussion (the hats, the open hat, the clap, the ride) rests for a whole phrase.
   At 0 never.
 
@@ -242,6 +263,19 @@ ALGORITHM picks the shape of the bass. The new shape begins from the next bar.
 | DUB | The kick on 1 and on the "and" after 3, three long bass notes between them (on the "and" after 1, after 2, and on 4). The kick rings longer. No twists of the kick. |
 
 In AUTO, HALF and DUB come only in the chill worlds (see 9.1).
+
+In CHILL, six more grooves follow DUB as you turn ALGORITHM (in PSY it goes round from DUB to AUTO). They play while
+you hold them there, and on AUTO in the chill parts that have one as their own (see 9.1). HALF (ECHO's black key) plays
+them over two bars.
+
+| Groove | How it plays |
+| --- | --- |
+| ONE DROP | Reggae's: nothing on the 1, the kick and the clap together on 3 alone, four bass notes round them. |
+| STEPPER | The kick on every beat, the clap on 3, the bass between the kicks and doubled into 3 and into the next bar. |
+| BROKEN | A breakbeat: the kick on 1, on the "and" of 2 and on the last sixteenth of 3, the clap on 2 and 4, three bass notes. |
+| LAZY | Downtempo: the kick on 1 and a sixteenth behind 3, the clap on 2 and 4, the bass dragging after them. |
+| TUMBLE | Two kicks falling into the middle of the bar after the one on 1, the clap on 3, the bass in pairs. |
+| BREATH | The emptiest: one kick a bar, the clap on 3, two long bass notes. |
 
 ### 5.3 BREAK
 
@@ -267,6 +301,13 @@ Sections).
 
 What kind of build comes, and how it ends; and the intros' voice. Every build has its riser, but for the one bar after
 an intro (see 8.1).
+
+PSY and CHILL have builds of their own. TYPE and ENDING offer only what the mode has, and AUTO (AUTO PLAY's builds
+too) chooses from those. CHILL's builds are relaxed and dubby: ROLL, FILTER, SINK, HALF, STAIRS, DUB and STRIP,
+most often DUB, STRIP, FILTER or HALF, with no RUSH and no VOID ending. Its riser is quieter and rises less far, the
+drop's crash is softer, and the events play on through the build (in PSY they rest). A kind or ending you hold that
+the other mode has not reads AUTO there, and is back when you return. If MODE changes the world in the middle of a
+build whose kind the new mode has not, the build goes on as FILTER (a RUSH or VOID ending as BREATH).
 
 - TYPE (default AUTO): the kind of build. AUTO chooses one of the others each time, leaning on the world's habits and never the same
   one twice running.
@@ -294,6 +335,8 @@ chose.
 | ACID | The kick drops out and the bass plays alone on every sixteenth, an octave up on every third, its bite opening wider and wider until it screams. The hats tick on the offbeats. |
 | STAIRS | The groove goes on, and the bass, the line and the atmosphere climb a minor third at each quarter of the build. |
 | GATE | The groove goes on, chopped: quarters, then eighths, sixteenths and 32nds, only the first half of each heard. |
+| DUB | CHILL only. The groove goes on and claps are thrown into the echo: on each bar's last beat, from halfway on the second too, up to four in the last bar (fewer where its ending is silent). The repeats pile up, the spring splashes, and the drop lands in the echo's tail. The echo's time stays as it is. |
+| STRIP | CHILL only. A dub desk takes parts out by turns, a quarter of the build each: the drums; then the bass; then the line and the kick; then everything but the line. The events and the atmosphere stay, and at the drop everything is back. |
 
 | ENDING | How it plays |
 | --- | --- |
@@ -337,8 +380,15 @@ chapter thins out (the low end, the bass and the kick going), a drop brings the 
 comes in part by part. The world and the key change at these and nowhere else. The tempo
 glides all the way through. The set begins at the tempo it is turned on with: GROOVE's TEMPO while the music rests, the
 tempo it plays at while it plays (a MIDI clock's, if one comes). Every later tempo moves as far with it, between 125 and
-206 BPM. In CHILL (MODE on GLOBAL, see 9.1) it plays a chill set: only the chill worlds, between 75 and 125 BPM, with
-ENERGY and DETAIL a little lower, and FUNK between 35 and 80 (so it swings only now and then). Turning MODE while a set plays plans the set anew in that mode, from the mode's
+206 BPM.
+
+In CHILL (MODE on GLOBAL, see 9.1) it plays a chill set along CHILL's route (see 9.1), a chapter a part, from the part
+it is turned on in. Every set has the breather (SLOW TIDE 3) and the climax (AMBER ORBIT 3, its peak) and comes down
+over SLOW COMET at its end. In between it leaves parts out, evenly, to fit: 30 minutes play 6 parts, 60 minutes 10, 90
+minutes 15, and ENDLESS every part, round and round (its bar fills once a round, about two hours). Turned on past the
+breather, it plays that part and then a set from STILL WATER 1. Each part brings its own tempo (moved as far as the
+tempo it was turned on with is from the first part's) and its own key; SEED changes the rest. Tempos stay between 75
+and 125 BPM, ENERGY and DETAIL a little lower, FUNK between 35 and 80 (so it swings only now and then). Turning MODE while a set plays plans the set anew in that mode, from the mode's
 world, once the two bars of the turn are over (see MODE, on GLOBAL); until then the old world plays on, AUTO PLAY off.
 A set of 30, 60 or 90 minutes ends in a break that fades out, and then the music rests. ARP in that last break calls the music back: AUTO PLAY turns off and it goes on.
 
@@ -438,6 +488,23 @@ ALGORITHM picks the type.
 | GRIT | The noise held in steps, dust in the machine. |
 | SEED | A narrow, lower band of noise that swells in slowly and crackles in sparse grains, a shaker's seeds. |
 
+#### WOOD (CHILL)
+
+Press ENV on PERC and you are on WOOD, the percussion's second page: six woody sounds, a woodblock, a log drum, a rim,
+a clave, an udu (a clay pot, its pitch bending up) and a shaker. PSY has no such page.
+
+- PATTERN (default WORLD): what plays. WORLD is the world's own, quietly, from bar 5: MOSS TEMPLE 1 plays FOREST, FERN
+  CAVE 1 the LOG, CLAY DRUMS 1 CLAY, most of the further parts a pattern of their own; the other worlds none. OFF is none. BLOCK, LOG, RIM, CLAVE, UDU and SHAKER play one
+  sound alone, and after them a few play together: FOREST (block, log), CLAY (udu, shaker), SON (clave, shaker), GROVE
+  (log, udu, shaker), RAIN (block, rim, shaker), TALK (clave, udu), HUT (block, log, rim), ALL.
+- LEVEL (default WORLD): how loud. WORLD is the world's own level (in a world without wood of its own, a middling one).
+- TUNE (default 0): the sounds' pitch, an octave down to an octave up.
+- DENSITY (default 50): 50 plays the pattern as it is. Below, strokes are left out, at 0 all but each sound's first of
+  the bar; above, soft strokes join between.
+
+The wood plays with the groove and rests in a break. It is part of the percussion: PERC's level, send and mute on MIX
+and PERC's TONE work on it too. ALGORITHM here picks the percussion's type, as on PERC.
+
 ### 5.9 EVENTS
 
 ![The EVENTS page: ALIVE in the rule, Density 50, Runs 50, Pitch 0, Spread 50](img/screen-events.png "EVENTS")
@@ -514,6 +581,22 @@ ALGORITHM picks the type.
 | PLUCK | The level falls away right after each note strikes (DECAY sets how fast), and the tone falls quicker and harder: a plucked string, each note standing on its own. |
 | YOI | The tone swells in over the first part of each note, then falls slowly: the vocal "yoi" of dark and forest psytrance. |
 | TWIN | A bright saw lead that holds its brightness instead of squelching, on two voices a little under and over the note, one leaning left and one right: they beat against each other, wide. Its notes are a little longer. |
+| FLUTE | CHILL only. A soft flute: an almost pure tone, breath around it and a small puff as each note is tongued, a gentle start and fade, a vibrato that comes in on longer notes. |
+| WHISTLE | CHILL only. A whistle: a nearly pure high tone that glides from note to note, with a wider vibrato. |
+
+**The winds (CHILL only).** FLUTE and WHISTLE are there in CHILL's worlds, on both voices; in PSY the line has the nine
+types above them. STILL WATER 1, FERN CAVE 1 and SLOW TIDE 3 play the flute by themselves, STILL WATER 2 and SLOW COMET 2 the whistle: as you
+come into one of them with the line on ACID, it is that wind, and it goes back to ACID as you leave for a world without it. A type you choose yourself with
+ALGORITHM stays. While a wind plays:
+
+- Its notes are folded up by whole octaves (the flute to about 330 Hz and higher, the whistle to about 880 Hz), so low
+  worlds are heard too.
+- Each note is held until the next (at most 6 sixteenths); LENGTH under 50 makes them shorter.
+- The line plays at least three phrases in four, also where the world seldom has it, and on STYLE AUTO it takes the
+  sparse phrase.
+- BITE is how much edge and breath it has, DRIVE blows it harder. DECAY does nothing.
+
+Turning MODE to PSY puts the line back on ACID once PSY's world begins.
 
 Hold LFO on this page and the phrase is drawn anew from the next bar. The message is `NEW PHRASE`. BITE, DECAY, LENGTH and DRIVE act on the second voice too (see 5.13).
 
@@ -600,6 +683,8 @@ B is played with the line's own FM voice, the same as A, so the two sound like o
 | PLUCK | The level falls away right after each note strikes (DECAY sets how fast), and the tone falls quicker and harder: a plucked string, each note standing on its own. |
 | YOI | The tone swells in over the first part of each note, then falls slowly: the vocal "yoi" of dark and forest psytrance. |
 | TWIN | A bright saw lead that holds its brightness instead of squelching, on two voices a little under and over the note, one leaning left and one right: they beat against each other, wide. Its notes are a little longer. |
+| FLUTE | CHILL only. A soft flute: an almost pure tone, breath around it and a small puff as each note is tongued, a gentle start and fade, a vibrato that comes in on longer notes. |
+| WHISTLE | CHILL only. A whistle: a nearly pure high tone that glides from note to note, with a wider vibrato. |
 
 BITE, DECAY, LENGTH and DRIVE on LINE act on B as on A, and so does the riff's slow tone breath (see 5.12). Held notes (HOLD) are A's only. B's sound is moved from A's on LINE 2 SOUND (see 5.14). DENSITY, MUTATE, RANGE and SLIDE on
 LINE SEQ change A's phrase, and B follows at once. In a break B stays as A does, softer. If the audio is overloaded and the
@@ -929,7 +1014,7 @@ then one from another group; once all have played, it takes the last words of on
 below), with another treatment than it had. PLAY after a rest, and every new set of AUTO PLAY, start the count again.
 The worlds' groups:
 
-| Group | Worlds |
+| Group | Worlds (a CHILL world: all its parts) |
 | --- | --- |
 | 0 | STILL WATER, FERN CAVE, NIGHT BLOOM (deep and dark) |
 | 1 | SLOW COMET, MOSS TEMPLE (space and width) |
@@ -983,10 +1068,16 @@ and fine, and nine for psy-chill (see 9.1).
 
 ### 9.1 Chill mode
 
-Turn MODE on GLOBAL to CHILL and the FM-1 plays psy-chill: nine worlds of their own, from 76 to 116 BPM, slower and
-rounder, the bass often in half time or dub. MAIN's third knob is FUNK here (see 5.1). PRESETS then goes round these nine only, slowest to fastest; turn MODE back
-to PSY for the eight above. While it plays, a turn of MODE takes two bars to get there, the tempo gliding (see MODE,
-on GLOBAL). The FM-1 always starts in CHILL, in STILL WATER (see 2. Starting up).
+Turn MODE on GLOBAL to CHILL and the FM-1 plays psy-chill: nine worlds of their own in 21 parts, from 76 to 120 BPM,
+slower and rounder. MAIN's third knob is FUNK here (see 5.1). The parts make one route, in the order of the table below:
+it builds up, takes a breather in its second half (SLOW TIDE 3), rises to the climax (AMBER ORBIT 3) and comes down over
+SLOW COMET. PRESETS steps along the route and round its end, and AUTO PLAY plays it (see 5.5); turn MODE back to PSY for
+the eight above. From one part to another while it plays, the new part is there from the next bar and the tempo glides
+to its own over two bars. A turn of MODE takes two bars to get there, the old world playing on (see MODE, on GLOBAL).
+The FM-1 always starts in CHILL, in STILL WATER 1 (see 2. Starting up).
+
+The parts of a world share its key and its sound and differ in groove, line and wood. Where a part names a groove
+below, most of its phrases play it on GROOVE's AUTO, and some are a little funkier or plainer than FUNK's knob says.
 
 In CHILL the screen is light: a warm white, dark text, and the parts' colours deepened so that every word reads (at least
 4.5:1 against the white, the marks at least 3:1). Each THEME has its light colours. The rare system screens (starting,
@@ -994,18 +1085,30 @@ updating, a crash) stay black.
 
 | World | Tempo | Root | Break | Character |
 | --- | --- | --- | --- | --- |
-| STILL WATER | 76 | D | 16 bars | The calmest: the kick as ever, a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. This is the world you start in. |
-| FERN CAVE | 78 | D# | 16 bars | Deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a rare low line. |
-| NIGHT BLOOM | 82 | E | 16 bars | Dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low. |
-| SLOW COMET | 86 | F# | 16 bars | Space chill: a bright high line floating with a wah, the atmosphere up, more of the high sounds thrown. |
-| CLAY DRUMS | 90 | G | 8 bars | Organic: a woody clap, long hats like shakers, a ride, gurgling sounds thrown, a sparse bass, a plucked line. |
-| DUST LANTERN | 94 | F | 8 bars | Downtempo with drive: the roll most of the time, a warm gliding line. |
-| MOSS TEMPLE | 100 | E | 16 bars | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front, few sounds thrown. |
-| SLOW TIDE | 108 | F | 16 bars | Psydub: the bass mostly in HALF, a line that swings like a wah. |
-| AMBER ORBIT | 116 | F# | 8 bars | Melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter line that plays more. |
+| STILL WATER 1 | 76 | D | 16 bars | The calmest: the kick as ever, a soft bass, the atmosphere all the way up, a flute, few sounds thrown. This is the world you start in. |
+| STILL WATER 2 | 78 | D | 16 bars | LAZY, a whistle far off, a little shaker. |
+| FERN CAVE 1 | 78 | D# | 16 bars | Deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a flute. |
+| FERN CAVE 2 | 80 | D# | 16 bars | ONE DROP, a grove of wood (log, udu, shaker), a low wah line. |
+| NIGHT BLOOM 1 | 82 | E | 16 bars | Dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low. |
+| NIGHT BLOOM 2 | 86 | E | 16 bars | LAZY, a rim, the line an octave up and playing more. |
+| CLAY DRUMS 1 | 90 | G | 8 bars | Organic: a woody clap, long hats like shakers, a ride, gurgling sounds thrown, a sparse bass, a plucked line. |
+| CLAY DRUMS 2 | 92 | G | 8 bars | TUMBLE, clave and udu talking, a ride, a busier pluck. |
+| DUST LANTERN 1 | 94 | F | 8 bars | Downtempo with drive: the roll most of the time, a warm gliding line. |
+| DUST LANTERN 2 | 98 | F | 8 bars | BROKEN, clave and shaker, funkier, a ride, the line more awake. |
+| MOSS TEMPLE 1 | 100 | E | 16 bars | Psybient: a soft round bass, mostly DUB, a wide atmosphere up front, few sounds thrown. |
+| MOSS TEMPLE 2 | 104 | E | 16 bars | STEPPER, block, log and rim, the line out of hiding. |
+| SLOW TIDE 1 | 108 | F | 16 bars | Psydub: the bass mostly in HALF, a line that swings like a wah. |
+| SLOW TIDE 2 | 110 | F | 8 bars | STEPPER, udu and shaker, funk, a ride, the wah line forward. |
+| SLOW TIDE 3 | 110 | F | 16 bars | The breather: BREATH, plainer, a flute, the atmosphere back up, no wood. |
+| AMBER ORBIT 1 | 116 | F# | 8 bars | Melodic progressive chill: the roll most of the time, HALF and DUB between, a brighter line that plays more. |
+| AMBER ORBIT 2 | 118 | F# | 8 bars | BROKEN, block and log, a ride, more funk, the line wider. |
+| AMBER ORBIT 3 | 120 | F# | 8 bars | The climax: STEPPER, all the wood, the most funk, a ride, a high busy line, more sounds thrown. |
+| SLOW COMET 1 | 106 | F# | 16 bars | The way down begins: TUMBLE, claves, the bright line still playing. |
+| SLOW COMET 2 | 96 | F# | 16 bars | LAZY, a whistle, a little rain of wood. |
+| SLOW COMET 3 | 86 | F# | 16 bars | Space chill: a bright high line floating with a wah, the atmosphere up, more of the high sounds thrown. |
 
 In CHILL, AUTO on GROOVE's ALGORITHM brings HALF and DUB as well as the roll (see 5.2), and a change of the kit's groove
-(MAIN's ALGORITHM, MORPH) moves between those three. The builds lean to FILTER, SINK, HALF, STAIRS and GATE. TEMPO goes
+(MAIN's ALGORITHM, MORPH) moves between those three. The builds are CHILL's own and lean to DUB, STRIP, FILTER and HALF (see 5.4). TEMPO goes
 down to 75 BPM here as everywhere. Its hands use CHILL's effects on the grid (see 7.): where in PSY they would hold 1/8T,
 STAIRS or WASH, here they hold 3/16, SLOW or PAN. HALF (the black key on ECHO, AUTO PLAY's hand, the build) halves what
 plays: on a groove in HALF or DUB already it stretches that groove over two bars (HALF's kick on each bar's 1 and the
@@ -1021,7 +1124,7 @@ TIME also 1/4 and 3/8 (see 5.16). The DUB effect stretches 3/16 and 1/4 half aga
 ## 10. Saving
 
 On GLOBAL, tap SAVE to keep every knob of every page, Lights and Theme. They come back the next time the FM-1 starts.
-The mode and the world do not: it always starts in STILL WATER, the slowest world. A TEMPO saved turned far down in a
+The mode and the world do not: it always starts in STILL WATER 1. A TEMPO saved turned far down in a
 faster world plays there at 75, the slowest the FM-1 goes. While something is not saved, the rule there says `SAVE: KEEP IT` and SAVE stays lit, and the header says
 `SAVED` when it is done, or `SAVE FAILED` if it could not be. Elsewhere SAVE calls a break (see 8. Sections), so go to GLOBAL to save.
 

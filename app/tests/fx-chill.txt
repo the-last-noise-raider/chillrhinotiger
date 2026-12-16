@@ -1,7 +1,7 @@
 # CHILL's effects (ECHO, the white keys): their own on the keys of 1/4T (3/16; the second and fourth swapped), FLANGE, WASH, RISER and STAIRS (3/16,
 # PHASER, PAN, SPRING, SLOW; 1/4T's 3/32: chill-fx2); GATE as in PSY; PSY's as they were. MODE turned lets every effect held go. Recorded: fx-chill-*.wav
 wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 2370
 expect world 8
 tap PLAY

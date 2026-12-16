@@ -42,7 +42,15 @@
  *          string, each note its own
  *   YOI    the modulation swelling in over the note's first third, then falling slowly: a voice saying "yoi"
  *   TWIN   a saw's lead (the modulator on the note, deep and held: not the world's squelch), on two carriers
- *          ~10 cents under and over the note, one leaning left, one right: beating, wide; its notes a little longer */
+ *          ~10 cents under and over the note, one leaning left, one right: beating, wide; its notes a little longer
+ * CHILL's two more, the winds (PSY has none; a few calm chill worlds play one by themselves, psy.c W's line_type):
+ *   FLUTE    a sine fed back a little (more on accents), breath (noise in a band round twice the note), a chiff as it
+ *            is tongued, a soft attack (~50 ms) and release (~120 ms), a vibrato coming in late
+ *   WHISTLE  a near-pure sine, a trace of narrow noise on it, a quick attack (~20 ms), gliding from note to note, a
+ *            wider vibrato
+ * Their register is folded up by octaves (FLUTE: 330 Hz and over, WHISTLE: 880), by the world's register as a whole
+ * so the phrase keeps its shape; their notes are held on to the next one (6 steps at most; Length under 50 shortens),
+ * the line is more present (3/4 of the phrases at least) and on STYLE AUTO sparse. */
 
 #define LN_STEPS 32u
 #define LN_GAIN_GLASS 0.72f           /* the types' levels, matched to ACID's by ear-equal RMS (tools: a render each) */
@@ -53,6 +61,9 @@
 #define LN_GAIN_PLUCK 1.2f
 #define LN_GAIN_YOI 1.0f
 #define LN_GAIN_TWIN 1.4f
+#define LN_GAIN_FLUTE 0.34f
+#define LN_GAIN_WHISTLE 0.21f
+#define LN_LEGATO 6u                   /* the winds' longest note, steps */
 #define LN_TWIN 1.0058f                /* TWIN: its carriers' spread (~10 cents a side), */
 #define LN_TWIN_W 0.35f                /* its side's width */
 typedef struct {                       /* a voice: A the line's own, B its answer */
@@ -79,10 +90,17 @@ typedef struct {                       /* a voice: A the line's own, B its answe
     hp2_t dhp[2];
     uint8_t b;                         /* B (LINE 2 SOUND's Mod and Drive; A: LINE's Drive) */
     uint8_t dry;                       /* this note without DRIVE's layer (B, struck lighter on two cores) */
+    uint8_t wind;                      /* 0, or the wind type playing (PS_LINE_FLUTE, PS_LINE_WHISTLE) */
+    float wlv, wtg, wup, wdn;          /* a wind's level (linear, its attack and release a sample), heard smoothed */
+    float wgk, wfb, wbeta;             /* its glide's step, the sine fed back, how much */
+    float wph, wvr, wvd, wvat;         /* vibrato: phase, its step, depth, after how long it comes (s) */
+    float wbr, wch, wbl, wbb, wf, wq;  /* breath's level, the chiff's; the noise's band-pass: its states, f, q */
+    uint32_t nz;                       /* its noise's own dice */
 } ln_voice_t;
 typedef struct {                       /* how a voice's note is played: of the world's, the knobs' */
     float bite, ms_k, gate_k;          /* the modulation's height; its fall's time; the gate, of a step's */
     float hold, bright;                /* steps more (a riff's held note); the modulation's breath (1: none) */
+    float next;                        /* steps to the voice's next note (the winds hold to it) */
     float tone, round;                 /* CHILL's FUNK, over 50 and under (0..1) */
     float step_s, dark;                /* a step's seconds, the macro's Dark: as it strikes (B's strike: taken on the
                                         * second core, these from the first) */
@@ -150,9 +168,19 @@ static struct {
     float b_g;                         /* its level, gliding (LINE 2's) */
     float b_mod_ph;                    /* LINE 2 SOUND's MOD: its swing's phase (turns) */
     ln_voice_t v[2];                   /* A, B */
+    uint8_t b_next;                    /* steps to B's next note */
+#ifdef PLAT_HOST
+    float h_hz[2], h_gate;             /* (the host's checks) the winds' lowest notes, A's and B's; A's longest, steps */
+    uint32_t h_n[2];
+#endif
 } ln;
 #define LNA (ln.v[0])
 #define LNB (ln.v[1])
+static int ln_is_wind(int type) { return type == PS_LINE_FLUTE || type == PS_LINE_WHISTLE; }
+static int ln_winds_on(void)           /* a wind type on: A's, or B's own where B may play */
+{
+    return ln_is_wind(s.type[PART_LINE]) || (par[P_LB_MODE] != 0 && ln.b_type && ln_is_wind(ln.b_type - 1));
+}
 
 static const int8_t PHRYGIAN[7] = {0, 1, 3, 5, 7, 8, 10};
 
@@ -403,10 +431,10 @@ static void ln_style_choose(uint32_t rb)   /* AUTO: this phrase the line or the 
                                             * left more; 100, 0: one only) */
 {
     uint32_t r = rf_rnd() % 100u;
-    float riff = (float)par[P_LA_RIFF];
+    float riff = (float)par_take(P_LA_RIFF);
     if (rb == 0u)
         ln.auto_style = (float)r < riff * 1.3f ? LS_RIFF : LS_SPARSE;
-    else if ((int)r < par[P_LA_SWAP]) {
+    else if ((int)r < par_take(P_LA_SWAP)) {
         float go = (ln.auto_style == LS_RIFF ? 100.0f - riff : riff) / 50.0f;   /* (to the other: 0..1, capped) */
         if (go >= 1.0f || (float)(rf_rnd() % 100u) < 100.0f * go)   /* (always: no draw) */
             ln.auto_style = ln.auto_style == LS_RIFF ? LS_SPARSE : LS_RIFF;
@@ -556,10 +584,38 @@ static void ln_feel(ln_feel_t *fe)     /* A's: LINE's Bite, Decay, Length (50: t
     fe->gate_k = 0.4f + 1.2f * (float)par[P_LINE_LEN] / 100.0f;
     fe->hold = 0.0f;
     fe->bright = 1.0f;
+    fe->next = 1.0f;
     fe->step_s = s.tick_len * 6.0f / PS_SR;
     fe->dark = m.dark;
     fe->tone = m.tone;
     fe->round = m.round;
+}
+static void ln_blow(ln_voice_t *v, int type, int acc, float f, const ln_feel_t *fe)   /* a wind's note (the breath
+                                        * and the vibrato Bite's, how long Length's) */
+{
+    int fl = type == PS_LINE_FLUTE;
+    float bite = fm_minf(fe->bite, 2.0f), fc = fm_minf(fl ? 2.0f * f : f, 6000.0f / PS_SR);
+    v->wind = (uint8_t)type;
+    v->gate = fe->step_s * (fe->next + 0.05f) * fm_clampf(fe->gate_k, 0.4f, 1.15f);
+    v->wup = 1.0f / ((fl ? 0.05f : 0.02f) * PS_SR);
+    v->wdn = 1.0f / ((fl ? 0.12f : 0.09f) * PS_SR);
+    v->wgk = fl ? 0.0023f : 0.00113f;  /* a flute's slide ~25 ms, a whistle's glide ~60 ms */
+    v->wbeta = fl ? fm_clampf((acc ? 0.65f : 0.4f) * (0.5f + 0.5f * bite) * (1.0f + 0.3f * fe->dark), 0.3f, 0.8f) : 0.05f;
+    v->wvr = (fl ? 5.0f : 6.0f) / PS_SR;
+    v->wvd = fl ? 0.006f : 0.01f;
+    v->wvat = fl ? 0.25f : 0.1f;
+    v->wbr = (fl ? 0.9f : 0.6f) * (0.7f + 0.3f * bite) * (acc ? 1.15f : 1.0f);
+    v->wch = fl ? (acc ? 2.5f : 1.7f) * (1.0f - 0.7f * v->wlv) : 0.0f;   /* (tongued: less inside a slur) */
+    v->wf = 2.0f * fm_sin_turns(0.5f * fc);
+    v->wq = fl ? 0.5f : 0.06f;
+    v->gate *= (1.0f - 0.25f * fe->tone) * (1.0f + 0.35f * fe->round);   /* FUNK as on all the types: over 50 shorter */
+    v->wbeta *= (1.0f + 0.5f * fe->tone) * (1.0f - 0.45f * fe->round);   /* and brighter, under 50 rounder, longer */
+    if (v->inc == v->inc_to && v->wlv > 0.0f && fl)   /* (tongued: a dip between two blown notes) */
+        v->wlv *= 0.6f;
+    v->wtg = v->wlv;
+    v->gain = fl ? LN_GAIN_FLUTE : LN_GAIN_WHISTLE;
+    v->idx = v->idx_s = v->idx_floor = 0.0f;
+    v->drive = 0.0f;
 }
 static void ln_strike(const world_t *w, ln_voice_t *v, int type, float f, int acc, int glide_ok, int slides, float pan,
                       const ln_feel_t *fe)
@@ -567,6 +623,18 @@ static void ln_strike(const world_t *w, ln_voice_t *v, int type, float f, int ac
     float step_s = fe->step_s;
     int sounding = v->t >= 0.0f, glide = glide_ok && sounding;
     float bite = fe->bite, ms = w->line_ms * fe->ms_k;
+    int blows = ln_is_wind(type), was = sounding ? v->wind : 0;
+    if (blows) {                       /* folded up by octaves: the register as a whole (its lowest note drawn, 2 under
+                                        * its root), then a note still under (B's octave down) on its own */
+        float low = (type == PS_LINE_FLUTE ? 330.0f : 880.0f) / PS_SR,
+              base = note_hz(m.root + s.lift + w->line_oct - 2) / PS_SR;
+        while (base < low)
+            base *= 2.0f, f *= 2.0f;
+        while (f < low)
+            f *= 2.0f;
+        glide = sounding && was == type && (glide_ok || type == PS_LINE_WHISTLE);   /* (a whistle always slides) */
+    }
+    v->wind = 0;
     v->inc_to = f;
     v->dhp_a = fm_expf(-6.2831853f * fm_maxf(LN_DCUT * f * PS_SR, 150.0f) / PS_SR);
     if (!glide) {
@@ -575,6 +643,8 @@ static void ln_strike(const world_t *w, ln_voice_t *v, int type, float f, int ac
             v->cph = v->mph = v->dc = v->dm = 0.0f, v->c2 = 0.25f;   /* (TWIN's second a quarter on: neither
                                         * all middle nor all side as it strikes) */
     }
+    if (blows && !was)                 /* (over an FM note: on from its level) */
+        v->wlv = sounding ? v->amp : 0.0f, v->wtg = v->wlv, v->wbl = v->wbb = v->wfb = 0.0f;
     v->t = 0.0f;
     v->gate = step_s * (slides ? 1.05f : w->line_gate * fe->gate_k);
     v->idx = w->line_index * (acc ? 1.5f : 1.0f) * (1.0f + 0.4f * fe->dark) * bite;
@@ -664,6 +734,8 @@ static void ln_strike(const world_t *w, ln_voice_t *v, int type, float f, int ac
         v->gate *= 1.0f + 0.35f * fe->round;
     }
     v->gate += step_s * fe->hold;      /* (a riff's held note; else none) */
+    if (blows)
+        ln_blow(v, type, acc, f, fe);
     v->idx *= fe->bright;              /* (the riff's breath; else 1) */
     v->idx_floor *= fe->bright;
 #ifdef PLAT_HOST
@@ -687,6 +759,39 @@ static float ln_breath(uint32_t rb, uint32_t pos16)   /* a riff's breath: the mo
     float ph = (float)((rb % 16u) * 16u + pos16 % 16u) / 256.0f, open = ph < 0.5f ? 2.0f * ph : 2.0f - 2.0f * ph;
     return 0.55f + 0.9f * open;
 }
+static uint32_t ln_to_next(const world_t *w, uint32_t i, int b)   /* steps from step i to the voice's next note
+                                        * (LN_LEGATO at most) */
+{
+    uint32_t k;
+    for (k = 1; k < LN_LEGATO; k++)
+        if (b ? lb_on(w, (i + k) % LN_STEPS) : ln_a_on(w, (i + k) % LN_STEPS))
+            break;
+    return k;
+}
+#ifdef PLAT_HOST
+static void ln_host_note(const ln_voice_t *v, int b, float step_s)
+{
+    float hz = v->inc_to * PS_SR;
+    if (!v->wind)
+        return;
+    if (!ln.h_n[b]++ || hz < ln.h_hz[b])
+        ln.h_hz[b] = hz;
+    if (!b && v->gate / step_s > ln.h_gate)
+        ln.h_gate = v->gate / step_s;
+}
+int ps_host_wind(int which)
+{
+    if (which == 1 || which == 2)
+        return (int)ln.h_hz[which - 1];
+    if (which == 3 || which == 4)
+        return (int)ln.h_n[which - 3];
+    if (which == 5)
+        return (int)(10.0f * ln.h_gate);
+    ln.h_hz[0] = ln.h_hz[1] = ln.h_gate = 0.0f;
+    ln.h_n[0] = ln.h_n[1] = 0u;
+    return 0;
+}
+#endif
 static void ln_a_strike(const world_t *w, uint32_t i, int mode, uint32_t rb, uint32_t pos16, int again)
 {                                      /* A's note at step i (again: a riff's 32nd double, no glide) */
     float f = note_hz(m.root + s.lift + w->line_oct + ln_note(w, i)) / PS_SR;
@@ -701,8 +806,13 @@ static void ln_a_strike(const world_t *w, uint32_t i, int mode, uint32_t rb, uin
             fe.hold = (float)(len - 1u);
         rf_lay(prev, &prev, &len);
     }
+    if (ln_is_wind(s.type[PART_LINE]))
+        fe.next = (float)ln_to_next(w, i, 0);
     ln_strike(w, &LNA, s.type[PART_LINE], f, ln_acc(i), !again && ln_slide(w, prev),
               !again && ln_slide(w, i), mode == LB_OFF ? ((i % 2u) ? 0.15f : -0.15f) : LN_PAN_A, &fe);
+#ifdef PLAT_HOST
+    ln_host_note(&LNA, 0, fe.step_s);
+#endif
     ps_ui.hits[HIT_LINE]++;
 }
 
@@ -729,8 +839,12 @@ static void ln_step(const world_t *w, uint32_t t, uint32_t bar, uint32_t rb, uin
             if (i == 0u)               /* (the riff's cell end to end: on from where the last phrase left it) */
                 ln.rf_off = (uint8_t)((ln.rf_off + LN_STEPS) % ln.rf_len);
             if (rb % 4u == 0u) {       /* every 4 bars: Mutate rewrites a few */
-                int k, n = (int)(ln_par(P_LINE_MUTATE, P_LA_MUTATE) / 100.0f * 6.0f * (0.5f + m.drift)
-                                 + (float)(rnd() % 100u) / 100.0f);
+                int k, n;
+                par_take(P_LINE_MUTATE);
+                par_take(P_RF_MUTATE);
+                par_take(P_LA_MUTATE);
+                n = (int)(ln_par(P_LINE_MUTATE, P_LA_MUTATE) / 100.0f * 6.0f * (0.5f + m.drift)
+                          + (float)(rnd() % 100u) / 100.0f);
                 for (k = 0; k < n; k++)
                     ln_draw_step(w, rnd() % LN_STEPS);
                 rf_mutate();
@@ -740,27 +854,100 @@ static void ln_step(const world_t *w, uint32_t t, uint32_t bar, uint32_t rb, uin
                                         * where it is half or more, surely as the intro ends) */
             float p = w->line + (ln.playing ? 0.0f : 0.3f * w->line);
             ln_style_choose(rb);
-            if (ln_riff())             /* (a riff: the main line, seldom resting) */
+            if (ln_winds_on())         /* (a wind: AUTO's phrase the sparse line; its dice as ever) */
+                ln.auto_style = LS_SPARSE;
+            if (ln_riff() || ln_winds_on())   /* (a riff, a wind: the main line, seldom resting) */
                 p = fm_maxf(p, 0.75f);
             ln.playing = bar >= 16u && ((bar < 24u && w->line >= 0.5f) || (float)(rnd() % 100u) < 100.0f * p);
             if (par[P_LB_MODE] == LB_AUTO)   /* (B's dice: the music's stay as they were) */
                 lb_choose();
         }
     }
-    if (!ln.playing || build_breath(s.tick / TPB % 4u))
+    if (!ln.playing || build_breath(s.tick / TPB % 4u)) {
+        if (build_breath(s.tick / TPB % 4u)) {   /* (the breath: a wind's long note ends too) */
+            if (LNA.wind)
+                LNA.gate = fm_minf(LNA.gate, LNA.t);
+            if (LNB.wind)
+                LNB.gate = fm_minf(LNB.gate, LNB.t);
+        }
         return;
+    }
     mode = lb_mode();
     if (ln_a_on(w, i))
         ln_a_strike(w, i, mode, rb, pos16, 0);
     if (mode != LB_OFF && !(shed && !lb_two()) && lb_on(w, i)) {   /* B (lighter, on one core: none) */
         uint32_t j = lb_from(mode, i);
         int follows = mode != LB_FILL && ln_on(w, j);
+        ln.b_next = (uint8_t)ln_to_next(w, i, 1);
         lb_strike(w, lb_note(w, i), lb_acc(w, mode, i), follows && ln_slide(w, (j + LN_STEPS - 1u) % LN_STEPS),
                   follows && ln_slide(w, j), ln_riff() ? ln_breath(rb, pos16) : 1.0f);
         ln.b_hits++;
     }
 }
 
+/* a wind's sample: a sine fed back, breath round it (the voice's own noise), its own attack, release and vibrato; on
+ * through the voice's filters and pan. Drive: blown harder (a tanh); B's MOD: the edge swung, and its level */
+static float ln_wind(ln_voice_t *v, const ln_par_t *p, float dt, float *l, float *r)
+{
+    const float wet = v->dry ? 0.0f : p->wet;
+    float env, x, y, n, sw = 0.0f, inc, beta = v->wbeta, k, sd = 0.0f;
+    if (v->t < v->gate) {
+        if ((v->wlv += v->wup) > 1.0f)
+            v->wlv = 1.0f;
+    } else if ((v->wlv -= v->wdn) <= 0.0f) {
+        v->wlv = 0.0f;
+        if (v->amp < 0.001f) {
+            v->t = -1.0f;
+            v->amp = 0.0f;
+            v->wind = 0;
+            return 0.0f;
+        }
+    }
+    v->amp += (v->wlv - v->amp) * 0.02f;   /* ~1 ms: the tongue's dip a slope */
+    env = v->amp;
+    v->inc += (v->inc_to - v->inc) * v->wgk;
+    if (p->dep > 0.0f) {
+        sw = -fm_sin_turns(ln.b_mod_ph + 0.25f);
+        beta = fm_minf(beta * fm_exp2f(1.5f * p->dep * sw), 1.2f);
+        if ((ln.b_mod_ph += p->inc) >= 1.0f)
+            ln.b_mod_ph -= 1.0f;
+    }
+    k = fm_clampf((v->t - v->wvat) * 4.0f, 0.0f, 1.0f);   /* (the vibrato in over 1/4 s) */
+    if ((v->wph += v->wvr) >= 1.0f)
+        v->wph -= 1.0f;
+    inc = v->inc * (1.0f + v->wvd * k * fm_sin_turns(v->wph));
+    y = fm_sin_turns(v->cph + beta * v->wfb * 0.159155f);
+    v->wfb = 0.5f * (v->wfb + y);
+    if ((v->cph += inc) >= 1.0f)
+        v->cph -= 1.0f;
+    v->nz ^= v->nz << 13;
+    v->nz ^= v->nz >> 17;
+    v->nz ^= v->nz << 5;
+    n = (float)(int32_t)v->nz * (1.0f / 2147483648.0f);
+    v->wbl += v->wf * v->wbb;
+    v->wbb += v->wf * (n - v->wbl - v->wq * v->wbb);
+    n = v->wq * v->wbb;                /* (1 at the band's middle) */
+    x = (y + n * v->wbr) * env;
+    if (v->t < 0.04f)                  /* the chiff: a puff over the first 40 ms */
+        x += n * v->wch * fm_minf(v->t * 250.0f, 1.0f) * (1.0f - v->t * 25.0f);
+    if (wet > 0.0f)
+        x += wet * (0.8f * grit(x * p->k * 0.5f + GRIT_BIAS) - x);
+    v->t += dt;
+    v->lp += (x - v->lp) * 0.6f;
+    x = hp2(&v->hp[1], hp2(&v->hp[0], v->lp, HP150), HP150) * 0.22f * v->gain;
+    if (v->slp > 1e-6f || v->slp < -1e-6f) {   /* (a TWIN note before: its side dying away) */
+        v->slp -= v->slp * 0.6f;
+        sd = hp2(&v->shp[1], hp2(&v->shp[0], v->slp, HP150), HP150) * 0.22f * v->gain * LN_TWIN_W;
+    }
+    if (p->am > 0.0f) {
+        x *= 1.0f - p->am * (0.5f + 0.5f * sw);
+        sd *= 1.0f - p->am * (0.5f + 0.5f * sw);
+    }
+    v->pan += (v->pan_to - v->pan) * 0.003f;
+    *l += x * (1.0f - v->pan) + sd;
+    *r += x * (1.0f + v->pan) - sd;
+    return x;
+}
 static float ln_voice(ln_voice_t *v, const ln_par_t *p, float dt, float *l, float *r)   /* a voice's sample into l,
                                                                                       * r; returns it (the send) */
 {
@@ -768,6 +955,8 @@ static float ln_voice(ln_voice_t *v, const ln_par_t *p, float dt, float *l, floa
     const float wet = v->dry ? 0.0f : p->wet;
     if (v->t < 0.0f)
         return 0.0f;
+    if (v->wind)
+        return ln_wind(v, p, dt, l, r);
     if (v->t < v->gate)
         env = 1.0f;
     else {
@@ -906,9 +1095,13 @@ static void lb_strike(const world_t *w, int note, int acc, int glide_ok, int sli
         fe.gate_k *= d > 50 ? 1.0f + 0.6f * (dk - 1.0f) : 0.5f + 0.5f * (float)d / 50.0f;
     }
     fe.bright = bright;
+    fe.next = (float)ln.b_next;
     LNB.b = 1;
     ln_strike(w, &LNB, ty, f, acc, glide_ok, slides, LN_PAN_B, &fe);
     LNB.dry = shed;                    /* (lighter, two cores: B on, its layer not) */
+#ifdef PLAT_HOST
+    ln_host_note(&LNB, 1, fe.step_s);
+#endif
 }
 static float lb_render(const ln_par_t *p, float level, float dt, float *l, float *r)   /* B at LINE 2's level (level:
                                                                                          * its target, gliding);

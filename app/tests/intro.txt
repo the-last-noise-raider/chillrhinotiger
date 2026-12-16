@@ -7,7 +7,7 @@
 # the bars' middles.) intro: 1 in one; atm_level: the atmos's target x100 (MOSS TEMPLE's groove 90); perc_hits: the percussion's since "hits mark".
 # Recorded: intro-deep.wav
 wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 2370
 expect world 8
 tap PLAY

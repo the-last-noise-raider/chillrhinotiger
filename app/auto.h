@@ -16,7 +16,12 @@
  * one, which comes in without its line and its events, back one by one (C). The world and the key change there,
  * never elsewhere. The tempo glides, a tenth of a BPM a bar at most, and goes on through the change of world; the
  * macros move one step a bar. The tempo when it is turned on is where the set begins, and all its tempos move with it
- * (125 to 206). In MODE CHILL a chill set: the chill worlds only, 75 to 125, ENERGY and DETAIL a little lower (au_range).
+ * (125 to 206).
+ *
+ * In MODE CHILL a chill set: no curve and no draw of worlds, but CHILL's route (psy.c ROUTE) from the world it is turned
+ * on in, a chapter a part, some parts left out for its length (au_route); how high a chapter stands is its part's, its
+ * tempo and its key the part's too (the tempos all moved as far as the first was from its world's). 75 to 125, ENERGY
+ * and DETAIL a little lower (au_range).
  *
  * What a hand turns is the hand's for AU_HOLD bars, then glides back (the key: at the next chapter; a world: for its
  * chapter). A break or a build called by hand is followed. The settings kept (set) are the hand's alone: SAVE during a
@@ -47,7 +52,7 @@ static const au_range_t *au_range(void)
                                      PS_NWORLD - PS_WORLD_CHILL0}};
     return &R[mode_chill()];
 }
-#define AU_NCH 20
+#define AU_NCH PS_NROUTE                 /* (an endless chill set's: every part) */
 #define AU_FADE_BARS 12
 #define AU_NSEG 6
 enum { AU_LEN_30, AU_LEN_60, AU_LEN_90, AU_LEN_ENDLESS, AU_NLEN };
@@ -83,6 +88,8 @@ static struct {
     float from;                          /* the tempo as the chapter began */
     float bpm, start, min;               /* now; the chapter's start; since the set's (its cycle's) start */
     float base;                          /* the tempo when it was turned on: where the set begins, all its tempos moved with it */
+    float shift;                         /* (CHILL: its tempos against their worlds' own) */
+    uint8_t home;                        /* (CHILL: the world it was turned on in, where it begins) */
     float total;                         /* minutes before this cycle */
     int bar, drop_bar, sec, sec_at, groove, brk;
     uint8_t drops;
@@ -102,6 +109,11 @@ static uint32_t au_rnd(uint32_t n)       /* 0..n-1 */
     return (au.rng >> 8) % n;
 }
 static float au_rndf(float lo, float hi) { return lo + (hi - lo) * (float)au_rnd(1024u) / 1023.0f; }
+static int au_minutes(void)              /* a set's length (an endless one's: what it plans at a time, CHILL's the route) */
+{
+    static const uint8_t MIN[AU_NLEN] = {30, 60, 90, 60};
+    return au.len == AU_LEN_ENDLESS && mode_chill() ? 6 * PS_NROUTE : MIN[au.len];
+}
 static int au_owns(int p) { return au.on && (p <= P_DRIFT || p == P_TEMPO || p == P_ROOT || p == P_BREAKS || p == P_BUILD_LEN); }
 static int au_held(int p) { return au.bar < au.hold[p]; }
 static int au_breaky(void) { return au.kind == K_MAIN || au.kind == K_SHORT || au.kind == K_B; }   /* (it ends in a break) */
@@ -141,16 +153,56 @@ static int au_key(int root, int up)      /* the next key from root: near ones, n
     return root;
 }
 
+/* WHICH PARTS A CHILL SET PLAYS: their places in the route into out, how many returned; from: the place it begins at.
+ * 30 minutes 6 parts, 60 10, 90 15: the first, the breather, the climax and the last two (the comedown) always, the rest
+ * spread evenly (the widest gap halved, again and again). Turned on past the breather: that part, then a set from the
+ * route's start. Without end: every part, round and round. */
+static int au_route(int len, int from, uint8_t out[AU_NCH])
+{
+    static const uint8_t PARTS[AU_NLEN] = {6, 10, 15, PS_NROUTE};
+    enum { BREATHER = 14, CLIMAX = 17, LAST = PS_NROUTE - 1 };
+    int n = 0, want = PARTS[len], i, k, gap;
+    if (len == AU_LEN_ENDLESS) {
+        for (; n < PS_NROUTE; n++)
+            out[n] = (uint8_t)((from + n) % PS_NROUTE);
+        return n;
+    }
+    if (from > BREATHER) {
+        out[n++] = (uint8_t)from;
+        from = 0;
+        want--;
+    }
+    k = n;
+    out[n++] = (uint8_t)from;
+    out[n++] = BREATHER == from ? CLIMAX : BREATHER;
+    if (BREATHER != from)
+        out[n++] = CLIMAX;
+    out[n++] = LAST - 1;
+    out[n++] = LAST;
+    while (n - k < want) {
+        int at = -1;
+        for (gap = 1, i = k; i + 1 < n; i++)
+            if (out[i + 1] - out[i] > gap)
+                gap = out[i + 1] - out[i], at = i;
+        if (at < 0)
+            break;                       /* (every part from there on is in) */
+        for (i = n++; i > at + 1; i--)
+            out[i] = out[i - 1];
+        out[at + 1] = (uint8_t)(out[at] + gap / 2);
+    }
+    return n;
+}
+
 /* the chapters of a set (or of an endless one's next hour): go_on 1, the first is the world, the key and the tempo given;
  * 2, it goes on from them into another. The first chapter's tempo is the base (au.base), and every other moves as far as
  * the first did to get there (an endless set's next hour too) */
 static void au_plan(int go_on, int world, int root, float bpm)
 {
-    static const uint8_t MIN[AU_NLEN] = {30, 60, 90, 60};
-    float len = (float)MIN[au.len], sum = 0.0f, w[AU_NCH], bot, top, d0, d1, d2, drift, t = 0.0f, s = 0.0f;
+    float len = (float)au_minutes(), sum = 0.0f, w[AU_NCH], bot, top, d0, d1, d2, drift, t = 0.0f, s = 0.0f;
     uint32_t curve, i, k, used[PS_NWORLD] = {0};
     int prev = go_on ? world : -1, prev2 = -1, chill = mode_chill();
     const au_range_t *ra = au_range();
+    uint8_t part[AU_NCH];
     au.rng = (0x9E3779B9u * (au.nset + 1u)) ^ (0x85EBCA6Bu * (au.len + 1u)) ^ (0xC2B2AE35u * (au.cycle + 1u)) ^
              (chill ? 0x2545F491u : 0u);   /* (a chill set of the same seed: another) */
     for (i = 0; i < 8u; i++)
@@ -163,12 +215,15 @@ static void au_plan(int go_on, int world, int root, float bpm)
     d2 = au_rndf(38.0f, 65.0f);
     drift = au_rndf(45.0f, 65.0f);
     au.nch = (uint8_t)(len / au_rndf(6.0f, 7.4f) + 0.5f);
+    if (chill) {
+        au.nch = (uint8_t)au_route(au.len, ps_route_at(go_on ? world : au.home) + (go_on == 2), part);
+    }
     for (i = 0; i < au.nch; i++)
         sum += w[i] = au_rndf(0.8f, 1.25f);
     for (i = 0; i < au.nch; i++) {
         au_ch_t *c = &au.ch[i];
         float x = au.nch > 1u ? (float)i / (float)(au.nch - 1u) : 0.0f, h, best = 1e9f, want;
-        h = fm_clampf(au_curve(curve, x) + au_rndf(-0.06f, 0.06f), 0.05f, 1.0f);
+        h = chill ? (float)ps_route_high(part[i]) / 100.0f : fm_clampf(au_curve(curve, x) + au_rndf(-0.06f, 0.06f), 0.05f, 1.0f);
         c->high = (uint8_t)(100.0f * h);
         t += len * w[i] / sum;
         c->end = t;
@@ -180,12 +235,17 @@ static void au_plan(int go_on, int world, int root, float bpm)
             want = fm_clampf(want, bpm - 8.0f, bpm + 14.0f);
         want = fm_clampf(want, fm_maxf(ra->lim_lo, ra->reach_lo + s), fm_minf(ra->lim_hi, ra->reach_hi + s));   /* (all the
                                                                                                          * worlds' reach) */
+        if (chill)                       /* (the part's own, moved as the set is) */
+            want = fm_clampf((float)ps_world_bpm(ps_route_world(part[i])) + au.shift, ra->lim_lo, ra->lim_hi);
         if (!i && go_on < 2)
             want = au.base;              /* (the set begins where it was turned on) */
         c->bpm = want;
         if (!i && go_on == 1) {          /* (from where the music is) */
             c->world = (uint8_t)world;
             c->root = (uint8_t)root;
+        } else if (chill) {
+            c->world = (uint8_t)ps_route_world(part[i]);
+            c->root = (uint8_t)ps_world_root(c->world);
         } else {
             float mid = i || go_on ? 0.5f * (bpm + want) : want;
             for (k = ra->w0; k < (uint32_t)ra->w0 + ra->wn; k++) {   /* a world near its tempo, not the last two's, the less
@@ -251,6 +311,14 @@ static void au_plan(int go_on, int world, int root, float bpm)
 #endif
 }
 
+static float au_step(const au_ch_t *c)   /* how far the tempo may move in a bar: a tenth of a BPM; a chill part's as far
+                                          * as it has to, to be there in two thirds of its chapter (half a BPM at most) */
+{
+    float d = c->bpm - au.from, bars = (c->end - au.start) * au.bpm / 6.0f;
+    if (!mode_chill())
+        return 0.1f;
+    return fm_clampf((d < 0.0f ? -d : d) / fm_maxf(bars, 1.0f), 0.1f, 0.5f);
+}
 static float au_goal(int k)              /* macro k's place now: its chapter's; ENERGY and DETAIL climbing to its full
                                           * break, highest after it, then settling a little */
 {
@@ -404,7 +472,9 @@ static void au_start(void)
     au.nset = set.auto_set ? set.auto_set : (uint8_t)(1u + (plat_ms() * 2654435761u >> 16) % 99u);
     au_fade = 1.0f;
     au_rested = 0;
-    au.base = fm_clampf((float)ps_bpm(), au_range()->lim_lo, au_range()->lim_hi);   /* (a clock's tempo too, within the
+    au.home = (uint8_t)ps_world_now();
+    au.shift = (float)(ps_bpm() - ps_world_bpm(au.home));   /* (CHILL: of the tempo set, not of where a glide is) */
+    au.base = fm_clampf((float)(mode_chill() ? ps_bpm_now() : ps_bpm()), au_range()->lim_lo, au_range()->lim_hi);   /* (a clock's tempo too, within the
                                                                                      * mode's worlds' reach) */
     if (!ps_playing() || boot_hold) {
         au_top();
@@ -532,8 +602,7 @@ static const char *au_text(void)
  * them, the last not: the set's own end) */
 static float au_progress(float *ends, int *n)
 {
-    static const uint8_t MIN[AU_NLEN] = {30, 60, 90, 60};
-    float len = (float)MIN[au.len];
+    float len = (float)au_minutes();
     uint32_t i;
     *n = 0;
     for (i = 0; i + 1u < au.nch && i < AU_NCH; i++)
@@ -619,8 +688,8 @@ static void au_bar(int sec)              /* a bar has begun */
     /* the tempo along the chapter, a tenth a bar at most; the macros a step a bar */
     u = c->end > au.start ? fm_clampf((au.min - au.start) / (c->end - au.start), 0.0f, 1.0f) : 1.0f;
     if (!au_held(P_TEMPO)) {
-        float d = au.from + (c->bpm - au.from) * u - au.bpm;
-        au.bpm += fm_clampf(d, -0.1f, 0.1f);
+        float d = au.from + (c->bpm - au.from) * (mode_chill() ? fm_minf(1.5f * u, 1.0f) : u) - au.bpm, most = au_step(c);
+        au.bpm += fm_clampf(d, -most, most);
     }
     for (k = 0; k < 4; k++)
         if (!au_held(P_ENERGY + k)) {
@@ -712,6 +781,8 @@ static void au_tick(void)                /* each frame */
         au_rested = 0;
         au_fade = 1.0f;
     }
+    if (!au.on || !ps_playing())         /* (no set playing: no PERFORM waits) */
+        hd_perf_used = set.auto_perf;
     if (!au.on && !au_rested && au_fade < 1.0f)   /* (the last break left by hand: back in a second or so) */
         au_fade = fm_clampf(au_fade + 0.015f, 0.0f, 1.0f);
 #ifdef PLAT_HOST

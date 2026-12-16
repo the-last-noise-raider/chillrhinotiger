@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# A value set but not yet the music's (it waits for the beat) is shown in another colour, green for a small change and
-# redder the bigger: PRESETS (the header's name and BPM, till the next bar), SAVE's glide (the knobs, till they are
-# there), MODE (till its tempo has glided), GROOVE's shape and MAIN's kit (till the next bar; always green).
-# pend_*: 0 nothing waits, else 1..100 how big the change is (1 green .. 100 red); pend_knob: the page's largest
+# A value set but not yet the music's (it waits for the beat, a phrase, a build) is marked till it is: a number (digits)
+# in another colour, green for a small change and redder the bigger; a word (a world's, a shape's, a kit's, MODE, a
+# build's, a voice's, a note) keeps its own colour and blinks, 2.5 times a second.
+# pend_*: 0 nothing waits, else 1..100 how big the change is (a number's: 1 green .. 100 red; a word's: 1);
+# pend_knob: the page's largest, pend_k1..k4: a knob's. look_*: a value as drawn, in both halves of a blink (1 ink in
+# the first, 2 in the second, 4 a pending colour): 3 as ever, 7 coloured, 1 blinking. look_name the header's world,
+# look_msg the message's value, look_rule the shape named over GROOVE's knobs
 wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 2370
 press PLAY
 release PLAY
@@ -18,15 +21,17 @@ expect pend_shape 0
 expect pend_kit 0
 
 # PRESETS a step: a small change, gone with the bar
-turn PRESET 1
-expect pend_world >0
-expect pend_world <50
+turn PRESET 2
+expect pend_world 1
+expect look_name 1
 wait 4000
 expect pend_world 0
 expect pend_bpm 0
-# further off in the tempos: redder
-turn PRESET 5
-expect pend_world >30
+expect look_name 3
+# further off in the tempos: the BPM redder, the name blinking all the same
+turn PRESET 10
+expect pend_world 1
+expect look_name 1
 expect pend_bpm >30
 wait 4000
 expect pend_world 0
@@ -35,7 +40,7 @@ expect pend_bpm 0
 tap PLAY
 wait 300
 expect playing 0
-turn PRESET -5
+turn PRESET -10
 wait 40
 expect pend_world 0
 expect pend_bpm 0
@@ -54,19 +59,22 @@ expect pend_bpm 0
 # GROOVE's TEMPO knob says a BPM: PRESETS pending, it too, with the new world's
 turn K1 -5
 wait 1500
-turn PRESET 1
+turn PRESET 3
 expect pend_knob >0
 expect shown_tempo 116
 wait 5000
 expect pend_knob 0
 expect shown_tempo 116
-turn PRESET -1
+turn PRESET -3
 wait 5000
 # GROOVE's shape: from the next bar; turned back before it, nothing waits
 turn ALGO 1
 expect pend_shape 1
+expect look_msg 1
+expect look_rule 1
 wait 4000
 expect pend_shape 0
+expect look_rule 3
 turn ALGO 1
 turn ALGO -1
 expect pend_shape 0
@@ -77,6 +85,7 @@ expect page 0
 wait 200                                   # (off the bar line: the turn must not take it at once)
 turn ALGO 1
 expect pend_kit 1
+expect look_msg 1
 wait 4000
 expect pend_kit 0
 
@@ -130,6 +139,7 @@ wait 40
 expect page 1
 expect pend_knob >0
 expect pend_knob <20
+expect look_k2 1                           # (a note: a word, blinking)
 wait 8000
 expect pend_knob 0
 expect shown_root 5
@@ -188,10 +198,13 @@ wait 40
 turn K4 -1
 expect mode 0
 expect pend_knob 100
-expect pend_world 100
+expect pend_world 1
 expect pend_bpm 100
+expect look_k4 1                           # (MODE: a word, blinking)
+expect look_msg 1
 wait 3000                                  # two bars: the old world plays on, the tempo on its way, counted along in red
-expect pend_world 100
+expect look_name 1
+expect pend_world 1
 expect pend_bpm 100
 expect pend_knob 100
 expect head_bpm >101
@@ -234,3 +247,272 @@ turn K1 -1
 wait 5000
 expect autoplay 0
 expect pend_world 0
+
+# ---------------- the values the music reads only now and then: a phrase, 4 bars, 32 bars, a build --------------------
+# (100 BPM: a bar 2.4 s)
+reboot
+wait 30
+turn PRESET 10 0
+wait 2370
+press PLAY
+release PLAY
+wait 2600
+expect bar 1
+tap LFO
+wait 40
+tap LFO
+wait 40
+expect page 11
+expect line_style 0
+expect pend_knob 0
+expect look_k4 3
+# LINE SEQ on AUTO: MUTATE is read every 4 bars. 50 off: red; back: nothing waits; 20 off
+turn K4 25 20
+expect pend_k4 100
+expect look_k4 7
+expect look_msg 7                          # (the header's message says the number too)
+turn K4 -25 20
+expect pend_k4 0
+expect look_k4 3
+turn K4 10 20
+expect pend_k4 40
+# RIFF, SWAP: every phrase (8 bars). DENSITY: at once
+turn K1 5 20
+expect pend_k1 20
+turn K2 10 20
+expect pend_k2 40
+turn K3 10 20
+expect pend_k3 0
+expect look_k3 3
+wait 4000
+expect bar 3
+expect pend_k4 40
+wait 2000
+expect bar 4
+expect pend_k4 0
+expect pend_k1 20
+expect pend_k2 40
+wait 9600
+expect bar 8
+expect pend_k1 0
+expect pend_k2 0
+# SPARSE's MUTATE and the riff's: every 4 bars too
+turn ALGO 1
+wait 40
+expect line_style 1
+turn K2 15 20
+expect pend_k2 60
+expect look_k2 7
+turn ALGO 1
+wait 40
+expect line_style 2
+turn K2 -5 20
+expect pend_k2 20
+# (the riff's DENSITY: at once)
+turn K1 10 20
+expect pend_k1 0
+wait 9700
+expect bar 12
+expect pend_k2 0
+turn ALGO 1
+wait 40
+expect line_style 0
+
+# GROOVE: SIT OUT from the next phrase; FILLS at once. PRESETS: the root's note blinks till the world's bar
+tap HOME
+wait 40
+tap HOME
+wait 40
+expect page 1
+turn K4 10 20
+expect pend_k4 40
+expect look_k4 7
+turn K3 -1
+expect pend_k3 0
+wait 19300
+expect pend_k4 0
+turn PRESET 2
+expect pend_k2 1
+expect look_k2 1
+wait 5000
+expect pend_k2 0
+expect look_k2 3
+turn PRESET -2
+wait 5000
+
+# BREAK: BREAKS, GAP and MORPH are read every 32 bars, LENGTH as a break comes on its own (DRIFT 100, BREAKS 100: at
+# bar 32 surely one, GAP 32)
+tap PLAY
+wait 300
+voices load app/tests/data/voices-test.bin
+expect vox_n 3
+press PLAY
+release PLAY
+wait 2600
+expect pend_knob 0
+tap HOME
+wait 40
+expect page 0
+# DRIFT: its parts heard at once
+turn K4 25 20
+expect pend_k4 0
+tap SEQ
+wait 40
+expect page 2
+turn K1 25 20
+expect pend_k1 100
+expect look_k1 7
+# LENGTH: WORLD to 8
+turn K2 2
+expect pend_k2 100
+expect look_k2 7
+# GAP: 64 to 32
+turn K3 -1
+expect pend_k3 >0
+expect look_k3 7
+# MORPH
+turn K4 10 20
+expect pend_k4 40
+# BREAKS 0, "CUED": a word, blinking; no break of its own: nothing else waits
+turn K1 -50 20
+expect pend_k1 100
+expect look_k1 1
+expect pend_k2 0
+expect pend_k3 0
+expect pend_k4 40
+turn K1 50 20
+expect pend_k2 100
+expect bar <32
+wait 60000
+expect bar <32
+expect pend_k1 100
+wait 16000
+expect bar >31
+expect section 1
+expect pend_k1 0
+expect pend_k2 0
+expect pend_k3 0
+# (MORPH: a drop's, or a 32nd bar's with no break: here the break began)
+expect pend_k4 40
+cue drop
+wait 3000
+expect section 0
+expect pend_k4 0
+
+# BUILD: the type, the ending, the length and the intro's voice: from the next build or intro
+tap SEQ
+wait 40
+expect page 3
+expect pend_knob 0
+# AUTO to ROLL: a word
+turn K1 1
+expect pend_k1 1
+expect look_k1 1
+expect look_msg 1
+turn K2 1
+expect look_k2 1
+# 4 bars to 8: a number
+turn K3 1
+expect pend_k3 >0
+expect look_k3 7
+turn K1 -1
+expect pend_k1 0
+expect look_k1 3
+turn K1 1
+wait 3000
+cue build
+wait 3000
+expect section 2
+expect pend_knob 0
+turn K4 1
+expect pend_k4 1
+expect look_k4 1
+expect look_msg 1
+wait 30000
+expect section 0
+expect pend_k4 1                           # (a build took it not: the intro's)
+cue intro
+wait 5000
+expect intro 1
+# (VOICE is taken as the clip begins, late in the intro's sixteen bars; the intro's own build is not BUILD's: TYPE waits on)
+expect pend_k4 1
+turn K1 1
+expect pend_k1 1
+wait 34000
+expect pend_k4 0
+expect look_k4 3
+wait 12000
+expect intro 0
+expect section 0
+expect pend_k1 1
+
+# AUTO PLAY's PERFORM: from the hands' next plan (a phrase, a break). 0: at once
+tap SEQ
+wait 40
+expect page 4
+turn K1 1
+wait 3000
+expect autoplay 1
+expect pend_k4 0
+turn K4 10 20
+expect pend_k4 40
+expect look_k4 7
+wait 45000
+expect pend_k4 0
+turn K4 -50 20
+expect pend_k4 0
+turn K4 25 20
+turn K1 -1
+wait 3000
+
+# stopped: nothing waits, nothing blinks
+tap PLAY
+wait 300
+expect playing 0
+expect pend_knob 0
+turn K4 5 20
+expect pend_knob 0
+expect look_k4 3
+tap LFO
+wait 40
+tap LFO
+wait 40
+expect page 11
+turn K1 5 20
+turn K4 5 20
+expect pend_knob 0
+expect look_k1 3
+turn PRESET 3
+wait 1000
+expect pend_world 0
+expect look_name 3
+press PLAY
+release PLAY
+wait 3000
+expect pend_knob 0                         # (a start takes all)
+
+# PSY: the late knobs marked as in CHILL
+reboot
+wait 30
+tap GLO
+wait 30
+turn K4 -1
+expect mode 0
+tap HOME
+wait 2370
+press PLAY
+release PLAY
+wait 2600
+tap LFO
+wait 40
+tap LFO
+wait 40
+expect page 11
+turn K4 25 20
+expect pend_k4 100
+expect look_k4 7
+expect look_msg 7
+turn K1 5 20
+expect pend_k1 20
+wait 30000
+expect pend_knob 0

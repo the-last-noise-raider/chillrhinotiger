@@ -1,0 +1,237 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Franz Hörler
+# CHILL's woody percussion: WOOD, PERC's second page (ENV: PERC, WOOD, EVENTS, ATMOS; PSY has no such page). PATTERN
+# (param73: 0 WORLD, 1 OFF, 2..7 one sound each: BLOCK, LOG, RIM, CLAVE, UDU, SHAKER, 8..15 a few together), LEVEL
+# (param74: 0 WORLD), TUNE (75), DENSITY (76). MOSS TEMPLE plays some by itself (FOREST: the block and the log).
+# (wood mark: from there, wood_hits its strokes, wood_sounds which struck, 1 << BLOCK .. SHAKER, wood_peak its highest
+# x1000; wood_hz the pitch of the last stroke.) MOSS TEMPLE, 100: a bar 2.4 s.
+wait 30
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
+wait 2370
+expect world 8
+listen
+expect param73 0
+expect param74 0
+expect param75 0
+expect param76 50
+tap SEQ
+wait 30
+knobs live
+spin K1 -100                # no breaks of their own
+tap PLAY
+wait 12500                  # its wood from bar 4
+wood mark
+wait 9600
+expect wood_hits >8
+expect wood_sounds 3
+expect wood_peak >20
+# the page: ENV goes PERC, WOOD, EVENTS, ATMOS, and round
+tap ENV
+wait 30
+expect page 7
+tap ENV
+wait 30
+expect page 17
+said WOOD
+tap ENV
+wait 30
+expect page 8
+tap ENV
+wait 30
+expect page 9
+tap ENV
+wait 30
+expect page 7
+tap ENV
+wait 30
+expect page 17
+# OFF
+turn K1 1
+wait 30
+expect param73 1
+said PATTERN OFF
+wait 2600
+wood mark
+wait 4800
+expect wood_hits 0
+# each sound alone
+turn K1 1
+wait 30
+said PATTERN BLOCK
+wait 2600
+wood mark
+wait 4800
+expect wood_sounds 1
+expect wood_hits >4
+turn K1 1
+wait 30
+said PATTERN LOG
+wait 2600
+wood mark
+wait 4800
+expect wood_sounds 2
+turn K1 1
+wait 30
+said PATTERN RIM
+wait 2600
+wood mark
+wait 4800
+expect wood_sounds 4
+turn K1 1
+wait 30
+said PATTERN CLAVE
+wait 2600
+wood mark
+wait 4800
+expect wood_sounds 8
+expect wood_hz >2300
+expect wood_hz <2600
+# TUNE: an octave up
+spin K3 12
+wait 30
+expect param75 12
+wait 2600
+wood mark
+wait 4800
+expect wood_hz >4600
+expect wood_hz <5200
+spin K3 -12
+wait 30
+turn K1 1
+wait 30
+said PATTERN UDU
+wait 2600
+wood mark
+wait 4800
+expect wood_sounds 16
+turn K1 1
+wait 30
+said PATTERN SHAKER
+wait 2600
+wood mark
+wait 4800
+expect wood_sounds 32
+expect wood_peak >10
+# several together
+turn K1 1
+wait 30
+said PATTERN FOREST
+wait 2600
+wood mark
+wait 4800
+expect wood_sounds 3
+spin K1 7
+wait 30
+expect param73 15
+said PATTERN ALL
+wait 2600
+wood mark
+wait 4800
+expect wood_sounds 63
+# LEVEL: WORLD at the left, then its own
+said_none
+spin K2 100
+wait 30
+expect param74 100
+wait 2600
+wood mark
+wait 4800
+expect wood_peak >150
+spin K2 -95
+wait 30
+expect param74 5
+wait 2600
+wood mark
+wait 4800
+expect wood_peak <80
+spin K2 -20
+wait 30
+expect param74 0
+said LEVEL WORLD
+# DENSITY: fewer, more
+spin K1 -100
+wait 30
+turn K1 2
+wait 30
+expect param73 2
+wait 2600
+wood mark
+wait 9600
+expect wood_hits >14
+expect wood_hits <18        # as written: four a bar
+spin K4 -50
+wait 30
+expect param76 0
+wait 2600
+wood mark
+wait 9600
+expect wood_hits >2
+expect wood_hits <7         # one a bar left
+spin K4 100
+wait 30
+expect param76 100
+wait 2600
+wood mark
+wait 9600
+expect wood_hits >22
+# a break: none
+cue break
+wait 5000
+expect section 1
+wood mark
+wait 4800
+expect wood_hits 0
+cue drop
+wait 5000
+expect section 0
+# kept
+tap PLAY
+wait 300
+tap GLO
+wait 40
+tap SAVE
+wait 100
+reboot
+wait 3000
+expect mode 1
+expect param73 2
+expect param76 100
+# a world without wood of its own: WORLD is silent there (STILL WATER, the boot's)
+tap ENV
+wait 30
+tap ENV
+wait 30
+expect page 17
+turn K1 -2
+wait 30
+expect param73 0
+expect world 11
+tap PLAY
+wait 16000
+wood mark
+wait 8000
+expect wood_hits 0
+# PSY: no page, no wood, whatever is kept
+turn K1 15
+wait 30
+expect param73 15
+tap GLO
+wait 40
+turn K4 -1
+wait 15000
+expect mode 0
+wood mark
+wait 6000
+expect wood_hits 0
+tap ENV
+wait 30
+expect page 7
+tap ENV
+wait 30
+expect page 8
+tap ENV
+wait 30
+expect page 9
+tap ENV
+wait 30
+expect page 7

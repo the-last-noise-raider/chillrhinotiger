@@ -286,6 +286,7 @@ static struct {
 #endif
 } vp = {.clip = -1, .last_fx = 0, .rb_blk = -1, .rng = 0x5EEDu};
 static volatile int8_t vreq_clip = -1, vreq_fx, vreq_tail, vpick;   /* the UI's: a clip to play; BUILD's VOICE */
+static volatile int8_t vpick_used;     /* (VOICE as the last intro took it: psy.c's par_used) */
 static volatile uint8_t vreq_stop, vreq_newset;
 
 static uint32_t vp_rnd(void) { vp.rng ^= vp.rng << 13; vp.rng ^= vp.rng >> 17; vp.rng ^= vp.rng << 5; return vp.rng; }
@@ -492,6 +493,8 @@ static void vp_take(void)              /* the next play begins: the clip marked 
 {
     uint32_t k = vp.n_intro;
     int c = vp.plan_c;
+    if (!k)
+        vpick_used = vp.plan_pick;
     if (!k && vp.plan_pick <= 0) {
         vp.used |= 1u << c;
         vp.clip_fx[c] = vp.clip_fx[VOX_MAX] = vp.plan_fx;
@@ -777,6 +780,11 @@ void ps_voice_new_set(void) { vreq_newset = 1; }
 int ps_voice_busy(void) { return vp.on; }
 void ps_voice_pick(int v) { vpick = (int8_t)(v < 0 ? 0 : v > vox.n ? vox.n : v); }
 int ps_voice_pick_now(void) { return vpick > vox.n ? vox.n : vpick; }
+int ps_voice_pick_taken(void)          /* (as the last intro took it; stopped, or no tick yet: as set) */
+{
+    int v = playing && s.tick ? vpick_used : vpick;
+    return v > vox.n ? vox.n : v;
+}
 const char *ps_voice_fx_name(int fx) { return fx > 0 && fx < VT_N ? VT_NAME[fx] : ""; }
 #ifdef PLAT_HOST
 static int vp_host(int which)          /* 10 the intro's bar the clip began in, 11 beats x100 from its latest end to the

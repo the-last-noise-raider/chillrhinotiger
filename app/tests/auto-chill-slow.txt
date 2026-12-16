@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
-# AUTO PLAY in CHILL from the slowest world: a chill set (set 12, 30 minutes) turned on in STILL WATER, 76. It begins
-# there and climbs into the faster chill worlds (its chapters reach over 100), never under 75 or over 125. (A set
-# whose curve begins high moves down whole: sets 1 to 12 from 76 reach 88 to 107.)
+# AUTO PLAY in CHILL from the route's first world: a chill set (set 12, 30 minutes) turned on in STILL WATER 1, 76.
+# It begins there and climbs along the route (its chapters reach over 100), never under 75 or over 125.
 # (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
 # play began, the logo's end)   (was: the logo, then the play)
 tap GLO
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 30
 expect world 8
 turn K4 -1
@@ -27,7 +26,7 @@ turn K4 1
 wait 30
 expect mode 1
 expect world 8              # MOSS TEMPLE, 100
-turn PRESET 3               # slowest to fastest: 8, 9, 10, then STILL WATER
+turn PRESET -10             # back along the route to its first, STILL WATER 1
 wait 100
 expect world 11
 tap SEQ

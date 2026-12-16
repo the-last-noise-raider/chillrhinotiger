@@ -718,7 +718,7 @@ static void ev_step(const world_t *w, uint32_t t, uint32_t bar, uint32_t pos16, 
         return;
     {
         uint32_t i = ev.at[pos16 % EV_LOOP];
-        if (!quiet && i < ev.density) {   /* a slot here, ranked within the density (quiet: the first bars, a build) */
+        if (!quiet && i < ev.density) {   /* a slot here, ranked within the density (quiet: the first bars, PSY's build) */
             recipe_t r = ev_resolve(w, i);
 #ifdef PLAT_HOST
             {                          /* (its pitch class in C dorian's steps, 0 2 3 5 7 9 10: from the root) */

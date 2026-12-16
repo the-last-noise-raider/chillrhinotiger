@@ -10,7 +10,7 @@
 # (x100), pad_low (the atmos's lowest note over the root, semitones), line_wah (x100).
 # DUST LANTERN, 94: a bar 2.55 s. The clap comes in at bar 16.
 wait 30
-turn PRESET -4 0            # (boots in STILL WATER: on to DUST LANTERN; no time passes)
+turn PRESET 8 0            # (boots in STILL WATER: on to DUST LANTERN; no time passes)
 wait 30
 knobs live                  # (K3 one a detent, at spin)
 listen
@@ -97,20 +97,20 @@ wait 30
 tap HOME
 wait 30
 expect page 0
-# a TRIPLET build: no swing through it
+# a build (FILTER: CHILL has no TRIPLET): the swing on through it
 tap SEQ
 wait 60
 tap SEQ
 wait 60
 expect page 3
-turn K1 4
+turn K1 2
 wait 30
-expect buildset 4
+expect buildset 3
 tap ARP
 wait 5500
 expect section 2
-expect build 4
-expect swing_pct 50
+expect build 3
+expect swing_pct 64
 wait 14000
 expect section 0
 expect swing_pct 64

@@ -8,7 +8,7 @@
 # voice_phs, voice_pan, voice_oct, voice_band (100: open), voice_crush, voice_chop, voice_send: x100 as the voice has
 # them now. (MOSS TEMPLE, 100 BPM: a bar 2.4 s.)
 wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 2370
 expect world 8
 tap PLAY

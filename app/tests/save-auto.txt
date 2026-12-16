@@ -4,7 +4,7 @@
 # SLOW TIDE 108, AMBER ORBIT 116). Playing, AUTO PLAY goes on as RhinoTiger's (auto-hand): the hand's at their
 # beginnings, the set's as they are. tempo_own: the tempo is the world's own (TEMPO at 0, no set's)
 wait 30
-turn PRESET -3 0            # (boots in STILL WATER: on to MOSS TEMPLE, the script's world; no time passes)
+turn PRESET 10 0            # (boots in STILL WATER 1: on to MOSS TEMPLE 1, the script's world; no time passes)
 wait 2370
 expect world 8
 tap SEQ
@@ -34,13 +34,13 @@ expect autoplay 0
 expect tempo_own 1
 tap HOME
 wait 30
-turn PRESET 1
+turn PRESET 2
 wait 100
 expect bpm 108
-turn PRESET 1
+turn PRESET 3
 wait 100
 expect bpm 116
-turn PRESET -2
+turn PRESET -5
 wait 100
 expect bpm 100
 # playing

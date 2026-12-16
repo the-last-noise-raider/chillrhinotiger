@@ -16,9 +16,13 @@
 #define PS_BPM_MIN 75.0f               /* the slowest it goes, the world's, TEMPO's, a clock's or AUTO PLAY's: the
                                          * echo's dotted eighth (18 ticks, 26460 frames at 75) and a beat of the effects' (35280) still fit */
 
-#define PS_NWORLD 17                   /* the eight psytrance worlds, then the nine chill ones (MODE CHILL) */
+#define PS_NWORLD 29                   /* the eight psytrance worlds, then the 21 chill ones (MODE CHILL) */
 #define PS_NWORLD_PSY 8
-#define PS_WORLD_CHILL0 8              /* MOSS TEMPLE, the first chill world */
+#define PS_WORLD_CHILL0 8              /* MOSS TEMPLE 1, the chill worlds' lowest number */
+#define PS_NROUTE (PS_NWORLD - PS_WORLD_CHILL0)   /* the chill worlds in the order they come (psy.c ROUTE) */
+int ps_route_world(int i);             /* the route's i-th world */
+int ps_route_high(int i);              /* ... how high it stands, 0..100 */
+int ps_route_at(int w);                /* a chill world's place in it */
 int ps_world_is_chill(int w);
 int ps_fit(void);                       /* (the host's checks) at the tempo now: 1 the echo's longest fits its
                                         * buffer, 2 a beat fits the effects' buffer */
@@ -101,11 +105,12 @@ enum { P_ENERGY, P_DETAIL, P_DARK, P_DRIFT,                  /* MAIN: the macros
                                                               * often a phrase turns to the other; the line's and the
                                                               * riff's Density and Mutate, less or more (50: as theirs) */
        P_KICK_SEND, P_BASS_SEND,                             /* MIX: the kick's, the bass's into the echo (CHILL only) */
-       P_WOOD_PATTERN, P_WOOD_LEVEL, P_WOOD_TUNE, P_WOOD_DENSITY,   /* a second PERC page's, to come: kept in the
-                                                              * settings already, no sound, no knob yet (pattern 0:
-                                                              * off; level 0: silent). A saved value outside the
-                                                              * table's range drops the whole record: widen the
-                                                              * ranges as need be, do not narrow them */
+       P_WOOD_PATTERN, P_WOOD_LEVEL, P_WOOD_TUNE, P_WOOD_DENSITY,   /* WOOD, PERC's second page (CHILL only): the woody
+                                                              * percussion's pattern (0 the world's own, 1 off: ps_wood_name)
+                                                              * and level (0 the world's), its semitones, how many strokes
+                                                              * (50: as written). 0 and 0 are what older records hold. A
+                                                              * saved value outside the table's range drops the whole
+                                                              * record: widen the ranges as need be, do not narrow them */
        P_NPARAMS };
 typedef struct {
     const char *name;
@@ -119,6 +124,7 @@ int ps_get(int p);
 int ps_bpm(void);                      /* the tempo now (the world's, moved) */
 int ps_bpm_now(void);                  /* the tempo as it is this moment: a MODE turn's, waiting or gliding (else ps_bpm) */
 int ps_tempo_glide(void);              /* 1 while a MODE turn's tempo glides, the old world heard on */
+int ps_host_wglide(void);              /* (the host's checks) 1 while the tempo glides from a chill world to another */
 int ps_bpm_with(int tempo);            /* ps_bpm with TEMPO at tempo (the screen: the tempo set, not yet the music's) */
 int ps_root(void);                     /* the root now, MIDI note of the bass */
 /* AUTO PLAY (app/auto.h): a tempo and a root of its own over the worlds' and the knobs' (0: theirs), and a world and a
@@ -155,11 +161,16 @@ ps_motif_t *ps_auto_motif(int *id);    /* one to fill (the last one handed out g
 int ps_world_now(void);                /* the world chosen (the next bar's, if it changes) */
 int ps_world_bpm(int w);               /* a world's own */
 int ps_world_root(int w);
+const char *ps_wood_name(int v);       /* P_WOOD_PATTERN's values */
+#ifdef PLAT_HOST
+int ps_host_wood(int which);           /* (the host's checks) the wood: 0 counted from now; 1 its strokes, 2 which sounds
+                                        * struck (bits), 3 its peak x1000, 4 the last stroke's pitch, Hz */
+#endif
 const char *ps_echo_time_name(int v);  /* P_ECHO_TIME's values */
 const char *ps_phase_name(int p, int v);   /* P_BREAKS .. P_GAP's values as the screen says them */
 
-/* the sections: the groove (MAIN), a break (the kick and the bass out, the atmos up), its build (BUILD's bars: a roll
- * and a rising noise), then the drop: everything back on a bar's first beat, a crash, and the bass a shade other than
+/* the sections: the groove (MAIN), a break (the kick and the bass out, the atmos up), its build (BUILD's bars: of one
+ * of the kinds below, a noise rising), then the drop: everything back on a bar's first beat, a crash, and the bass a shade other than
  * before. A cue acts as the next bar begins: PS_CUE_BREAK (from the groove), PS_CUE_BUILD (from the groove or a break:
  * the build, then the drop), PS_CUE_DROP (the drop now). On their own, now and then (Drift and BREAKS), a break comes
  * as a 32-bar block begins, GAP bars after the last drop at least; it lasts BREAK bars (or the world's), its build
@@ -179,10 +190,17 @@ enum { PS_CUE_BREAK = 1, PS_CUE_DROP, PS_CUE_BUILD, PS_CUE_INTRO };
  * HALF (the groove in half time: the kick on 1 and 3, the clap on 3), ACID (the kick out, the bass alone on every
  * sixteenth, an octave up every third, its bite opening and screaming, the hats on the offbeats), STAIRS (the groove
  * on, the bass, the line, the atmos a minor third higher each quarter of it), GATE (the groove on, all of it cut:
- * quarters, eighths, sixteenths, 32nds, the first half of each heard). Each its riser. Taken as the build begins. */
+ * quarters, eighths, sixteenths, 32nds, the first half of each heard). Each its riser. Taken as the build begins.
+ * CHILL only: DUB (the groove on, claps thrown into the echo, more of them as it goes, its repeats piling up, the
+ * spring splashing; the drop lands in the tail), STRIP (a dub desk: drums, the bass, the line and the kick out by
+ * turns, all back at the drop). CHILL has ROLL, FILTER, SINK, HALF, STAIRS, DUB and STRIP alone, PSY all but those two
+ * (ps_build_ok). */
 enum { PS_BUILD_AUTO, PS_BUILD_ROLL, PS_BUILD_KICK, PS_BUILD_FILTER, PS_BUILD_TRIP, PS_BUILD_STUTTER, PS_BUILD_POLY,
-       PS_BUILD_SINK, PS_BUILD_FAKE, PS_BUILD_HALF, PS_BUILD_ACID, PS_BUILD_STAIRS, PS_BUILD_GATE, PS_NBUILD };
+       PS_BUILD_SINK, PS_BUILD_FAKE, PS_BUILD_HALF, PS_BUILD_ACID, PS_BUILD_STAIRS, PS_BUILD_GATE,
+       PS_BUILD_DUB, PS_BUILD_STRIP, PS_NBUILD };
 void ps_build_kind(int k);
+int ps_build_ok(int k, int chill);     /* the mode has that kind (AUTO: both) */
+int ps_end_ok(int k, int chill);       /* ... that ending: CHILL no RUSH, no VOID */
 /* a build's ending (K2 on the BUILD page; AUTO: each build one of them, not the last one again), its
  * last bar (FAKE: before its false drop): BREATH (its last beat silent), RUSH (none: the roll twice as fast through its
  * last beat), VOID (its last bar silent but the riser, its last beat all silent; a 2-bar build: its last two beats),
@@ -192,13 +210,20 @@ void ps_build_kind(int k);
 enum { PS_END_AUTO, PS_END_BREATH, PS_END_RUSH, PS_END_VOID, PS_END_TAPE, PS_END_REVERSE, PS_END_ECHO, PS_END_PICKUP,
        PS_NEND };
 void ps_build_end(int k);
-int ps_build_end_now(void);            /* the one chosen (AUTO or another) */
+int ps_build_end_now(void);            /* the one chosen (AUTO or another; one the mode chosen has not: AUTO) */
 const char *ps_end_name(int k);
 /* the bass's shape (ALGORITHM on GROOVE): AUTO (the world's: K-B-B-B, now and then a gallop, an offbeat, a bar of
  * triplets; a chill world's HALF and DUB too), or one held: K-B-B-B, GALLOP, OFFBEAT, HALF (half time: the kick on 1 and
  * 3, an eighth's roll after each, the clap on 3), DUB (the kick on 1 and on 3's "and", three long notes between) (from
- * the next bar, no triplets) */
-enum { PS_SHAPE_AUTO, PS_SHAPE_ROLL, PS_SHAPE_GALLOP, PS_SHAPE_OFF, PS_SHAPE_HALF, PS_SHAPE_DUB, PS_NSHAPE };
+ * the next bar, no triplets). CHILL has six more, held, or a chill part's own on AUTO (psy.c GROOVE, W's groove): ONE DROP, STEPPER,
+ * BROKEN, LAZY, TUMBLE, BREATH. PSY's ALGORITHM goes round the first PS_NSHAPE_PSY */
+enum { PS_SHAPE_AUTO, PS_SHAPE_ROLL, PS_SHAPE_GALLOP, PS_SHAPE_OFF, PS_SHAPE_HALF, PS_SHAPE_DUB, PS_NSHAPE_PSY,
+       PS_SHAPE_ONEDROP = PS_NSHAPE_PSY, PS_SHAPE_STEPPER, PS_SHAPE_BROKEN, PS_SHAPE_LAZY, PS_SHAPE_TUMBLE,
+       PS_SHAPE_BREATH, PS_NSHAPE };
+#ifdef PLAT_HOST
+int ps_host_kv(int which);             /* (the host's checks) the kicks as struck, bar by bar, in the groove: 0 counted from
+                                        * now; 1 how many different bars, 2 the longest run of the same one */
+#endif
 void ps_bass_shape(int k);
 int ps_bass_shape_now(void);
 int ps_bar_shape(void);                /* the shape the bar now plays (PS_SHAPE_*; triplets: ROLL) */
@@ -209,7 +234,8 @@ enum { PS_ECHO_PING, PS_ECHO_STRAIGHT, PS_ECHO_TAPE, PS_ECHO_SMEAR, PS_NECHO };
 void ps_echo_kind(int k);
 int ps_echo_kind_now(void);
 const char *ps_echo_kind_name(int k);
-int ps_build_kind_now(void);           /* the one chosen (AUTO or another) */
+int ps_build_kind_now(void);           /* the one chosen (AUTO or another; one the mode chosen has not: AUTO, the
+                                        * choice kept for its own) */
 const char *ps_build_name(int k);
 void ps_cue(int how);
 void ps_intro_len(int bars);           /* the next intro's bars (AUTO: 8 or 16; by hand 16): once, then 16 again */
@@ -246,21 +272,29 @@ int ps_shedding(void);
 void ps_cores(int (*run)(void (*fn)(uint32_t), uint32_t arg), int (*wait)(void), int (*on)(void));
 
 /* the bass's colour (its type: PS_NTYPE at most), chosen now (most drops choose another on their own) */
-#define PS_NCOLOUR PS_NTYPE
+#define PS_NCOLOUR 9
 void ps_colour(int c);
 int ps_colour_now(void);
 /* each part's type (ALGORITHM on its page, or on MIX its track's): a few sounds of it (ps_ntypes, up to PS_NTYPE), 0
  * the world's own. A type takes from a part's next note. The bass's are its colours. */
-#define PS_NTYPE 9
+#define PS_NTYPE 11
 void ps_type(int part, int t);
 int ps_type_now(int part);
 int ps_ntypes(int part);
 const char *ps_type_name(int part, int t);
 void ps_line_new(void);                /* the line's phrase drawn anew as the next bar begins */
-/* the line's second voice, B (LINE 2): its type (ALGORITHM on LINE 2: SAME, A's, then the line's types; PS_NLBTYPE of
+/* the line's second voice, B (LINE 2): its type (ALGORITHM on LINE 2: SAME, A's, then the line's types; PS_NLBTYPE at most (ps_line_b_ntypes now) of
  * them), and its MODE's names */
-#define PS_NLBTYPE 10
+#define PS_NLBTYPE 12
+#define PS_NLINE_PSY 9                 /* the line's types in PSY; CHILL's two more, the winds: */
+enum { PS_LINE_FLUTE = 9, PS_LINE_WHISTLE = 10 };
 void ps_line_b_type(int t);
+int ps_line_b_ntypes(void);             /* how many now (SAME and the line's: CHILL's two more) */
+#ifdef PLAT_HOST
+/* (the host's checks) the winds: 0 the measures from now; A's (1), B's (2) lowest note struck, Hz, and notes (3, 4);
+ * 5 A's longest wind note, tenths of a step */
+int ps_host_wind(int which);
+#endif
 int ps_line_b_type_now(void);
 const char *ps_line_b_type_name(int t);
 #define PS_NLBMODE 8
@@ -277,9 +311,16 @@ const char *ps_line_style_name(int v);
  * PS_KIT_GROOVE the groove */
 #define PS_KIT_GROOVE 6
 void ps_kit(int turns);
-/* set but not yet the music's, waiting for the next bar (the screen's colour for it): GROOVE's ALGORITHM, MAIN's */
+/* set but not yet the music's, waiting for the next bar (the screen blinks it): GROOVE's ALGORITHM, MAIN's */
 int ps_shape_pending(void);
 int ps_kit_pending(void);
+/* the knobs read only now and then (psy.c par_used), the builds' type and ending, the intro's voice: as the music last
+ * took them (stopped: as set) */
+int ps_late(int p);
+int ps_taken(int p);
+int ps_build_kind_taken(void);
+int ps_build_end_taken(void);
+int ps_voice_pick_taken(void);
 void ps_octave(int o);                 /* the keys' events an octave or two up or down (-1..2) */
 
 /* the performance (fx.c): the white keys' grid of sixteen effects, each while held (from the next sixteenth where it
@@ -299,6 +340,11 @@ int ps_spring_env(void);                /* (so too) SPRING's level, x1000 */
 #ifdef PLAT_HOST
 int ps_host_step(int reset);            /* (so too) the output's largest step from frame to frame since the reset, x10000 */
 int ps_host_vrate(void);                /* (so too) the buffer's effect playing: its rate as its last block ended, x100 */
+int ps_host_build(int which);          /* (so too) the builds since the last reset (which 0): how many (1), DUB (2),
+                                        * STRIP (3), of a heavy kind (4), ending in RUSH or VOID (5), DUB, STRIP, FILTER or
+                                        * HALF (6), events begun in them (7), claps thrown into the echo (8), splashes (9);
+                                        * now: STRIP's parts out (10), the riser's level x1000 (11), its band, Hz (12), the
+                                        * last crash's level x100 (13), the echo's time moved since the reset, frames (14) */
 int ps_host_fb(void);                   /* (so too) the echo's feedback as the last block had it, x100 */
 int ps_host_crush(int which);           /* (so too) FEEDBACK over 100's crusher: its bits (0), samples held (1); 0: off */
 int ps_host_echo_peak(int reset);       /* (so too) the echo's loop, its highest since the last reset, x100 */
