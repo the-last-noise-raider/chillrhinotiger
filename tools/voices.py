@@ -8,6 +8,7 @@ USB-MIDI. The clips are your own: none come with the firmware.
     python3 tools/voices.py info BANK.bin               what a bank holds
     python3 tools/voices.py push BANK.bin [--port NAME] into the FM-1 (stopped: not playing)
     python3 tools/voices.py testbank BANK.bin           three tones (the host tests' bank)
+    python3 tools/voices.py longbank BANK.bin           a long tone and one ending in silence (theirs too)
     python3 tools/voices.py selftest
 
 LIST.json: [{"wav": "clip.wav", "name": "GRIDS", "group": 0, "tail_s": 1.8, "gain": 128}, ...]
@@ -212,6 +213,15 @@ def test_bank():
                   {"name": "TONE C", "group": 3, "gain": 128, "tail": len(c) // 2, "samples": c}])
 
 
+def long_bank():
+    """two tones: LONG (7.5 s: over three bars at 100 BPM) and HUSH (2 s, its last 0.6 s silent)"""
+    def tone(f, s):
+        return [0.7 * math.sin(2 * math.pi * f * i / RATE) for i in range(int(s * RATE))]
+    a, b = tone(440, 7.5), tone(550, 1.4) + [0.0] * int(0.6 * RATE)
+    return build([{"name": "LONG", "group": 1, "gain": 128, "tail": 5 * RATE, "samples": a},
+                  {"name": "HUSH", "group": 1, "gain": 128, "tail": RATE, "samples": b}])
+
+
 def push(bank, port=None, out=sys.stdout):
     """the bank into the FM-1 -> an exit code"""
     info(bank)
@@ -278,13 +288,14 @@ def main(argv=None):
     p.add_argument("bank")
     p.add_argument("--port", metavar="NAME", help="MIDI port to use (part of its name)")
     sub.add_parser("testbank").add_argument("bank")
+    sub.add_parser("longbank").add_argument("bank")
     sub.add_parser("selftest")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "selftest":
             return selftest()
-        if a.cmd in ("build", "testbank"):
-            bank = from_list(a.list) if a.cmd == "build" else test_bank()
+        if a.cmd in ("build", "testbank", "longbank"):
+            bank = from_list(a.list) if a.cmd == "build" else test_bank() if a.cmd == "testbank" else long_bank()
             with open(a.bank, "wb") as f:
                 f.write(bank)
             print(f"{a.bank}: {len(info(bank))} clips, {len(bank)} bytes")

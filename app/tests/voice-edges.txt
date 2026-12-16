@@ -51,7 +51,7 @@ wait 300
 voicepeak reset
 wait 800
 expect voice_jump <90
-# the defaults in an intro, its voice playing (three of its four plays begun) (TONE A, on from 36 s after PLAY to 36.8 at least, whatever its
+# the defaults in an intro, its voice playing (two of its four plays begun) (TONE A, on from 36 s after PLAY to 36.8 at least, whatever its
 # treatment; the defaults at 36.2): it ends, no play after it
 tap PLAY
 voices load app/tests/data/voices-test.bin
@@ -67,14 +67,14 @@ press SAVE
 wait 1400
 expect intro 1
 expect voice_on 1
-expect voice_starts 3
+expect voice_starts 2
 wait 200
 release SAVE
 wait 60
 expect voice_on 0
 wait 2400
 expect intro 1
-expect voice_starts 3
+expect voice_starts 2
 # stopped in that intro; then AUTO's set from its beginning: its intro's clip, four times
 tap PLAY
 wait 100

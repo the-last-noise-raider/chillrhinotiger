@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
-# The intro's voice, where it sits (vox.c's planner, the test bank's tones): one clip an intro, filling about the last
-# five bars before the last bar's line (bar 16's start), from bar 3 at the earliest, ending at that line: the whole
-# clip again while it fits, then its last words, four times at most. VOICE AUTO's clip marked as it begins, planned
+# The intro's voice, where it sits (vox.c's planner, the test bank's tones): one clip an intro, said once, ending at
+# the last bar's line (bar 16's start), from bar 3 at the earliest; only a clip under three bars is filled up to about
+# three with its last words, said again (four times in all at most; voice-once has a long one). VOICE AUTO's clip marked as it begins, planned
 # anew for a new world before; the tempo followed. voice_bar: the intro's bar the clip began in (from 1);
 # voice_pieces: how often it plays; voice_piece: how often it has begun; voice_left: beats x100 from its latest end
 # to the last bar's line (negative: past it); voice_used: the clips marked, a bit each. introlen N: the next intro's
@@ -16,7 +16,7 @@ voices load app/tests/data/voices-test.bin
 expect vox_n 3
 voice pick 1
 hits mark
-# the first PLAY: the intro; TONE A (2.0 s: four beats a time) four times, its last five bars
+# the first PLAY: the intro; TONE A (2.0 s: four beats) once, then its last words three times: its last three bars
 tap PLAY
 wait 4820
 expect intro 1
@@ -26,12 +26,13 @@ wait 19000
 expect voice_starts 0
 wait 11000
 expect voice_pieces 4
-expect voice_bar >10
-expect voice_bar <13
+expect voice_bar >11
+expect voice_bar <15
 wait 2000
 expect bar 15
 expect voice_starts 4
 expect voice_piece 4
+expect voice_tail 1
 expect voice_on 0
 expect voice_left >-5
 expect voice_left <101
@@ -98,7 +99,7 @@ expect voice_pieces 1
 wait 14000
 expect intro 0
 expect voice_starts 1
-# five bars, TONE B (1.5 s: three beats): the whole twice, then only its last words fit
+# five bars, TONE B (1.5 s: three beats): once, then its last words as far as the room
 tap PLAY
 wait 100
 voice pick 2

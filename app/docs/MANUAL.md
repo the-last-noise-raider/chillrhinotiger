@@ -892,10 +892,10 @@ with one by itself (AUTO PLAY's sets bring their own). Without a bank an armed i
 
 ![An intro: the lanes nearly bare, INTRO under them and its bars](img/screen-intro.png "An intro")
 
-**The voice.** With a voice bank on the FM-1 (below), an intro brings one clip, toward its end: it fills about the
-last five bars before the intro's last bar. A clip shorter than that is said again, whole while that fits, then its
-last words, at most four times in all, each on a beat; a longer one just starts earlier. It always ends where the last
-bar begins, and it never starts before the third bar. A clip too long for the room (a very fast tempo from a MIDI
+**The voice.** With a voice bank on the FM-1 (below), an intro brings one clip, toward its end. It is said once and
+ends where the intro's last bar begins: a short clip starts later, a long one earlier, never before the third bar. Only
+a clip shorter than about three bars is filled up towards three with its last words (from `tail_s`), said again, at
+most four times in all, each on a beat. A clip too long for the room (a very fast tempo from a MIDI
 clock) starts in the third bar and runs over.
 
 Each clip gets one of six treatments, never the same one twice running. It starts nearly dry, so the words are clear,
@@ -912,7 +912,8 @@ an octave below, a band closing in, a crush and a chop on the sixteenths. Each t
 | MELT | Lower still, the longest hall, a slow strong phaser. |
 
 **The last word's echo.** Every play is sent into the echo, more as it goes, and its last 0.7 seconds are thrown in at
-twice the voice's strength. The very last words are held: the echo is emptied of everything else, its FEEDBACK goes to
+twice the voice's strength, counted back from where the speech ends (a quiet end of the recording is skipped). The
+very last words get less of the octave below and the phaser, so the word stays clear, and they are held: the echo is emptied of everything else, its FEEDBACK goes to
 100, nothing else is fed into it and it comes back a little louder. So the word keeps coming back through the intro's
 last bar and the build. From
 the drop the FEEDBACK goes back to the knob's value over one bar, and the other parts return to the echo with it.
