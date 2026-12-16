@@ -164,7 +164,7 @@ const char *ps_phase_name(int p, int v);   /* P_BREAKS .. P_GAP's values as the 
  * the build, then the drop), PS_CUE_DROP (the drop now). On their own, now and then (Drift and BREAKS), a break comes
  * as a 32-bar block begins, GAP bars after the last drop at least; it lasts BREAK bars (or the world's), its build
  * BUILD. PS_CUE_INTRO (ChillRhinoTiger): an intro, a break gone deeper (the events and the line further down, the
- * atmos up), eight bars (AUTO: ps_intro_len), then its build; a break cued for the same bar becomes it, and so does a
+ * atmos up), sixteen bars (AUTO: ps_intro_len), then its build; a break cued for the same bar becomes it, and so does a
  * break in its first bar. The intro's clips: vox.c. */
 enum { SEC_MAIN, SEC_BREAK, SEC_BUILD };
 enum { PS_CUE_BREAK = 1, PS_CUE_DROP, PS_CUE_BUILD, PS_CUE_INTRO };
@@ -220,10 +220,9 @@ int ps_build_kind_now(void);           /* the one chosen (AUTO or another; one t
                                         * choice kept for its own) */
 const char *ps_build_name(int k);
 void ps_cue(int how);
-void ps_intro_len(int bars);           /* the next intro's bars (AUTO: 8 or 16; by hand 8): once, then 8 again */
+void ps_intro_len(int bars);           /* the next intro's bars (AUTO: 8 or 16; by hand 16): once, then 16 again */
 int ps_intro(void);                    /* 1: in an intro */
-int ps_intro_gain(void);               /* the atmos's lift as an intro has it now, x100 (100 none, 150 whole) */
-void ps_play_intro(int bars);          /* the next PLAY begins in an intro of these bars (0: not; a bank on it: AUTO's
+void ps_play_intro(int bars);          /* the next PLAY begins in an intro of these bars (0: not; the app's: armed, its
                                         * set from its beginning); forgotten at any beginning */
 int ps_intros(void);                   /* intros begun since the start */
 void ps_voice_new_set(void);           /* the clips heard forgotten (a set from its beginning; PLAY does it too) */
@@ -232,7 +231,7 @@ int vox_choose(int group, uint32_t *used, uint8_t *last_fx, int *tail, int *fx);
                                         * each; last_fx[VOX_MAX + 1]: each clip's last treatment, then the last of all.
                                         * *tail: its last words alone (heard before); *fx its treatment (1..6) */
 void ps_voice_play(int clip, int tail, int fx);   /* a clip now (tail: its last words alone; fx 1..6, else any but
-                                        * the last); an intro plays its own from its second bar */
+                                        * the last); an intro plays its own, ending where its last bar begins */
 void ps_voice_stop(void);              /* gone in 20 ms (the defaults) */
 int ps_voice_busy(void);               /* 1: a clip playing */
 void ps_voice_pick(int v);             /* BUILD's VOICE: 0 AUTO, 1.. a clip */
@@ -243,6 +242,9 @@ int ps_host_voice(int which);          /* (the host's: 0 on, 1 clip (1..), 2 fx,
                                         * heard again in the set; 9 bars of an intro, from its second, the atmos's
                                         * ride not at rest) */
 int ps_section(void);
+void ps_host_voice_echo(int on);       /* (the host's: 0, the voice alone not sent into the echo) */
+int ps_host_rise(int which);           /* (the host's: 0 the riser's level x100, 1 its band's x1000, 2 the atmos's
+                                        * colour x100, 3 its level's target x100) */
 void ps_shed(int on);                  /* lighter (the render near its time): the atmos one note, the events half their
                                         * voices, no FLANGE */
 int ps_shedding(void);

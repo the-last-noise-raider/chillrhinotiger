@@ -388,7 +388,7 @@ static void spring(float in, float *out_l, float *out_r)
  * round in two, the bars' own) */
 static float bar_turn(uint32_t bars)
 {
-    float t = (float)((s.tick + bars * TPBAR - 1u) % (bars * TPBAR)) + 1.0f - s.next / s.tick_len;
+    float t = (float)((s.tick + bars * TPBAR - 1u) % (bars * TPBAR)) + 1.0f - s.next / tick_at(s.tick + TPBAR - 1u, s.tick_len);
     return fm_clampf(t / (float)(bars * TPBAR), 0.0f, 0.99999f);
 }
 

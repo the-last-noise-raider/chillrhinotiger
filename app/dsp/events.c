@@ -538,6 +538,7 @@ static void ev_undraw(uint32_t i)
 
 static recipe_t ev_resolve(const world_t *w, uint32_t i)   /* what slot i plays now */
 {
+    static const int8_t DORIAN[8] = {0, 3, 5, 7, 9, 10, 12, 14};   /* (CHILL's FUNK over 50: minor, the sixth major) */
     static const int8_t SCALE[8] = {0, 1, 3, 6, 7, 10, 12, 13};   /* dark: seconds and tritones about the root */
     static const int8_t OPEN[4] = {0, 7, 12, 19};                 /* (Dark turned down) fifths and octaves */
     static const int8_t SHADE[4] = {1, 6, 13, 18};                /* (Dark turned up) seconds and tritones */
@@ -551,8 +552,14 @@ static recipe_t ev_resolve(const world_t *w, uint32_t i)   /* what slot i plays 
     r.type = (uint8_t)((sl->fam < low ? EV_DIVE : sl->fam < low + mid ? EV_ZAP : EV_CHIRP) + sl->sub);
     if ((float)sl->lean < 60.0f * (dk < 0.0f ? -dk : dk))         /* Dark leans the note one way or the other */
         deg = dk < 0.0f ? OPEN[sl->deg % 4u] : SHADE[sl->deg % 4u];
+    if ((float)sl->lean < 100.0f * m.tone)                        /* FUNK over 50: more of them in dorian (75: all) */
+        deg = DORIAN[sl->deg];
+    else if ((float)sl->lean < 100.0f * m.round)                  /* under 50: plainer, fifths and octaves */
+        deg = OPEN[sl->deg % 4u];
     r.note = (int8_t)(m.root + s.lift + 36 + deg + (r.type >= EV_CHIRP ? 12 : r.type <= EV_GROWL ? -12 : 0));
     r.run = sl->run < (uint32_t)ev_runs_now(w) ? (r.type <= EV_GROWL ? RUN_ROLL : RUN_STAIRS) : RUN_ONE;
+    if (r.run == RUN_STAIRS && (float)sl->lean < 100.0f * m.tone)   /* (FUNK: stairs climb in minor thirds, out of */
+        r.run = RUN_ROLL;                                           /* dorian: a roll instead) */
     r.var = sl->var;
     r.snd = r.cyc = r.lng = 0;
     return r;
@@ -713,6 +720,12 @@ static void ev_step(const world_t *w, uint32_t t, uint32_t bar, uint32_t pos16, 
         uint32_t i = ev.at[pos16 % EV_LOOP];
         if (!quiet && i < ev.density) {   /* a slot here, ranked within the density (quiet: the first bars, PSY's build) */
             recipe_t r = ev_resolve(w, i);
+#ifdef PLAT_HOST
+            {                          /* (its pitch class in C dorian's steps, 0 2 3 5 7 9 10: from the root) */
+                int pc = ((r.note - m.root - s.lift) % 12 + 12) % 12;
+                hf.off_scale += !ev.slot[i].fixed && !(0x6ADu >> pc & 1u);
+            }
+#endif
             ev_start(&r, 0.0f, 0.7f);
             ps_ui.hits[HIT_EVENT]++;
         }

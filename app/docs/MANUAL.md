@@ -58,6 +58,9 @@ and Theme come back as you saved them (see 10. Saving). Press PLAY to start (or 
 
 PLAY while the logo is up starts the music at once.
 
+With a voice bank on the FM-1, the first PLAY (or MIDI start) after switching on begins with an intro (see 8.1). Later
+PLAYs, after a rest, begin in the groove unless you arm the intro again.
+
 The music starts sparse, and the parts come in one by one until it is all there.
 
 PLAY rests it. Press it again and it begins anew, sparse as before.
@@ -73,7 +76,7 @@ PLAY rests it. Press it again and it begins anew, sparse as before.
 3. **The beat lamp.** It blinks on the beat, and is white on the first beat of a bar.
 4. **The battery.** At the far right end. It stands upright and fills from the bottom: three cells when full, then two, then one cell in red, and last an empty red case, which means it is time to charge. While the FM-1 is powered over USB, the tip of the battery lights up and it shows three cells. The emulator on the website has no battery, so none is shown there, and the tempo and the lamp sit at the right end.
 5. **The lanes.** Five rows, KICK, BASS, PERC, EVENTS and LINE. Each shows the bar that is playing, one cell for every sixteenth: a taller block is a harder hit, a dot is a rest, and a white cell marks the sixteenth sounding now. The line draws its notes by height. The lane of the part whose page you are on is brightest; a muted part is dark.
-6. **The phrase.** Eight small bars, one for each bar of the phrase; the one playing is lit. In a break, an intro or a build it counts that section's bars instead (see 8. Sections), and when a section is cued, `BREAK >`, `INTRO >`, `BUILD >` or `DROP >` waits there until the next bar. While the music is lighter (see 5.17), `LIGHTER` shows at the bottom left under the lanes, to the right of that cue if there is one.
+6. **The phrase.** Eight small bars, one for each bar of the phrase; the one playing is lit. In a break, an intro or a build it counts that section's bars instead (see 8. Sections), and when a section is cued, `BREAK >`, `INTRO >`, `BUILD >` or `DROP >` waits there until the next bar (resting, `INTRO >` says an intro is armed for the next PLAY). While the music is lighter (see 5.17), `LIGHTER` shows at the bottom left under the lanes, to the right of that cue if there is one.
 7. **The sound thrown.** The name of the one-shot sound you threw from the keys (see 6. The keys).
 8. **The left of the rule.** The name of what ALGORITHM has picked (see 4. Controls). Also what needs saying: `REC: NEXT BAR` while REC waits and `REC: BAR 1/4` while it takes (see 6. The keys), the minutes gone while AUTO PLAY is on (see 5.5), and `SAVE: KEEP IT` on GLOBAL when something is not saved.
 9. **The page.** The name of the page you are on, and a row of 17 small bars, one for each page, with the shown one lit.
@@ -105,7 +108,7 @@ Every button glows dim, and the button of the page you are on glows bright. The 
 | Button | When it lights |
 | --- | --- |
 | PLAY | While it plays. |
-| SAVE | While a break is cued or on. On GLOBAL, while something is not saved. |
+| SAVE | While a break is cued or on; resting, while an intro is armed. On GLOBAL, while something is not saved. |
 | ARP | While a build or a drop is cued. It flashes on the beats during a build. |
 | REC | Blinks quickly while it waits for the next bar, on the beats while it takes, and is lit while the keys' loop plays. |
 | OCT− | While the keys' octave is below 0. |
@@ -145,7 +148,7 @@ Only LFO does one more thing. On LINE, LINE SEQ, LINE 2 and LINE 2 SOUND, hold i
 | 4 | ALGORITHM | Picks a type, for the page you are on (see below). |
 | 5 | OCT− · OCT+ | Move the octave of the keys' sounds, one octave at a time, from one down to two up (see 6. The keys). |
 | 7 | K1 to K4 | The four knobs of the page that is shown. Knobs with a wide range (0 to 100, and FEEDBACK) move one at a step when turned slowly, two at a step when turned faster, and four when faster still. |
-| 9 | SAVE | Calls a break (see 8. Sections); tapped twice quickly, an intro (see 8.1). On GLOBAL only, it is the save button: tap to keep everything, hold for 1.5 seconds for the defaults (see 10. Saving). |
+| 9 | SAVE | Calls a break (see 8. Sections); tapped twice quickly, an intro, or resting arms one for the next PLAY (see 8.1). On GLOBAL only, it is the save button: tap to keep everything, hold for 1.5 seconds for the defaults (see 10. Saving). |
 | 10 | ARP | Calls a build, then the drop (see 8. Sections). |
 | 11 | PLAY | Plays, or rests. After a rest it begins again from the top. |
 | 12 | REC | Tap it and, from the next bar, what the keys throw is taken into a loop of up to four bars. Tap while it takes to end it there. Hold it and the loop is gone (see 6. The keys). |
@@ -177,6 +180,8 @@ The default is in brackets. A part's level and its send into the echo are on MIX
 
 ![The MAIN page: the four macros Energy, Detail, Dark and Drift, all at 50](img/screen-main.png "MAIN")
 
+(The picture is PSY's: in CHILL the third knob is FUNK.)
+
 Four macros. Each leans several things in the music at once, and each is neutral in the middle: at 50 the
 world is as it is.
 
@@ -185,7 +190,20 @@ world is as it is.
 - DETAIL (default 50): finer or plainer. Higher brings more runs in the one-shot sounds, longer, and quicker at the top, and now
   and then a quick double hit on the hats. Lower leaves them single.
 - DARK (default 50): darker and stranger, or brighter and plainer. Higher darkens the bass, leans the one-shot sounds to the low and
-  the middle, brings in harsher notes and lets the line creep and reach higher. Lower is lighter and more open.
+  the middle, brings in harsher notes and lets the line creep and reach higher. Lower is lighter and more open. This is
+  PSY's knob: in CHILL it is FUNK.
+- FUNK (default 50; CHILL's knob in DARK's place): how funky the world is. At 50 it is as it is.
+  - Down to 0: rounder, longer, plainer. The bass and the line lose some bite and hold their notes longer, the kick and
+    the hats are softer on top, and the one-shot sounds lean to fifths and octaves with fewer runs.
+  - 50 to 75: the tone and the notes change. The bass gets shorter and snappier, pops up an octave here and there and
+    opens with a wah on each note; the line swings its tone harder and plays shorter; the one-shot sounds move into a
+    brighter minor scale (dorian) and their staircases become rolls; from 63 the atmosphere holds a minor ninth chord.
+  - 75 to 100: the time changes too. The music swings (every second sixteenth comes late, at 100 nearly as late as in a
+    triplet shuffle), the late hats are accented, and quiet ghost claps join (from bar 17, as the clap itself). HALF and
+    DUB play on the eighths, which do not move, so there the bass adds one short octave pop a bar on a late sixteenth
+    (two from 88). A TRIPLET build does not swing.
+  - MODE keeps DARK and FUNK apart: each mode remembers its own value, changed over as its world begins. SAVE keeps the
+    value of the mode you are in; switched on after a SAVE in PSY, FUNK is at 50.
 - DRIFT (default 50): how much changes by itself. Higher redraws more of the one-shot sounds at each phrase, lets the bass open and
   close further, rewrites more of the line, lets breaks come on their own more often (see 8. Sections), and changes
   the bass's type at more of the drops. It also lets FILLS, GAP and the LENGTH of breaks and builds stray more often
@@ -247,7 +265,8 @@ Sections).
 
 ![The BUILD page: Type AUTO, Ending AUTO, Length 4, Voice NO VOICES](img/screen-buildpage.png "BUILD")
 
-What kind of build comes, and how it ends; and the intros' voice. Every build has its riser.
+What kind of build comes, and how it ends; and the intros' voice. Every build has its riser, but for the one bar after
+an intro (see 8.1).
 
 PSY and CHILL have builds of their own. TYPE and ENDING offer only what the mode has, and AUTO (AUTO PLAY's builds
 too) chooses from those. CHILL's builds are relaxed and dubby: ROLL, FILTER, SINK, HALF, STAIRS, DUB and STRIP,
@@ -328,7 +347,7 @@ comes in part by part. The world and the key change at these and nowhere else. T
 glides all the way through. The set begins at the tempo it is turned on with: GROOVE's TEMPO while the music rests, the
 tempo it plays at while it plays (a MIDI clock's, if one comes). Every later tempo moves as far with it, between 125 and
 206 BPM. In CHILL (MODE on GLOBAL, see 9.1) it plays a chill set: only the chill worlds, between 75 and 125 BPM, with
-ENERGY and DETAIL a little lower. Turning MODE while a set plays plans the set anew in that mode, from the mode's
+ENERGY and DETAIL a little lower, and FUNK between 35 and 80 (so it swings only now and then). Turning MODE while a set plays plans the set anew in that mode, from the mode's
 world, once the two bars of the turn are over (see MODE, on GLOBAL); until then the old world plays on, AUTO PLAY off.
 A set of 30, 60 or 90 minutes ends in a break that fades out, and then the music rests. ARP in that last break calls the music back: AUTO PLAY turns off and it goes on.
 
@@ -847,7 +866,8 @@ a build, then the drop come on
 their own. How likely it is depends on BREAKS and DRIFT together: at the defaults, about once in three blocks. See 5.3.
 During AUTO PLAY the set calls them (see 5.5).
 
-**You call them.** All of them wait for the next bar, and they work only while the music is playing.
+**You call them.** All of them wait for the next bar, and they work only while the music is playing (resting, SAVE
+twice arms an intro, see 8.1).
 
 - SAVE: a break, from the groove. In a break or a build it only says where you are. SAVE is lit while one is cued and
   while a break lasts. A break you call stays until you call the build.
@@ -865,31 +885,51 @@ During AUTO PLAY the set calls them (see 5.5).
 ### 8.1 Intros and voices
 
 An intro is a break gone further down: the kick, the bass and the percussion are out as in any break, the events and
-the line nearly gone, and the atmosphere comes up by half again (over a bar, and back down over a bar after it). It
-lasts eight bars, then its build and the drop come on their own; ARP calls them sooner, as in a break.
+the line nearly gone, and the atmosphere stays at the world's own level, as loud as in the groove. It lasts sixteen
+bars (AUTO PLAY's in the middle of a set: eight or sixteen). Then comes a build of one bar only, a quiet, dubby one
+with no roll and no riser, whatever BUILD says, and the drop.
 
 **Calling one.** While the music plays, tap SAVE twice within 0.4 seconds. The first tap calls a break, as ever; the
 second makes it an intro: `INTRO NEXT BAR`, and `INTRO >` under the phrase. If the bar line falls between your two taps,
-the break that has just begun becomes the intro (`INTRO NOW`). Under the lanes it says INTRO and counts its eight bars.
+the break that has just begun becomes the intro (`INTRO NOW`). Under the lanes it says INTRO and counts its bars.
 SAVE is lit while it is cued and while it lasts.
 
-![An intro: the lanes nearly bare, INTRO under them and its eight bars](img/screen-intro.png "An intro")
+**Starting with one.** While the music rests (on any page but GLOBAL), tap SAVE twice within 0.4 seconds: `INTRO ON PLAY`,
+`INTRO >` on the screen and SAVE lit. The next PLAY or MIDI start or continue then begins with the intro. Tap twice
+again to disarm it (`INTRO OFF`). With a voice bank on the FM-1, the first PLAY or MIDI start after switching on begins
+with one by itself (AUTO PLAY's sets bring their own). Without a bank an armed intro runs without a voice.
 
-**The voice.** With a voice bank on the FM-1 (below), an intro speaks. From its second bar a clip plays, and a second
-one after it if two bars or more are left. Each clip gets one of six treatments, never the same one twice running:
+![An intro: the lanes nearly bare, INTRO under them and its bars](img/screen-intro.png "An intro")
+
+**The voice.** With a voice bank on the FM-1 (below), an intro brings one clip, toward its end: it fills about the
+last five bars before the intro's last bar. A clip shorter than that is said again, whole while that fits, then its
+last words, at most four times in all, each on a beat; a longer one just starts earlier. It always ends where the last
+bar begins, and it never starts before the third bar. A clip too long for the room (a very fast tempo from a MIDI
+clock) starts in the third bar and runs over.
+
+Each clip gets one of six treatments, never the same one twice running. It starts nearly dry, so the words are clear,
+and grows stranger the longer it goes, over all its repeats, the most at the very end: a hall, then a phaser, a sway,
+an octave below, a band closing in, a crush and a chop on the sixteenths. Each treatment has its own share of each:
 
 | Treatment | How it sounds |
 | --- | --- |
-| DEEP | A tone lower, a long hall; its last words thrown into the echo. |
-| RADIO | Through a narrow band at first, opening up as it goes, with a phaser; thrown into the echo. |
-| GHOST | Its first words backwards first, swelling in, then as spoken; a long hall, swaying left and right. |
-| OCTAVE | An octave below it as well, a hall, a phaser. |
-| STUTTER | Its first syllable three times; thrown into the echo, swaying. |
-| MELT | Lower still, the longest hall, a slow phaser. |
+| DEEP | A tone lower, the hall growing long. |
+| RADIO | Closing into a narrow radio band, crushed, a strong phaser. |
+| GHOST | Swaying ever wider in a long hall; its repeats swell in backwards. |
+| OCTAVE | The octave below it coming up strongly. |
+| STUTTER | Chopped on the sixteenths, swaying. |
+| MELT | Lower still, the longest hall, a slow strong phaser. |
+
+**The last word's echo.** Every play is sent into the echo, more as it goes, and its last 0.7 seconds are thrown in at
+twice the voice's strength. The very last words are held: the echo is emptied of everything else, its FEEDBACK goes to
+100, nothing else is fed into it and it comes back a little louder. So the word keeps coming back through the intro's
+last bar and the build. From
+the drop the FEEDBACK goes back to the knob's value over one bar, and the other parts return to the echo with it.
 
 The voice is evened out and sits about as loud as the intro's music. It follows ATMOS's LEVEL on MIX (see 5.15): turn
 that down and the voice goes down with the atmosphere. STOP, a new world (MODE's too, as it begins, two bars on) and
-the defaults end it within 20 ms, and no other clip follows in that intro.
+the defaults end it within 20 ms, and it is not repeated in that intro. (A new world before the voice starts: the clip is
+chosen again, for that world.)
 
 **Which voice.** VOICE on BUILD (K4) picks it: AUTO, or one clip by its name, which then speaks in every intro. VOICE
 is not saved: after a restart it is AUTO again. AUTO picks a clip the set has not played yet from the world's group,
@@ -952,7 +992,7 @@ and fine, and nine for psy-chill (see 9.1).
 ### 9.1 Chill mode
 
 Turn MODE on GLOBAL to CHILL and the FM-1 plays psy-chill: nine worlds of their own, from 76 to 116 BPM, slower and
-rounder, the bass often in half time or dub. PRESETS then goes round these nine only, slowest to fastest; turn MODE back
+rounder, the bass often in half time or dub. MAIN's third knob is FUNK here (see 5.1). PRESETS then goes round these nine only, slowest to fastest; turn MODE back
 to PSY for the eight above. While it plays, a turn of MODE takes two bars to get there, the tempo gliding (see MODE,
 on GLOBAL). The FM-1 always starts in CHILL, in STILL WATER (see 2. Starting up).
 
@@ -964,7 +1004,7 @@ updating, a crash) stay black.
 | --- | --- | --- | --- | --- |
 | STILL WATER | 76 | D | 16 bars | The calmest: the kick as ever, a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. This is the world you start in. |
 | FERN CAVE | 78 | D# | 16 bars | Deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a rare low line. |
-| NIGHT BLOOM | 82 | E | 16 bars | Dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low. For its dark chord, turn Dark up. |
+| NIGHT BLOOM | 82 | E | 16 bars | Dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low. |
 | SLOW COMET | 86 | F# | 16 bars | Space chill: a bright high line floating with a wah, the atmosphere up, more of the high sounds thrown. |
 | CLAY DRUMS | 90 | G | 8 bars | Organic: a woody clap, long hats like shakers, a ride, gurgling sounds thrown, a sparse bass, a plucked line. |
 | DUST LANTERN | 94 | F | 8 bars | Downtempo with drive: the roll most of the time, a warm gliding line. |

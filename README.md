@@ -13,6 +13,9 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
   SLOW TIDE, AMBER ORBIT, STILL WATER, FERN CAVE, NIGHT BLOOM, SLOW COMET, CLAY DRUMS, DUST LANTERN), down to 75 BPM, the
   bass in half time or dub. AUTO PLAY plays them too, between 75 and 125 BPM. A turn of MODE while it plays takes two
   bars: the old world plays on while the tempo glides to the new world's, then the new world begins.
+- **FUNK in CHILL.** MAIN's third knob is FUNK there instead of DARK. 0: rounder, longer, plainer. 50: CHILL as it is.
+  Up to 75: a shorter, snappier bass with octave pops and a wah, a wahier line, dorian sounds, a minor ninth chord. Up
+  to 100: swing, ghost claps and, in HALF and DUB, short bass pops between the eighths. PSY's DARK is as it was.
 - **TEMPO's ring** shows only the range a world can reach (from the slowest it may go to 20 above its own).
 - **It starts in STILL WATER, paused.** Always in the slowest world (CHILL), whatever world and mode were saved; knobs,
   Lights and Theme come back as saved. After the logo it waits for PLAY (or MIDI start).
@@ -35,11 +38,13 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
   and sounds a little warmer.
 - **FEEDBACK to 120, in both modes.** Over 95 the echo is held under about -6 dB instead of growing louder; over 100 it
   is crushed too, every repeat again (at 120 about 4 bits, an eighth of the rate): a chiptune's echo.
-- **Intros with a voice.** SAVE tapped twice quickly calls an intro: a break gone much deeper, eight bars, in which a
-  spoken clip plays under one of six psy treatments (a long hall, a throw into the echo, backwards, an octave below,
-  a stutter, a slow melt). The clips are your own, sent over USB with `tools/voices.py`; BUILD's K4 picks one, or AUTO.
-  AUTO PLAY begins its sets in one; then one comes between two chapters 20 minutes or more after the last, and after
-  30 minutes at the next break that is not a short one.
+- **Intros with a voice.** SAVE tapped twice quickly calls an intro: a break gone much deeper, sixteen bars, the
+  atmosphere at its own level. Toward its end one spoken clip plays, repeated to fill about five bars, starting nearly
+  dry and growing stranger through one of six psy treatments. The echo of its last word is held at feedback 100 through
+  a one-bar dub build and let go over the first bar of the drop. Resting, SAVE twice arms the intro for the next PLAY,
+  and with voices on the FM-1 the first PLAY after power-on begins with it. The clips are your own, sent over USB with
+  `tools/voices.py`; BUILD's K4 picks one, or AUTO. AUTO PLAY begins its sets in one; then one comes between two
+  chapters 20 minutes or more after the last, and after 30 minutes at the next break that is not a short one.
 - **Its own name.** The logo puts 癒 (to heal, at ease) over RhinoTiger's 犀虎, with CHILL and RHINOTIGER between
   them; the package is `chillrhinotiger.fwsc`, and it shows over USB-MIDI as ChillRhinoTiger FM-1.
 
@@ -56,7 +61,7 @@ percussion, line, sounds, atmosphere and breaks; the knobs work inside it (see t
 | --- | --- | --- | --- |
 | STILL WATER | 76 | D | The calmest: a soft bass, the atmosphere all the way up, hardly a line, few sounds thrown. The world it starts in. |
 | FERN CAVE | 78 | D# | Deep psydub: mostly DUB, a dark bass and dark hats, low sounds, a rare low line. |
-| NIGHT BLOOM | 82 | E | Dark psybient: mostly HALF, a line creeping by semitones, low sounds. Turn DARK up for its dark chord. |
+| NIGHT BLOOM | 82 | E | Dark psybient: mostly HALF, a line creeping by semitones, low sounds. |
 | SLOW COMET | 86 | F# | Space chill: a bright high line floating with a wah, the atmosphere up, high sounds. |
 | CLAY DRUMS | 90 | G | Organic: a woody clap, long shaker-like hats, a ride, gurgling sounds, a sparse bass, a plucked line. |
 | DUST LANTERN | 94 | F | Downtempo with drive: the roll most of the time, a warm gliding line. |
@@ -108,7 +113,7 @@ it: back it up first.
 | Control | Does |
 |---|---|
 | SELECT | turns through the 16 pages, MAIN to GLOBAL |
-| HOME | MAIN: the four macros Energy, Detail, Dark, Drift; again: GROOVE (Tempo, Root, Fills, Sit out) |
+| HOME | MAIN: the four macros Energy, Detail, Dark (CHILL: FUNK), Drift; again: GROOVE (Tempo, Root, Fills, Sit out) |
 | SEQ | BREAK (Breaks, Length, Gap, Morph); again: BUILD (type, ending, length); again: AUTO (AUTO PLAY, Minutes, Seed, Perform) |
 | SEL | KICK (Tune, Drive, Punch, Decay); again: BASS (Bite, Decay, Length, Drive) |
 | ENV | PERC (Hats, Open, Clap, Tone); again: EVENTS (Density, Runs, Pitch, Spread) |
