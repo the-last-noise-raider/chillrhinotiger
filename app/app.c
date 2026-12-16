@@ -40,7 +40,7 @@
  *  13 LINE 2 (LFO, a third)  the line's second voice, B: K1 Mode (how it shares the phrase: OFF, AUTO, FILL, ANSWER
  *                            1/2, ANSWER 1, ANSWER 2, ANSWER 4, CANON), K2 its Level, K3 its Octave (-1 one under A's,
  *                            +0 A's, +1 one over), K4 its Density;
- *                            ALGORITHM its type (A's FM voice: SAME, A's type; or ACID .. TWIN, the line's)
+ *                            ALGORITHM its type (A's FM voice: SAME, A's type; or ACID .. TWIN, the line's; CHILL: FLUTE, WHISTLE too)
  *  14 LINE 2 SOUND (LFO, a fourth)  B's sound, moved from A's (50: as A's): K1..K4 Tone (darker, brighter), Decay
  *                            (its fall and its notes shorter, longer), Mod (its own: 0 none; low, its modulation
  *                            swinging on the beat's divisions, a wobble; high, fast, its level too, a buzz), Drive
@@ -1649,7 +1649,7 @@ static void input(void)
         ps_line_style(c);
         app_say("STYLE", ps_line_style_name(c));
     } else if (e != 0 && (ui.page == PG_LINE_B || ui.page == PG_LINE_BS)) {   /* LINE 2, its SOUND: B's type */
-        int n = PS_NLBTYPE, c = (ps_line_b_type_now() + (int)e % n + n) % n;
+        int n = ps_line_b_ntypes(), c = (ps_line_b_type_now() + (int)e % n + n) % n;
         ps_line_b_type(c);
         app_say("LINE 2", ps_line_b_type_name(c));
     } else if (e != 0 && algo_part() >= 0) {      /* a part's page: its type */
@@ -2799,6 +2799,18 @@ int app_expect(const char *what, int *got)
         *got = ps_colour_now();
     else if (!strcmp(what, "line_type"))     /* the line's type, 0.. (ps_ntypes) */
         *got = ps_type_now(PART_LINE);
+    else if (!strcmp(what, "line_ntypes"))   /* how many types the line has now (PSY's 9, CHILL's 11); LINE 2's */
+        *got = ps_ntypes(PART_LINE);
+    else if (!strcmp(what, "lb_ntypes"))
+        *got = ps_line_b_ntypes();
+    else if (!strcmp(what, "line_hz_reset"))   /* (a script's: the winds' measures from now; 0) */
+        *got = ps_host_wind(0);
+    else if (!strcmp(what, "line_hz_min") || !strcmp(what, "lb_hz_min"))   /* A's, B's lowest wind note, Hz */
+        *got = ps_host_wind(what[1] == 'b' ? 2 : 1);
+    else if (!strcmp(what, "line_notes") || !strcmp(what, "lb_wind_notes"))   /* and how many */
+        *got = ps_host_wind(what[1] == 'b' ? 4 : 3);
+    else if (!strcmp(what, "line_gate_max")) /* A's longest wind note, tenths of a step */
+        *got = ps_host_wind(5);
     else if (!strcmp(what, "line_style"))    /* LINE SEQ's ALGORITHM: 0 AUTO, 1 SPARSE, 2 RIFF */
         *got = ps_line_style_now();
     else if (!strcmp(what, "line_riff"))     /* the line a riff now */

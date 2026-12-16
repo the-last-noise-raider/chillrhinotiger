@@ -96,6 +96,7 @@ typedef struct {
     float line_ratio, line_index, line_ms;   /* its FM: ratio, the modulation and its fall (ms to 1/e) */
     float line_gate;                   /* its notes' length, of their step */
     float line_wah;                    /* the modulation swinging with the note, 0..1 */
+    uint8_t line_type;                 /* the type it plays by itself (0: its own FM voice; a chill world's FLUTE) */
     uint8_t vg;                        /* its voice group: the bank's clips it speaks first (vox.c). CHILL: 0 deep and
                                         * dark, 1 space and width, 2 earthy, 3 moving; PSY: 4 deep and heavy, 5 cold and
                                         * tight, 6 bouncing and bright */
@@ -200,7 +201,7 @@ static const world_t W[PS_NWORLD] = {
      .hat_ms = 18, .open_ms = 90, .hat_hp = 0.64f, .clap_hz = 750,
      .ev_density = 2, .ev_low = 40, .ev_mid = 40, .ev_runs = 0, .atmos = 1.0f, .brk = 16,
      .line = 0.1f, .line_dens = 0.15f, .line_oct = 24, .line_range = 5, .line_chrom = 0, .line_slide = 60,
-     .line_ratio = 1.0f, .line_index = 0.8f, .line_ms = 200, .line_gate = 0.95f, .line_wah = 0.1f},
+     .line_ratio = 1.0f, .line_index = 0.8f, .line_ms = 200, .line_gate = 0.95f, .line_wah = 0.1f, .line_type = PS_LINE_FLUTE},
     /* deep psydub: mostly DUB, a dark bass and dark hats, the sounds thrown low, a rare low line */
     {.name = "FERN CAVE", .vg = 0, .bpm = 78, .root = 27, .half = 20, .dub = 55, .bk = {5, 0, 20, 0, 0, 0, 10, 0, 15, 0, 5, 0, 30, 20}, .skip = 5,
      .turn = 25, .tk = {35, 40, 5, 15, 5},
@@ -208,7 +209,7 @@ static const world_t W[PS_NWORLD] = {
      .hat_ms = 22, .open_ms = 90, .hat_hp = 0.58f, .clap_hz = 700,
      .ev_density = 3, .ev_low = 60, .ev_mid = 30, .ev_runs = 5, .atmos = 0.7f, .brk = 16,
      .line = 0.2f, .line_dens = 0.2f, .line_oct = 12, .line_range = 5, .line_chrom = 20, .line_slide = 50,
-     .line_ratio = 1.0f, .line_index = 2.0f, .line_ms = 140, .line_gate = 0.85f, .line_wah = 0.5f},
+     .line_ratio = 1.0f, .line_index = 2.0f, .line_ms = 140, .line_gate = 0.85f, .line_wah = 0.5f, .line_type = PS_LINE_FLUTE},
     /* dark psybient: mostly HALF, a line creeping by semitones, the sounds thrown low */
     {.name = "NIGHT BLOOM", .vg = 0, .bpm = 82, .root = 28, .half = 50, .dub = 20, .bk = {5, 0, 15, 0, 0, 0, 10, 0, 20, 0, 5, 0, 30, 20},
      .turn = 30, .tk = {30, 45, 10, 5, 10},
@@ -686,17 +687,22 @@ enum { CMD_KEY, CMD_FX, CMD_MUTE, CMD_OUT, CMD_FILL, CMD_TYPE, CMD_REC, CMD_HALF
 static const char *const TYPE_NAME[6][PS_NTYPE] = {   /* PART_*; as many as each has */
     [PART_KICK] = {"SOLID", "HARD", "KNOCK", "ZIP", "CRACK"},
     [PART_BASS] = {"ROUND", "BITTEN", "METAL", "HOLLOW", "SNAP", "NASAL"},
-    [PART_LINE] = {"ACID", "GLASS", "GROWL", "REED", "BEND", "CRUSH", "PLUCK", "YOI", "TWIN"},
+    [PART_LINE] = {"ACID", "GLASS", "GROWL", "REED", "BEND", "CRUSH", "PLUCK", "YOI", "TWIN", "FLUTE", "WHISTLE"},
     [PART_PERC] = {"HISS", "TIN", "TICK", "GRIT", "SEED"},
     [PART_EVENTS] = {"ALIVE", "METAL", "LIQUID", "SHARD", "GHOST", "RATCHET"},
     [PART_ATMOS] = {"MIST", "CHIME", "DRONE", "GRAIN", "PULSE"},
 };
+static int ln_chill_now(void)          /* the world heard is a chill one (a MODE turn's glide: the old one still;
+                                        * stopped: the one wanted, as the render takes no world till it plays) */
+{
+    return ps_world_is_chill(playing && s.tick > 0u ? world : want_world);
+}
 static uint32_t ntypes(int part)
 {
     uint32_t n = 0;
     while (n < PS_NTYPE && TYPE_NAME[part][n])
         n++;
-    return n;
+    return part == PART_LINE && !ln_chill_now() ? PS_NLINE_PSY : n;
 }
 /* the atmos's types (ALGORITHM on the ATMOS page), its values moving from one to the next:
  *   MIST   the world's own: soft, a fifth's shimmer
@@ -767,10 +773,11 @@ int ps_colour_now(void) { return s.type[PART_BASS]; }
 void ps_line_new(void) { line_new = 1; }
 void ps_line_b_type(int t)
 {
-    if (t >= 0 && t < PS_NLBTYPE)
+    if (t >= 0 && t < ps_line_b_ntypes())
         cmd_post((uint32_t)CMD_TYPE << 16 | 7u << 8 | (uint32_t)t);   /* (7: B's) */
 }
 int ps_line_b_type_now(void) { return ln.b_type; }
+int ps_line_b_ntypes(void) { return (int)ntypes(PART_LINE) + 1; }
 void ps_line_style(int v)
 {
     if (v >= 0 && v < LS_N)
@@ -811,6 +818,36 @@ void ps_kit(int turns)
         kit_fwd += (uint32_t)turns;
     else
         kit_back += (uint32_t)-turns;
+}
+
+/* the winds are CHILL's: PSY's world heard, A's, B's and the kits kept are rid of them (no dice). And a world's own
+ * type (line_type: the flute worlds): on as the world comes, where the line is as the world's voice (ACID), off again
+ * with a world without it, unless the line was turned meanwhile */
+static struct { uint8_t world, gave; } wind = {2, 0};
+static void wind_sync(void)
+{
+    int to = playing && s.tick > 0u ? world : want_world, k;
+    uint8_t own = W[to].line_type;
+    if (!ps_world_is_chill(to)) {
+        if (s.type[PART_LINE] >= PS_NLINE_PSY)
+            s.type[PART_LINE] = 0;
+        if (ln.b_type > PS_NLINE_PSY)  /* (B's: SAME, then the line's) */
+            ln.b_type = 0;
+        for (k = 0; k < KIT_HIST; k++)
+            if (kit.hist[k][PART_LINE] >= PS_NLINE_PSY)
+                kit.hist[k][PART_LINE] = 0;
+    }
+    if (to == wind.world)
+        return;
+    if (own && s.type[PART_LINE] == 0u) {
+        s.type[PART_LINE] = own;
+        wind.gave = 1;
+    } else if (!own && wind.gave) {
+        if (s.type[PART_LINE] == W[wind.world].line_type)
+            s.type[PART_LINE] = 0;
+        wind.gave = 0;
+    }
+    wind.world = (uint8_t)to;
 }
 
 static uint32_t kit_heard(void)        /* the parts heard now, 1 << PART_* (and the groove's, where AUTO's) */
@@ -858,6 +895,8 @@ static void kit_forward(int n)         /* n parts or so, or the groove, another 
     for (p = 0; p < NPART; p++)
         if (pick >> p & 1u)
             s.type[p] = (uint8_t)((s.type[p] + 1u + rnd() % (ntypes((int)p) - 1u)) % ntypes((int)p));
+    if (pick >> PART_LINE & 1u)        /* (the line turned: no longer the world's) */
+        wind.gave = 0;
     if (pick >> KIT_GROOVE & 1u) {     /* the groove: another shape than this bar's, four bars */
         static const uint8_t PSY[3] = {0, 1, 3}, CHILL[3] = {0, 4, 5};   /* (a chill world's: the roll, HALF, DUB) */
         const uint8_t *shape = ps_world_is_chill(world) ? CHILL : PSY;
@@ -919,6 +958,8 @@ static void kit_step(void)
             for (p = 0; p < NPART; p++)
                 s.type[p] = kit.hist[kit.top][p];
         }
+        if (s.type[PART_LINE] != was[PART_LINE])   /* (back to the world's own type: the world's again) */
+            wind.gave = W[wind.world].line_type && s.type[PART_LINE] == W[wind.world].line_type;
         for (p = 0; p < NPART; p++)
             if (s.type[p] != was[p])
                 pick |= 1u << p;
@@ -1122,9 +1163,11 @@ static void cmd_do(uint32_t c)         /* (render, as a block begins) */
         fx.gap_req = 1;
         break;
     case CMD_TYPE:
-        if ((c >> 8 & 7u) < NPART && (c & 255u) < ntypes((int)(c >> 8 & 7u)))
+        if ((c >> 8 & 7u) < NPART && (c & 255u) < ntypes((int)(c >> 8 & 7u))) {
             s.type[c >> 8 & 7u] = (uint8_t)(c & 255u);
-        else if ((c >> 8 & 7u) == 7u && (c & 255u) < PS_NLBTYPE)   /* the line's B */
+            if ((c >> 8 & 7u) == PART_LINE)
+                wind.gave = 0;
+        } else if ((c >> 8 & 7u) == 7u && (c & 255u) < (uint32_t)ps_line_b_ntypes())   /* the line's B */
             ln.b_type = (uint8_t)(c & 255u);
         else if ((c >> 8 & 7u) == 6u && (c & 7u) < LS_N)      /* the line's style */
             ln.style = (uint8_t)(c & 7u);
@@ -1383,6 +1426,8 @@ void ps_init(void)
     ln.rf_rng = 0x3C6EF372u;           /* (the riff's own dice) */
     ln.style = LS_AUTO;
     ln.auto_style = LS_SPARSE;
+    wind.world = 2, wind.gave = 0;
+    LNA.nz = 0x2545F491u, LNB.nz = 0x7A5B9C11u;   /* (the winds' breath: each voice's own dice) */
     rf_draw();
     ev.last_type = -1;
     ev.rk = -1;
@@ -3002,6 +3047,7 @@ static void flush_states(void)         /* as a block begins: what decays towards
     s.c_low = fm_flush(s.c_low), s.c_band = fm_flush(s.c_band), s.p_lp[0] = fm_flush(s.p_lp[0]), s.p_lp[1] = fm_flush(s.p_lp[1]);
     LNA.lp = fm_flush(LNA.lp), LNB.lp = fm_flush(LNB.lp), LNA.dlp = fm_flush(LNA.dlp), LNB.dlp = fm_flush(LNB.dlp);
     LNA.slp = fm_flush(LNA.slp), LNB.slp = fm_flush(LNB.slp);
+    LNA.wbl = fm_flush(LNA.wbl), LNB.wbl = fm_flush(LNB.wbl), LNA.wbb = fm_flush(LNA.wbb), LNB.wbb = fm_flush(LNB.wbb);
     fx.wet = fm_flush(fx.wet), fx.lo_g = fm_flush(fx.lo_g), fx.hi_g = fm_flush(fx.hi_g);
     fx.band_g = fm_flush(fx.band_g), fx.fl_g = fm_flush(fx.fl_g), fx.riser_g = fm_flush(fx.riser_g), fx.gate_g = fm_flush(fx.gate_g);
     fx.wash_g = fm_flush(fx.wash_g), fx.dub_g = fm_flush(fx.dub_g), fx.frz_g = fm_flush(fx.frz_g), fx.ret_lift = fm_flush(fx.ret_lift);
@@ -3258,6 +3304,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
               ? 30.0f * fm_exp2f(4.5f * build_progress()) : 0.0f;
         lp_on = s.sec == SEC_BUILD && s.bk == PS_BUILD_SINK && !build_breath(tk / TPB % 4u);
     }
+    wind_sync();
     if (!playing)                      /* stopped: the kit at once */
         kit_step();
     {   /* the second core's pieces (core2_job): this block's atmos and the last block's B from their buffers; the
@@ -3342,6 +3389,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
 #endif
                         world = to;
                         w = &W[world];
+                        wind_sync();   /* (before the kit and the first notes) */
                         tempo(w);      /* (a glide ends here) */
                     }
                 }
