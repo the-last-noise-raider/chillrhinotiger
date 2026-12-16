@@ -11,8 +11,8 @@ RhinoTiger's eight worlds, its effects and its echo as they were; the changes ar
 
 - **A chill mode.** GLOBAL's MODE turns between PSY and CHILL. CHILL has nine psy-chill worlds of its own in 21 parts (STILL WATER
   1 and 2 up to SLOW COMET 1 to 3), 76 to 120 BPM. They make one route: it builds up, takes a breather in its second
-  half, rises to a climax and comes down again. PRESETS steps through it and AUTO PLAY plays it, leaving parts out to
-  fit 30, 60 or 90 minutes. From one part to the next the tempo glides over two bars. A turn of MODE while it plays
+  half, rises to a climax and comes down again. PRESETS steps through it and AUTO PLAY plays it in order, from the part it
+  is turned on in. From one part to the next the tempo glides over two bars. A turn of MODE while it plays
   takes two bars too: the old world plays on while the tempo glides to the new world's, then the new world begins.
 - **FUNK in CHILL.** MAIN's third knob is FUNK there instead of DARK. 0: rounder, longer, plainer. 50: CHILL as it is.
   Up to 75: a shorter, snappier bass with octave pops and a wah, a wahier line, dorian sounds, a minor ninth chord. Up

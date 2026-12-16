@@ -19,7 +19,7 @@
  * (125 to 206).
  *
  * In MODE CHILL a chill set: no curve and no draw of worlds, but CHILL's route (psy.c ROUTE) from the world it is turned
- * on in, a chapter a part, some parts left out for its length (au_route); how high a chapter stands is its part's, its
+ * on in, a chapter a part, as many parts in a row as its length takes (au_route); how high a chapter stands is its part's, its
  * tempo and its key the part's too (the tempos all moved as far as the first was from its world's). 75 to 125, ENERGY
  * and DETAIL a little lower (au_range).
  *
@@ -154,42 +154,14 @@ static int au_key(int root, int up)      /* the next key from root: near ones, n
 }
 
 /* WHICH PARTS A CHILL SET PLAYS: their places in the route into out, how many returned; from: the place it begins at.
- * 30 minutes 6 parts, 60 10, 90 15: the first, the breather, the climax and the last two (the comedown) always, the rest
- * spread evenly (the widest gap halved, again and again). Turned on past the breather: that part, then a set from the
- * route's start. Without end: every part, round and round. */
+ * One part after the other in the route's order, none left out, on from its end with its first: 30 minutes 6 parts,
+ * 60 10, 90 15, without end every part. Who wants to be further on picks the part before PLAY. */
 static int au_route(int len, int from, uint8_t out[AU_NCH])
 {
     static const uint8_t PARTS[AU_NLEN] = {6, 10, 15, PS_NROUTE};
-    enum { BREATHER = 14, CLIMAX = 17, LAST = PS_NROUTE - 1 };
-    int n = 0, want = PARTS[len], i, k, gap;
-    if (len == AU_LEN_ENDLESS) {
-        for (; n < PS_NROUTE; n++)
-            out[n] = (uint8_t)((from + n) % PS_NROUTE);
-        return n;
-    }
-    if (from > BREATHER) {
-        out[n++] = (uint8_t)from;
-        from = 0;
-        want--;
-    }
-    k = n;
-    out[n++] = (uint8_t)from;
-    out[n++] = BREATHER == from ? CLIMAX : BREATHER;
-    if (BREATHER != from)
-        out[n++] = CLIMAX;
-    out[n++] = LAST - 1;
-    out[n++] = LAST;
-    while (n - k < want) {
-        int at = -1;
-        for (gap = 1, i = k; i + 1 < n; i++)
-            if (out[i + 1] - out[i] > gap)
-                gap = out[i + 1] - out[i], at = i;
-        if (at < 0)
-            break;                       /* (every part from there on is in) */
-        for (i = n++; i > at + 1; i--)
-            out[i] = out[i - 1];
-        out[at + 1] = (uint8_t)(out[at] + gap / 2);
-    }
+    int n;
+    for (n = 0; n < PARTS[len]; n++)
+        out[n] = (uint8_t)((from + n) % PS_NROUTE);
     return n;
 }
 

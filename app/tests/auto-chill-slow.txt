@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
 # AUTO PLAY in CHILL from the route's first world: a chill set (set 12, 30 minutes) turned on in STILL WATER 1, 76.
-# It begins there and climbs along the route (its chapters reach over 100), never under 75 or over 125.
+# It begins there and climbs along the route (30 minutes: the first six parts, up to NIGHT BLOOM 2 at 86), never under 75 or over 125.
 # (ChillRhinoTiger boots in CHILL, paused: this script plays PSY, saved in the logo, from where RhinoTiger's
 # play began, the logo's end)   (was: the logo, then the play)
 tap GLO
@@ -49,8 +49,8 @@ expect autoplay 1
 expect playing 1
 expect bpm 76               # it begins where it was turned on
 expect au_lo >74
-expect au_hi >100
-expect au_hi <126
+expect au_hi >82
+expect au_hi <95
 wait 240000
 expect bpm >74
 expect bpm <126
