@@ -101,11 +101,12 @@ enum { P_ENERGY, P_DETAIL, P_DARK, P_DRIFT,                  /* MAIN: the macros
                                                               * often a phrase turns to the other; the line's and the
                                                               * riff's Density and Mutate, less or more (50: as theirs) */
        P_KICK_SEND, P_BASS_SEND,                             /* MIX: the kick's, the bass's into the echo (CHILL only) */
-       P_WOOD_PATTERN, P_WOOD_LEVEL, P_WOOD_TUNE, P_WOOD_DENSITY,   /* a second PERC page's, to come: kept in the
-                                                              * settings already, no sound, no knob yet (pattern 0:
-                                                              * off; level 0: silent). A saved value outside the
-                                                              * table's range drops the whole record: widen the
-                                                              * ranges as need be, do not narrow them */
+       P_WOOD_PATTERN, P_WOOD_LEVEL, P_WOOD_TUNE, P_WOOD_DENSITY,   /* WOOD, PERC's second page (CHILL only): the woody
+                                                              * percussion's pattern (0 the world's own, 1 off: ps_wood_name)
+                                                              * and level (0 the world's), its semitones, how many strokes
+                                                              * (50: as written). 0 and 0 are what older records hold. A
+                                                              * saved value outside the table's range drops the whole
+                                                              * record: widen the ranges as need be, do not narrow them */
        P_NPARAMS };
 typedef struct {
     const char *name;
@@ -155,6 +156,11 @@ ps_motif_t *ps_auto_motif(int *id);    /* one to fill (the last one handed out g
 int ps_world_now(void);                /* the world chosen (the next bar's, if it changes) */
 int ps_world_bpm(int w);               /* a world's own */
 int ps_world_root(int w);
+const char *ps_wood_name(int v);       /* P_WOOD_PATTERN's values */
+#ifdef PLAT_HOST
+int ps_host_wood(int which);           /* (the host's checks) the wood: 0 counted from now; 1 its strokes, 2 which sounds
+                                        * struck (bits), 3 its peak x1000, 4 the last stroke's pitch, Hz */
+#endif
 const char *ps_echo_time_name(int v);  /* P_ECHO_TIME's values */
 const char *ps_phase_name(int p, int v);   /* P_BREAKS .. P_GAP's values as the screen says them */
 
@@ -197,8 +203,15 @@ const char *ps_end_name(int k);
 /* the bass's shape (ALGORITHM on GROOVE): AUTO (the world's: K-B-B-B, now and then a gallop, an offbeat, a bar of
  * triplets; a chill world's HALF and DUB too), or one held: K-B-B-B, GALLOP, OFFBEAT, HALF (half time: the kick on 1 and
  * 3, an eighth's roll after each, the clap on 3), DUB (the kick on 1 and on 3's "and", three long notes between) (from
- * the next bar, no triplets) */
-enum { PS_SHAPE_AUTO, PS_SHAPE_ROLL, PS_SHAPE_GALLOP, PS_SHAPE_OFF, PS_SHAPE_HALF, PS_SHAPE_DUB, PS_NSHAPE };
+ * the next bar, no triplets). CHILL has six more, held only (AUTO never takes them; psy.c GROOVE): ONE DROP, STEPPER,
+ * BROKEN, LAZY, TUMBLE, BREATH. PSY's ALGORITHM goes round the first PS_NSHAPE_PSY */
+enum { PS_SHAPE_AUTO, PS_SHAPE_ROLL, PS_SHAPE_GALLOP, PS_SHAPE_OFF, PS_SHAPE_HALF, PS_SHAPE_DUB, PS_NSHAPE_PSY,
+       PS_SHAPE_ONEDROP = PS_NSHAPE_PSY, PS_SHAPE_STEPPER, PS_SHAPE_BROKEN, PS_SHAPE_LAZY, PS_SHAPE_TUMBLE,
+       PS_SHAPE_BREATH, PS_NSHAPE };
+#ifdef PLAT_HOST
+int ps_host_kv(int which);             /* (the host's checks) the kicks as struck, bar by bar, in the groove: 0 counted from
+                                        * now; 1 how many different bars, 2 the longest run of the same one */
+#endif
 void ps_bass_shape(int k);
 int ps_bass_shape_now(void);
 int ps_bar_shape(void);                /* the shape the bar now plays (PS_SHAPE_*; triplets: ROLL) */
