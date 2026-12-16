@@ -56,9 +56,9 @@
  *                            it all (tapped: as it is let go); held 1.5 s, every knob of every page back where it
  *                            began (the world's own sound: the knobs move from it), not kept until SAVE (SAVE lit);
  *                            the world, the lights and the theme stay
- * A value set but not yet the music's (it waits for the beat) is drawn in the pending colour, green for a small change,
- * redder the bigger (pend_col): a world, a MODE, SAVE's glide, the bass's shape, the kit.
- * PRESETS: the world, from the next bar (the header's name changes, till then in the pending colour, resting white a
+ * A value set but not yet the music's (it waits for the beat, a phrase, a build) is marked: a number in a colour, green
+ * for a small change, redder the bigger (pend_col); a word (a world's, a shape's, ...) blinking (pend_knob).
+ * PRESETS: the world, from the next bar (the header's name changes, till then blinking, resting white a
  * moment; no message over the BPM). PLAY:
  * play or rest. ALGORITHM: the type of the page's part (the bass's: a drop chooses another on its own); on LINE 2 the line's second voice's; on GROOVE the bass's shape, on ECHO the echo's kind; on MAIN the kit (forward: one part or a few of
  * those heard another type as the next bar begins, more turns more parts, and the groove another shape for four
@@ -403,7 +403,7 @@ static int page_lane(int p)              /* the lane a page acts on (the screen 
          : p >= PG_LINE && p <= PG_LINE_BS ? LANE_LINE : -1;
 }
 
-enum { MSG_MODE = 1, MSG_SHAPE, MSG_KIT };   /* ui.msg_pend */
+enum { MSG_MODE = 1, MSG_SHAPE, MSG_KIT, MSG_KNOB };   /* ui.msg_pend */
 
 static struct {
     char msg[2][32];
@@ -441,6 +441,7 @@ static struct {
     float meter_s[NPART];                /* the mix's meters as drawn (falling back) */
     uint8_t msg_kit;                     /* the message a kit's: its words its parts' types, in their hues (the parts) */
     uint8_t msg_pend;                    /* the message's second part a value that may wait for the beat (MSG_*) */
+    uint8_t msg_page, msg_k;             /* (MSG_KNOB: the knob it says) */
     int8_t thrown_type;
     uint8_t page;
     uint8_t redraw;
@@ -983,7 +984,7 @@ static void mode_set(int chill)
     ps_bass_shape(PS_SHAPE_AUTO);
     ps_world(w);
     mode_pend = 1;
-    ui.world_until = plat_ms() + 400u;   /* (as PRESETS does; playing, the name is in the pending colour) */
+    ui.world_until = plat_ms() + 400u;   /* (as PRESETS does; playing, the name blinks) */
 }
 static void mode_frame(void)             /* each frame: a MODE turned, its glide begun, then over (resting: at once) */
 {
@@ -1019,6 +1020,15 @@ static int save_lit_now(void)            /* SAVE's light: on GLOBAL, unsaved; el
          : ps_ui.section == SEC_BREAK || ps_ui.cued == PS_CUE_BREAK || ps_ui.cued == PS_CUE_INTRO;
 }
 
+/* a knob's value said in the header (pending: marked there too) */
+static void say_knob(int page, int k, const char *t)
+{
+    app_say(knob_name(page, k), t);
+    ui.msg_pend = MSG_KNOB;
+    ui.msg_page = (uint8_t)page;
+    ui.msg_k = (uint8_t)k;
+}
+
 static void knob_turn(int k, int32_t d)
 {
     int page = ui.page;
@@ -1044,7 +1054,7 @@ static void knob_turn(int k, int32_t d)
             return;
         ps_voice_pick((int)c);
         knob_value(page, k, t, &pos, &span);
-        app_say(knob_name(page, k), t);
+        say_knob(page, k, t);
         return;
     } else if (page == PG_BUILD && k < 2) {   /* the builds' type (K1), their ending (K2): AUTO at the left */
         int now = k == 0 ? ps_build_kind_now() : ps_build_end_now(), all = k == 0 ? PS_NBUILD : PS_NEND;
@@ -1059,7 +1069,7 @@ static void knob_turn(int k, int32_t d)
         else
             ps_build_end(c);
         knob_value(page, k, t, &pos, &span);
-        app_say(knob_name(page, k), t);
+        say_knob(page, k, t);
         return;
     } else if (page == PG_AUTO) {        /* AUTO PLAY: on, off; its minutes and its seed, while off */
         if (k == 0) {
@@ -1115,7 +1125,7 @@ static void knob_turn(int k, int32_t d)
             if (!au_turn(p, step * d))
                 return;
             knob_value(page, k, t, &pos, &span);
-            app_say(knob_name(page, k), t);
+            say_knob(page, k, t);
             return;
         }
         {
@@ -1143,7 +1153,7 @@ static void knob_turn(int k, int32_t d)
         str_put(v + n, sizeof v - n, t);
         app_say(TRACK_NAME[mix_track % NTRACK], v);
     } else
-        app_say(knob_name(page, k), t);
+        say_knob(page, k, t);
     if (page == PG_GLOBAL && k == 3)
         ui.msg_pend = MSG_MODE;
 }
@@ -1166,7 +1176,7 @@ static void world_step(int32_t d)
         set_dirty = 1;
     }
     ps_world(w);
-    ui.msg_until = 0;                    /* no message: the header's own name and BPM say it (pending: in colour) */
+    ui.msg_until = 0;                    /* no message: the header's own name and BPM say it (pending: marked) */
     ui.world_until = plat_ms() + 400u;
     ui.redraw = 1;
     if (ann_on()) {
@@ -1963,13 +1973,15 @@ static void draw_battery(int b)
 }
 
 /* ------------------------------------------------------ set, not yet taken --- */
-/* A value set but not yet the music's waits for the beat: the screen shows what was set, in a colour that says how big
- * the change is (green a small one, redder the bigger), so a knob is not turned too far before it takes effect. Each
- * pend_*: 0 nothing waits (and resting nothing does), else 1..100. It is what is set against what plays, asked of the
- * engine: PRESETS (the name and the BPM, till the next bar; 100: 50 BPM off; a tempo that stays, a clock's or AUTO
- * PLAY's: the name green, the BPM as it is), MODE (100, till the new mode's world
- * plays and its tempo has glided), SAVE's glide (a knob's way still to go, of its range; TEMPO's, 50 BPM), GROOVE's
- * shape and MAIN's kit (till the next bar; always green) */
+/* A value set but not yet the music's waits for the beat, a phrase or a build: the screen shows what was set and marks
+ * it. A number (digits) in a colour that says how big the change is (green a small one, redder the bigger), so a knob
+ * is not turned too far before it takes effect; a word (a world's, a shape's, a kit's, MODE, a build's, a voice's, a
+ * note: no measure) in its own colour, blinking. Each pend_*: 0 nothing waits (and resting nothing does), else 1..100
+ * (a word's: any but 0). It is what is set against what plays, asked of the engine: PRESETS (the name, the root and
+ * the BPM, till the next bar; 100: 50 BPM off; a tempo that stays, a clock's or AUTO PLAY's: the BPM as it is), MODE
+ * (till the new mode's world plays and its tempo has glided), SAVE's glide (a knob's way still to go, of its range;
+ * TEMPO's, 50 BPM), GROOVE's shape and MAIN's kit (till the next bar), and the knobs the music reads only now and then
+ * (waiting: below) */
 static int pend_mag(int32_t delta, int32_t span)
 {
     delta = delta < 0 ? -delta : delta;
@@ -1984,16 +1996,7 @@ static int tempo_stays(void)             /* a MIDI clock's or AUTO PLAY's: the s
 {
     return ps_bpm_with(0) == ps_bpm_with(ps_param(P_TEMPO)->hi);
 }
-static int pend_world(void)              /* the header's world name */
-{
-    int w = ps_world_now(), was = ps_world_playing(), m;
-    if (!ps_playing() || w == was)
-        return 0;
-    if (pend_mode())
-        return 100;
-    m = tempo_stays() ? 0 : pend_mag(ps_world_bpm(w) - ps_world_bpm(was), 50);
-    return m ? m : 1;                    /* (the same tempo: another world all the same) */
-}
+static int pend_world(void) { return ps_playing() && ps_world_now() != ps_world_playing(); }   /* the header's name */
 static int gliding(int p)                /* SAVE's glide has it on its way */
 {
     return ps_playing() && kg.on && kg.mv[p] && !au_owns(p);
@@ -2019,17 +2022,38 @@ static int head_bpm(void)                /* the header's number: pending, the te
 {
     return pend_bpm() && !pend_mode() ? bpm_set() : ps_bpm_now();
 }
+/* knob p set, the music's last read of it another (psy.c par_used: every other knob is taken at once, or within a
+ * bar): red from 50 off, or half a short range. AUTO PLAY's own values are not marked, the hand's on them are; a
+ * break's LENGTH and GAP wait for nothing while no break comes on its own */
+static int waiting(int p)
+{
+    int span = ps_param(p)->hi - ps_param(p)->lo;
+    if (!ps_playing() || !ps_late(p) || (au_owns(p) && !au_held(p)) ||
+        ((p == P_BREAK_LEN || p == P_GAP) && !ps_get(P_BREAKS)))
+        return 0;
+    return pend_mag((gliding(p) ? ps_param(p)->def : ps_get(p)) - ps_taken(p), span >= 50 ? 50 : (span + 1) / 2);
+}
 static int pend_knob(int page, int k)    /* (GLOBAL's K4: MODE) */
 {
-    int p;
+    int p, m = 0, w;
     if (page == PG_GLOBAL)
         return k == 3 ? pend_mode() : 0;
+    if (page == PG_BUILD && k != 2)      /* the type, the ending, the intro's voice: the next build's, intro's */
+        return !ps_playing() ? 0 : k == 0 ? ps_build_kind_now() != ps_build_kind_taken()
+             : k == 1 ? ps_build_end_now() != ps_build_end_taken() : ps_voice_pick_now() != ps_voice_pick_taken();
+    if (page == PG_AUTO && k == 3)       /* PERFORM: the hands' next plan (0: at once) */
+        return ps_playing() && au.on && set.auto_perf ? pend_mag(set.auto_perf - hd_perf_used, 50) : 0;
     p = page_par(page, k);
     if (p == P_TEMPO)                    /* (it says a BPM: the header's) */
         return pend_bpm();
-    if (p < 0 || !gliding(p))
+    if (p < 0)
         return 0;
-    return pend_mag(ps_param(p)->def - ps_get(p), par_hi(p) - ps_param(p)->lo);
+    if (p == P_ROOT && !au.on && pend_world() && ps_world_root(ps_world_now()) != ps_world_root(ps_world_playing()))
+        m = 1;                           /* (the new world's root) */
+    if (gliding(p))
+        m = pend_mag(ps_param(p)->def - ps_get(p), par_hi(p) - ps_param(p)->lo);
+    w = waiting(p);
+    return w > m ? w : m;
 }
 static int pend_shape(void) { return ps_playing() && ps_shape_pending() ? 1 : 0; }
 static int pend_kit(void) { return ps_playing() && ps_kit_pending() ? 1 : 0; }
@@ -2041,13 +2065,18 @@ static uint16_t pend_col(int m)
     uint16_t c = RGB(clamp(v, 0, 255), clamp(510 - v, 0, 255), 0);
     return light ? ink(c, 1) : c;
 }
+static int blink_on(uint32_t now) { return now % 400u < 260u; }   /* a pending word: 2.5 times a second */
+static int is_number(const char *t)      /* digits (a sign before them): coloured while pending; else a word: blinks */
+{
+    return (t[*t == '+' || *t == '-'] >= '0' && t[*t == '+' || *t == '-'] <= '9');
+}
 
 static void knob_shown(int page, int k, char *t, int32_t *pos, int32_t *span)   /* knob_value as the screen has it: a
                                           * pending one the value set (the bar under it where it is) */
 {
     knob_value(page, k, t, pos, span);
-    if (pend_knob(page, k) && page != PG_GLOBAL) {
-        int p = page_par(page, k);
+    int p = page_par(page, k);
+    if (p >= 0 && pend_knob(page, k) && (p == P_TEMPO || gliding(p))) {
         if (p == P_TEMPO)                /* (par_text says TEMPO and ROOT as the engine has them now) */
             int_text(bpm_set(), t);
         else if (p == P_ROOT)
@@ -2089,14 +2118,17 @@ static void draw_header(uint32_t now)
             }
         } else {
             int m = ui.msg_pend == MSG_MODE ? pend_mode() : ui.msg_pend == MSG_SHAPE ? pend_shape()
-                  : ui.msg_pend == MSG_KIT ? pend_kit() : 0;
-            cv_text(x + 8, y, f, ui.msg[1], m ? pend_col(m) : C_HI);
+                  : ui.msg_pend == MSG_KIT ? pend_kit()
+                  : ui.msg_pend == MSG_KNOB ? pend_knob(ui.msg_page, ui.msg_k) : 0;
+            const int num = m && ui.msg_pend == MSG_KNOB && is_number(ui.msg[1]);
+            if (!m || num || blink_on(now))
+                cv_text(x + 8, y, f, ui.msg[1], num ? pend_col(m) : C_HI);
         }
     } else {
         uint32_t tick = ps_ui.tick, beat = tick / PS_TPB % 4u;
         const int pw = pend_world(), pb = pend_bpm();
-        if (pw)                              /* (set, the old one still playing) */
-            cv_text(10, 6, &FONT_B, ps_world_name(ps_world_now()), pend_col(pw));
+        if (pw && !blink_on(now))            /* (set, the old one still playing: blinking) */
+            ;
         else if (now < ui.world_until)       /* just turned to */
             cv_text(10, 6, &FONT_B, ps_world_name(ps_world_now()), C_FG);
         else if (ps_playing()) {             /* the world's name, a rainbow drifting with the hues and flowing to the
@@ -2348,7 +2380,7 @@ static void draw_lanes(uint32_t now)
  * it), else on a part's page its type (ALGORITHM chooses it; MAIN's kit: nothing here, what it changed a moment
  * over the header as it lands); at its right the page's name, then a short bar a page,
  * the one shown lit, its button's other pages a little brighter */
-static void draw_rule(void)
+static void draw_rule(uint32_t now)
 {
     const char *ctx = 0, *name = PAGE_NAME[ui.page];
     static char rec_t[16];
@@ -2377,10 +2409,12 @@ static void draw_rule(void)
         xs = cv_text(xs, 0, &FONT_XS, ps_build_name(ps_ui.build_kind), C_HI) + 6;
         xs = cv_text(xs, 0, &FONT_XS, ps_end_name(ps_ui.build_end), C_HI) + 6;
     } else if (ui.page == PG_GROOVE || ui.page == PG_ECHO) {   /* the bass's shape; the echo's kind */
-        xs = 6;
-        xs = cv_text(xs, 0, &FONT_XS, ui.page == PG_GROOVE ? ps_bass_shape_name(ps_bass_shape_now())
-                                                           : ps_echo_kind_name(ps_echo_kind_now()),
-                     ui.page == PG_GROOVE && pend_shape() ? pend_col(pend_shape()) : C_HI) + 6;
+        const char *nm = ui.page == PG_GROOVE ? ps_bass_shape_name(ps_bass_shape_now())
+                                              : ps_echo_kind_name(ps_echo_kind_now());
+        if (ui.page == PG_GROOVE && pend_shape() && !blink_on(now))
+            xs = 6 + text_w(&FONT_XS, nm) + 6;
+        else
+            xs = cv_text(6, 0, &FONT_XS, nm, C_HI) + 6;
     } else if (((ui.page >= PG_KICK && ui.page <= PG_LINE_BS) || ui.page == PG_MIX) && ps_ntypes(algo_part()) > 1) {
         /* a part's page, or MIX's track: its type */
         int part = algo_part();
@@ -2419,7 +2453,7 @@ static void draw_knobs(uint32_t now)
     int32_t i;
     int page = ui.page;
     cv_begin(240, 60, C_BG);
-    draw_rule();
+    draw_rule(now);
     for (i = 0; i < 4; i++) {
         int32_t x = 6 + i * 59, w = 52, pos, span;
         int lit = ui.turned_at[i] && now - ui.turned_at[i] < 600u;
@@ -2430,9 +2464,11 @@ static void draw_knobs(uint32_t now)
             continue;
         knob_shown(page, (int)i, t, &pos, &span);
         m = pend_knob(page, (int)i);
-        vc = m ? pend_col(m) : lit ? C_FG : C_HI;
+        vc = m && is_number(t) ? pend_col(m) : lit ? C_FG : C_HI;
         cv_text(x, 14, &FONT_XS, name, lit ? C_FG : C_GRAY);
-        if (text_w(&FONT_B, t) <= w)         /* (a long name: the narrower; longer still, smaller: ANSWER 1/2) */
+        if (m && !is_number(t) && !blink_on(now))   /* (a word waiting: blinking) */
+            ;
+        else if (text_w(&FONT_B, t) <= w)    /* (a long name: the narrower; longer still, smaller: ANSWER 1/2) */
             cv_text(x, 29, &FONT_B, t, vc);
         else if (text_w(&FONT_S, t) <= w || text_w(&FONT_XS, t) <= w)
             cv_text(x, 29, text_w(&FONT_S, t) <= w ? &FONT_S : &FONT_XS, t, vc);
@@ -2738,11 +2774,66 @@ void app_frame(void)
 }
 
 #ifdef PLAT_HOST
+static int host_ink(int x0, int y0, int w, int h)   /* the canvas's box: 0 empty, 1 ink, 5 ink in a pending colour */
+{
+    int x, y, m, r = 0;
+    for (y = y0; y < y0 + h; y++)
+        for (x = x0; x < x0 + w && x < (int)cv_w; x++) {
+            uint16_t c = cv_px[y * (int)cv_w + x];
+            if (c == swap16(C_BG))
+                continue;
+            r |= 1;
+            for (m = 1; m <= 100; m++)
+                if (c == swap16(pend_col(m)))
+                    r |= 4;
+        }
+    return r;
+}
+/* a value as drawn, in both halves of a blink: 1 ink in the first, 2 ink in the second, 4 a pending colour in either;
+ * what: 0..3 a knob's value, 4 the header's name, 5 the message's second part, 6 the bass's shape or a part's type
+ * over the knobs */
+static int host_look(int what)
+{
+    uint32_t t0 = plat_ms() / 400u * 400u;
+    int h, r = 0;
+    for (h = 0; h < 2; h++) {
+        uint32_t now = t0 + (h ? 390u : 10u);
+        int i = 0;
+        if (what < 4) {
+            draw_knobs(now);
+            i = host_ink(6 + what * 59, 31, 52, 16);
+        } else if (what == 6) {
+            draw_knobs(now);
+            i = host_ink(6, 0, 40, 4);
+        } else if (what == 4 && now >= ui.msg_until) {
+            draw_header(now);
+            i = host_ink(10, 9, 110, 14);
+        } else if (what == 5 && now < ui.msg_until) {
+            int big = 18 + text_w(&FONT_B, ui.msg[0]) + text_w(&FONT_B, ui.msg[1]) <= (plat_battery() >= 0 ? 216 : 230);
+            const felucca_font_t *f = big ? &FONT_B : &FONT_XS;
+            draw_header(now);
+            i = host_ink(10 + text_w(f, ui.msg[0]) + 8, big ? 9 : 10, 60, big ? 14 : 8);
+        }
+        r |= (i & 1) << h | (i & 4);
+    }
+    draw();
+    return r;
+}
 int app_expect(const char *what, int *got)
 {
-    if (!strcmp(what, "world"))
+    if (!strncmp(what, "pend_k", 6) && what[6] >= '1' && what[6] <= '4' && !what[7])
+        *got = pend_knob(ui.page, what[6] - '1');
+    else if (!strncmp(what, "look_k", 6) && what[6] >= '1' && what[6] <= '4' && !what[7])
+        *got = host_look(what[6] - '1');
+    else if (!strcmp(what, "look_name"))
+        *got = host_look(4);
+    else if (!strcmp(what, "look_msg"))
+        *got = host_look(5);
+    else if (!strcmp(what, "look_rule"))
+        *got = host_look(6);
+    else if (!strcmp(what, "world"))
         *got = ps_world_now();
-    else if (!strcmp(what, "pend_world"))    /* a value set, not yet the music's: 0 none, else 1..100 (green..red) */
+    else if (!strcmp(what, "pend_world"))    /* a value set, not yet the music's: 0 none, else 1 (a word) .. 100 */
         *got = pend_world();
     else if (!strcmp(what, "head_bpm"))
         *got = head_bpm();

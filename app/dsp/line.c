@@ -431,10 +431,10 @@ static void ln_style_choose(uint32_t rb)   /* AUTO: this phrase the line or the 
                                             * left more; 100, 0: one only) */
 {
     uint32_t r = rf_rnd() % 100u;
-    float riff = (float)par[P_LA_RIFF];
+    float riff = (float)par_take(P_LA_RIFF);
     if (rb == 0u)
         ln.auto_style = (float)r < riff * 1.3f ? LS_RIFF : LS_SPARSE;
-    else if ((int)r < par[P_LA_SWAP]) {
+    else if ((int)r < par_take(P_LA_SWAP)) {
         float go = (ln.auto_style == LS_RIFF ? 100.0f - riff : riff) / 50.0f;   /* (to the other: 0..1, capped) */
         if (go >= 1.0f || (float)(rf_rnd() % 100u) < 100.0f * go)   /* (always: no draw) */
             ln.auto_style = ln.auto_style == LS_RIFF ? LS_SPARSE : LS_RIFF;
@@ -839,8 +839,12 @@ static void ln_step(const world_t *w, uint32_t t, uint32_t bar, uint32_t rb, uin
             if (i == 0u)               /* (the riff's cell end to end: on from where the last phrase left it) */
                 ln.rf_off = (uint8_t)((ln.rf_off + LN_STEPS) % ln.rf_len);
             if (rb % 4u == 0u) {       /* every 4 bars: Mutate rewrites a few */
-                int k, n = (int)(ln_par(P_LINE_MUTATE, P_LA_MUTATE) / 100.0f * 6.0f * (0.5f + m.drift)
-                                 + (float)(rnd() % 100u) / 100.0f);
+                int k, n;
+                par_take(P_LINE_MUTATE);
+                par_take(P_RF_MUTATE);
+                par_take(P_LA_MUTATE);
+                n = (int)(ln_par(P_LINE_MUTATE, P_LA_MUTATE) / 100.0f * 6.0f * (0.5f + m.drift)
+                          + (float)(rnd() % 100u) / 100.0f);
                 for (k = 0; k < n; k++)
                     ln_draw_step(w, rnd() % LN_STEPS);
                 rf_mutate();

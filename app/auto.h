@@ -712,6 +712,8 @@ static void au_tick(void)                /* each frame */
         au_rested = 0;
         au_fade = 1.0f;
     }
+    if (!au.on || !ps_playing())         /* (no set playing: no PERFORM waits) */
+        hd_perf_used = set.auto_perf;
     if (!au.on && !au_rested && au_fade < 1.0f)   /* (the last break left by hand: back in a second or so) */
         au_fade = fm_clampf(au_fade + 0.015f, 0.0f, 1.0f);
 #ifdef PLAT_HOST
