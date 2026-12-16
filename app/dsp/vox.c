@@ -224,6 +224,7 @@ static int16_t vg_ring[VG_N];
 #define VG_GRAIN 480.0f
 #define VS_GAIN 2.6f                   /* the voice's, after its compressor */
 #define VS_SEND 0.25f                  /* (of that) into the echo, as before the compressor: no hotter */
+#define VS_WIND 3.0f                   /* and up to this much more as it winds down (12 dB: it thins as it rises) */
 #define VS_LIFT 0.7f                   /* the echo's return up while the last words are held (about 4.5 dB) */
 #define VS_THROW 2.0f                  /* (of it) the last words thrown: all of the voice twice over, to be heard over
                                         * the intro's music as it comes back */
@@ -278,7 +279,8 @@ static struct {
     float hold, shut, cut;             /* the last words' echo held (1, then 0 over a bar); the others' way into the
                                         * echo shut, 0..1; the feedback off while the loop is emptied, 0..1 */
     uint32_t flush, held;              /* samples of emptying still to come; samples held so far */
-    float sw, ret, ret_to;             /* the held words' echo: its time's share, its return's and where that goes */
+    float sw, ret, ret_to;             /* the held words' echo: its time's share, its return's and where that goes; */
+    float open;                        /* how far its low-pass is open */
     uint8_t clearing;                  /* the hold let go: its loop emptied, unheard */
 #ifdef PLAT_HOST
     uint8_t mute;                      /* (the host's: the voice not sent to the echo) */
@@ -774,8 +776,9 @@ static float vp_frame(float *ol, float *or_)   /* a frame of the voice: its l an
 void ps_voice_play(int clip, int tail, int fx) { vreq_tail = (int8_t)tail, vreq_fx = (int8_t)fx, vreq_clip = (int8_t)clip; }
 void ps_voice_stop(void) { vreq_stop = 1; }
 /* a block, the echo's feedback fb as the knob and the effects have it: the hold's. From the last words' throw at 100
- * (never over: no crusher); it is 80, and from the intro's last bar's line the echo is wound down like a tape echo: its
- * time (sw) falling ever faster to a 32nd, a beat before the drop, the repeats eating themselves up; the return
+ * (never over: no crusher); it is 90, and from the intro's last bar's line the echo is wound down like a tape echo: its
+ * time (sw) falling ever faster to a 32nd, a beat before the drop, its feedback rising to 99, its return up to 12 dB and its low-pass opening
+ * (open: the many short passes would eat it too soon), the repeats eating themselves up; the return
  * (ret_to) faded in the last half beat, for safety. Let go (the drop: the intro and its build behind and the clip over; the voice ended;
  * four bars at the latest): the time the player's again, the loop emptied unheard for one echo's time, the others'
  * sends back over a bar */
@@ -784,6 +787,7 @@ static float vp_hold(float fb, uint32_t n, int frozen)
     float bar = 4.0f * (float)TPB * s.tick_len, pos, q, u;
     if (vp.hold <= 0.0f) {
         vp.sw = 1.0f;
+        vp.open = 0.0f;
         vp.ret_to = vp.clearing && vp.flush ? 0.0f : 1.0f;
         return fb;
     }
@@ -798,12 +802,14 @@ static float vp_hold(float fb, uint32_t n, int frozen)
             vp.fb_left = 0;
         }
         vp.sw = 1.0f;
+        vp.open = 0.0f;
         vp.ret_to = vp.flush ? 0.0f : 1.0f;
         vp.hold = fm_maxf(vp.hold - (float)n / bar, 0.0f);
         return fb;
     }
     if (frozen) {
         vp.sw = vp.ret_to = 1.0f;
+        vp.open = 0.0f;
         return fb;
     }
     pos = (float)((s.tick ? s.tick - 1u : 0u) % TPBAR) / (float)TPB;   /* q: beats to the drop */
@@ -811,7 +817,8 @@ static float vp_hold(float fb, uint32_t n, int frozen)
     u = fm_clampf((8.0f - q) / 7.0f, 0.0f, 1.0f);
     vp.sw = fm_exp2f(-5.0f * u * u);
     vp.ret_to = fm_clampf((q - 0.1f) / 0.4f, 0.0f, 1.0f);
-    return 0.80f;
+    vp.open = u;
+    return 0.90f + 0.09f * fm_minf(2.0f * u, 1.0f);
 }
 void ps_voice_new_set(void) { vreq_newset = 1; }
 int ps_voice_busy(void) { return vp.on; }

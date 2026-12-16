@@ -4064,7 +4064,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
                 send = 0.0f;
             {   /* PING-PONG: into the left the right's and the send, into the right the left's; STRAIGHT: each its own,
                  * the send into both. TAPE darker, driven a little; SMEAR blurred */
-                float rt = s.e_route, tn = tone * (1.0f - 0.35f * s.e_tape), wl, wr, f = fb * (1.0f - vp.cut);
+                float rt = s.e_route, tn = (tone + (1.0f - tone) * vp.open) * (1.0f - 0.35f * s.e_tape), wl, wr, f = fb * (1.0f - vp.cut);
                 s.e_lp[0] += ((xr + (xl - xr) * rt) * f + send * (0.5f - 0.15f * rt) - s.e_lp[0]) * tn;
                 s.e_lp[1] += ((xl + (xr - xl) * rt) * f + send * 0.35f * rt - s.e_lp[1]) * tn;
                 wl = s.e_lp[0];
@@ -4161,7 +4161,7 @@ void ps_render(float *outl, float *outr, uint32_t n)
             s.up[1] = mr;
             {   /* FREEZE: the return lifted (fx.c) */
                 float rg = fm_maxf(ret_g, fx.ret_lift) * (e_fade = fm_maxf(0.0f, e_fade - e_step)) *
-                           (1.0f + VS_LIFT * vp.shut) * vp.ret;   /* (the intro's last words held: lifted, then faded) */
+                           (1.0f + VS_LIFT * vp.shut) * (1.0f + VS_WIND * vp.open) * vp.ret;   /* (the intro's last words held: lifted, then faded) */
 #ifdef PLAT_HOST
                 if (vp.hold > 0.0f && !vp.release) {
                     vp.jerk = fm_maxf(vp.jerk, fm_maxf(1000.0f * fm_fabsf(s.echo_d - vp.was_d), 100000.0f * fm_fabsf(vp.ret - vp.was_g)));

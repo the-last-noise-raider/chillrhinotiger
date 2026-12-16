@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Franz Hörler
 # The held last word's echo wound down like a tape echo (vox.c vp_hold, psy.c): from the intro's last bar's line its
-# time falls, ever faster, to a 32nd (the repeats spiralling up), its feedback staying at 80: the echo eats itself up,
-# silent before the drop by itself (the return's fade only in the last half beat). However the hold ends (the drop,
+# time falls, ever faster, to a 32nd (the repeats spiralling up), its feedback high but under 100: the echo lives into
+# the last beat before the drop, eating itself up, never running away, and is silent at the drop (the return faded in
+# the last half beat). However the hold ends (the drop,
 # STOP, the defaults), the echo's time is the player's again. echo_d: the echo's time now, frames; voice_ret: its
 # return's share, x100; voice_jerk: the largest step from a frame to the next since the hold began, of its time
 # (frames x1000) or of its return (x100000), the larger.
@@ -20,8 +21,9 @@ wait 35900
 expect voice_hold 100
 expect echo_d >19000
 expect voice_ret 100
-expect echo_fb >77
-expect echo_fb <83
+expect echo_fb >86
+expect echo_fb <100
+expect crush_bits 0
 echopeak reset
 wait 1500
 expect echo_peak >3
@@ -31,17 +33,22 @@ wait 1500
 expect section 2
 expect echo_d <6000
 expect echo_d >2200
-expect echo_fb >77
-expect echo_fb <83
-wait 1100
-expect echo_d <1700
-expect echo_fb >77
-expect echo_fb <83
-expect voice_ret 100
-echopeak reset
+expect echo_fb >86
+expect echo_fb <100
+expect crush_bits 0
 wait 300
-# (gone by itself: before the return's fade)
-expect echo_peak <3
+echopeak reset
+wait 500
+# (still alive well into the build, at a tenth of its time, and not running away)
+expect echo_peak >5
+expect echo_peak <90
+wait 300
+expect echo_d <1700
+expect echo_fb >86
+expect echo_fb <100
+expect crush_bits 0
+expect voice_ret 100
+wait 300
 expect echo_d <1000
 wait 400
 expect section 2
